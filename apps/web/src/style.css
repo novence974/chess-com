@@ -1,0 +1,53 @@
+/*
+VOICE: quiet, warm, tactile: a study at dusk, the board is the only bright thing.
+IDEA: a tournament table under a lamp; UI is brass hardware at the table's edge.
+PICTURE: the 3D board fills the screen; panels are small and translucent.
+COLOUR and TYPE: walnut black #0b0907, brass #c9a24a, ivory #f3ead8; Reem Kufi for the name, IBM Plex Sans Arabic for text.
+LAYOUT: top status line, perf HUD top corner, three buttons at the bottom, settings sheet on demand.
+*/
+:root { --bg: #0b0907; --ink: #f3ead8; --muted: #b9ad97; --brass: #c9a24a; --panel: rgba(18, 13, 9, .72); color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 15px/1.5 'IBM Plex Sans Arabic', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+canvas#c { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; outline: none; }
+.top { position: fixed; top: 0; inset-inline: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  pointer-events: none; background: linear-gradient(#0b0907cc, #0b090700); }
+.brand { font: 600 19px/1.1 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; color: var(--ink); white-space: nowrap; }
+.brand small { display: block; font: 400 12px 'IBM Plex Sans Arabic', sans-serif; color: var(--muted); margin-top: 3px; }
+.mark { color: var(--brass); }
+.status { background: var(--panel); border: 1px solid #c9a24a44; padding: 6px 12px; border-radius: 999px; font-size: 14px; backdrop-filter: blur(6px); max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: max(10px, env(safe-area-inset-left)); width: 212px;
+  background: var(--panel); border: 1px solid #ffffff1a; border-radius: 10px; padding: 8px 10px; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--muted); pointer-events: none; backdrop-filter: blur(6px); }
+.hud .big { display: flex; align-items: baseline; gap: 6px; color: var(--ink); }
+.hud .big b { font-size: 24px; } .hud .big i { margin-left: auto; font-style: normal; white-space: nowrap; font-size: 11px; }
+.hud .grid { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+.hud .grid span:nth-child(odd) { color: #8d826f; } .hud .grid span:nth-child(even) { color: var(--ink); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.good { color: #8fd18b !important; } .warn { color: #f0c463 !important; } .bad { color: #f07a63 !important; }
+.bar { position: fixed; bottom: 0; inset-inline: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: linear-gradient(#0b090700, #0b0907cc); }
+button, select { font: inherit; color: var(--ink); background: #1d1610e6; border: 1px solid #c9a24a66; border-radius: 10px; min-height: 44px; padding: 8px 14px; cursor: pointer; }
+button:hover { border-color: var(--brass); } button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.sheet { position: fixed; z-index: 5; inset-inline: 0; bottom: 0; margin: 0 auto; max-width: 440px; background: #15100bf2; border: 1px solid #c9a24a55; border-bottom: 0;
+  border-radius: 16px 16px 0 0; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); display: grid; gap: 12px; backdrop-filter: blur(10px); }
+.sheet[hidden] { display: none; }
+.sheet h2 { margin: 0; font: 600 20px 'Reem Kufi', sans-serif; }
+.sheet label { display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+.sheet label.check { display: flex; align-items: center; gap: 10px; color: var(--ink); min-height: 32px; }
+.sheet input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--brass); }
+.sheet select { font-size: 16px; }
+.note { margin: 0; font-size: 13px; color: var(--muted); } .note code { direction: ltr; unicode-bidi: embed; color: var(--ink); }
+.loading { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #2a1d12, #0b0907 70%); transition: opacity .5s; }
+.loading.done { opacity: 0; pointer-events: none; }
+.loadbox { text-align: center; display: grid; gap: 12px; justify-items: center; width: min(320px, 80vw); }
+.mark.big { font-size: 64px; line-height: 1; }
+.meter { width: 100%; height: 6px; background: #ffffff14; border-radius: 6px; overflow: hidden; }
+.meter span { display: block; height: 100%; width: 3%; background: var(--brass); transition: width .2s; }
+@media (max-width: 600px) {
+  .brand { font-size: 17px; } .brand small { display: none; }
+  .status { font-size: 13px; }
+  .hud { width: 172px; font-size: 11px; } .hud .big b { font-size: 20px; }
+  .bar button { flex: 1 1 0; padding-inline: 8px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .loading, .meter span { transition: none; } }

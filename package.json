@@ -1,0 +1,28 @@
+{
+  "name": "arab-chess",
+  "private": true,
+  "description": "شطرنج العرب (Arab Chess): realistic 3D over-the-board chess for web and mobile",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @arab-chess/web",
+    "build": "npm run build -w @arab-chess/web",
+    "preview": "npm run preview -w @arab-chess/web",
+    "typecheck": "tsc -b",
+    "test": "npm test -w @arab-chess/chess-core",
+    "assets:pack": "node tools/assets/build-pack.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

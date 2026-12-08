@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>شطرنج العرب</title>
+  <meta name="novence974:search" content="Arab Chess phase 0 technical spike: a realistic 3D chess board with PBR pieces, HDRI lighting and soft shadows. Drag pieces with your finger or mouse, play against Stockfish Lite in a web worker, and watch live FPS and memory numbers. A 3D over-the-board chess simulator prototype for mobile and desktop browsers." />
+  <meta name="theme-color" content="#0b0907" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Reem+Kufi:wght@600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <canvas id="c" aria-label="رقعة الشطرنج ثلاثية الأبعاد"></canvas>
+
+  <header class="top">
+    <div class="brand"><span class="mark">♞</span> شطرنج العرب <small>تجربة تقنية · المرحلة 0</small></div>
+    <div id="status" class="status" role="status">جارٍ التحميل…</div>
+  </header>
+
+  <section id="hud" class="hud" dir="ltr" aria-label="Performance">
+    <div class="row big"><b id="fps">–</b><span>FPS</span><i id="ms"></i></div>
+    <div class="grid" id="hudgrid"></div>
+  </section>
+
+  <nav class="bar">
+    <button id="new" type="button">لعبة جديدة</button>
+    <button id="view" type="button">المنظر: ثلاثي الأرباع</button>
+    <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settings">الإعدادات</button>
+  </nav>
+
+  <section id="settings" class="sheet" hidden>
+    <h2>الإعدادات</h2>
+    <label>نمط اللعب
+      <select id="mode">
+        <option value="ai">ضد الكمبيوتر (أنت الأبيض)</option>
+        <option value="ai-black">ضد الكمبيوتر (أنت الأسود)</option>
+        <option value="local">لاعبان على نفس الجهاز</option>
+      </select>
+    </label>
+    <label>مستوى الكمبيوتر
+      <select id="level"></select>
+    </label>
+    <label>جودة الرسوميات
+      <select id="quality">
+        <option value="auto">تلقائي (حسب أداء جهازك)</option>
+        <option value="high">عالية</option>
+        <option value="medium">متوسطة</option>
+        <option value="low">منخفضة</option>
+      </select>
+    </label>
+    <label class="check"><input id="hints" type="checkbox" checked /> إظهار النقلات القانونية</label>
+    <label class="check"><input id="sound" type="checkbox" checked /> الصوت</label>
+    <label class="check"><input id="hudToggle" type="checkbox" checked /> مقياس الأداء</label>
+    <p class="note">لتجربة WebGL2 بدل WebGPU أضف <code>?gl=webgl2</code> إلى الرابط.</p>
+    <p class="note" id="credits"></p>
+    <button id="closeSettings" type="button">تم</button>
+  </section>
+
+  <div id="loading" class="loading">
+    <div class="loadbox">
+      <div class="mark big">♞</div>
+      <div id="loadText">جارٍ تجهيز الطاولة…</div>
+      <div class="meter"><span id="loadBar"></span></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

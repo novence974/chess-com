@@ -1,0 +1,36 @@
+{
+  "id": "staunton-aswf",
+  "name": "Staunton Classic (A Beautiful Game)",
+  "version": 1,
+  "kind": "piece-set",
+  "model": "set.glb",
+  "bytes": 6251560,
+  "boardNode": "Chessboard",
+  "piecePattern": "^(King|Queen|Castle|Knight|Bishop|Pawn)(?:_Top|_Body)?_([WB])(\\d*)$",
+  "typeMap": {
+    "King": "k",
+    "Queen": "q",
+    "Castle": "r",
+    "Knight": "n",
+    "Bishop": "b",
+    "Pawn": "p"
+  },
+  "license": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "\"A Beautiful Game\" © 2020 ASWF (MaterialX Project), glTF conversion © 2022 Ed Mackey, from the Khronos glTF Sample Assets. Simplified and recompressed for Arab Chess."
+  },
+  "board": {
+    "squareSize": 0.05625,
+    "center": [
+      0.00015,
+      0.0078
+    ],
+    "forward": [
+      0,
+      1
+    ],
+    "whiteYawDeg": 180,
+    "blackYawDeg": 0
+  }
+}

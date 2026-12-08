@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-types/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+tools/assets/.cache/
+public/engine/
