@@ -30,6 +30,12 @@ jobs:
             echo "::error::Add the ARABCHESS (Netlify token) repository secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
+      - name: Check token access
+        run: |
+          code=$(curl -s -o /tmp/me.json -w '%{http_code}' -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID)
+          echo "site lookup HTTP $code"
+          curl -s -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/sites?per_page=50" | jq -r '.[]? | "visible site: \(.name)"' || true
+          curl -s -o /dev/null -w 'user lookup HTTP %{http_code}\n' -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" https://api.netlify.com/api/v1/user
       - name: Deploy
         # Deploy the built folder from outside the monorepo so the CLI does not try to pick a workspace.
         run: |
