@@ -828,7 +828,11 @@ function updateHud() {
 // ---------------------------------------------------------------- boot
 
 function fail(err: unknown) {
-  $('loadText').textContent = `تعذّر تشغيل الرسوميات: ${(err as Error).message}`;
+  const msg = (err as Error)?.message ?? String(err);
+  const noGl = /webgl|context/i.test(msg);
+  $('loadText').textContent = noGl
+    ? 'تعذّر تشغيل الرسوميات ثلاثية الأبعاد في هذا المتصفح. جرّب فتح الرابط في Chrome أو Safari مباشرة (لا من داخل تطبيق آخر)، وتأكد أن «تسريع الأجهزة» مفعّل، ثم أعد تحميل الصفحة.'
+    : `تعذّر تشغيل الرسوميات: ${msg}`;
   console.error(err);
 }
 

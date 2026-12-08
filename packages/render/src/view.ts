@@ -164,7 +164,7 @@ export class ChessView {
   private lastMoveMarks: Mesh[] = [];
 
   async init(o: ViewOptions): Promise<void> {
-    this.engine = await this.createEngine(o.canvas, o.backend ?? 'auto');
+    this.engine = await this.createEngine(o, o.backend ?? 'auto');
     const scene = (this.scene = new Scene(this.engine));
     scene.clearColor = new Color4(0.035, 0.028, 0.024, 1);
     scene.skipPointerMovePicking = true;
@@ -220,20 +220,45 @@ export class ChessView {
     this.requestRender(1500);
   }
 
-  private async createEngine(canvas: HTMLCanvasElement, want: 'auto' | 'webgpu' | 'webgl2'): Promise<AbstractEngine> {
-    if (want !== 'webgl2' && (await WebGPUEngine.IsSupportedAsync)) {
+  /**
+   * WebGPU first on desktop, WebGL2 on phones (more mature drivers there). A canvas that
+   * once handed out a WebGPU context can never give a WebGL one, so a failed WebGPU attempt
+   * swaps in a fresh canvas before falling back. WebGL is then tried with progressively
+   * more forgiving options before giving up.
+   */
+  private async createEngine(o: ViewOptions, want: 'auto' | 'webgpu' | 'webgl2'): Promise<AbstractEngine> {
+    const tryGpu = want === 'webgpu' || (want === 'auto' && !isMobile());
+    if (tryGpu) {
       try {
-        const e = new WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: false, stencil: true, powerPreference: 'high-performance' });
-        await e.initAsync();
-        this.backend = 'WebGPU';
-        return e;
+        if (await WebGPUEngine.IsSupportedAsync) {
+          const e = new WebGPUEngine(o.canvas, { antialias: true, adaptToDeviceRatio: false, stencil: true, powerPreference: 'high-performance' });
+          await e.initAsync();
+          this.backend = 'WebGPU';
+          return e;
+        }
       } catch (err) {
-        console.warn('[arab-chess] WebGPU init failed, falling back to WebGL2', err);
+        console.warn('[arab-chess] WebGPU init failed, falling back to WebGL', err);
+        o.canvas = freshCanvas(o.canvas);
       }
     }
-    const e = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, false);
-    this.backend = e.webGLVersion >= 2 ? 'WebGL2' : 'WebGL1';
-    return e;
+    const attempts: Array<Record<string, unknown>> = [
+      { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' },
+      { stencil: true, preserveDrawingBuffer: false },
+      { preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: false },
+    ];
+    let last: unknown;
+    for (let i = 0; i < attempts.length; i++) {
+      try {
+        const e = new Engine(o.canvas, i < 2, attempts[i]!, false);
+        this.backend = e.webGLVersion >= 2 ? 'WebGL2' : 'WebGL1';
+        return e;
+      } catch (err) {
+        last = err;
+        console.warn('[arab-chess] WebGL attempt failed', i, err);
+        o.canvas = freshCanvas(o.canvas);
+      }
+    }
+    throw last instanceof Error ? last : new Error('WebGL not supported');
   }
 
   // ---------------------------------------------------------------- render on demand
@@ -1030,4 +1055,11 @@ export class ChessView {
 
   /** Force one full frame now (screenshots, tests). */
   renderNow(): void { this.scene.render(); }
+}
+
+/** Replace a canvas with an untouched copy (a canvas keeps the first context type it handed out). */
+function freshCanvas(old: HTMLCanvasElement): HTMLCanvasElement {
+  const c = old.cloneNode(false) as HTMLCanvasElement;
+  old.replaceWith(c);
+  return c;
 }
