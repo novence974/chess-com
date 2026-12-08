@@ -30,12 +30,20 @@ jobs:
             echo "::error::Add the ARABCHESS (Netlify token) repository secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-      - name: Check token access
+      - name: Resolve Netlify site
+        # Use the pre-created site if this token can see it; otherwise find or create
+        # "arab-chess-game" in the token owner's own account.
         run: |
-          code=$(curl -s -o /tmp/me.json -w '%{http_code}' -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID)
-          echo "site lookup HTTP $code"
-          curl -s -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/sites?per_page=50" | jq -r '.[]? | "visible site: \(.name)"' || true
-          curl -s -o /dev/null -w 'user lookup HTTP %{http_code}\n' -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" https://api.netlify.com/api/v1/user
+          api() { curl -s -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "$@"; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID")
+          if [ "$code" != "200" ]; then
+            id=$(api "https://api.netlify.com/api/v1/sites?name=arab-chess-game&filter=all" | jq -r '[.[] | select(.name=="arab-chess-game")][0].id // empty')
+            if [ -z "$id" ]; then
+              id=$(api -X POST -H 'Content-Type: application/json' -d '{"name":"arab-chess-game"}' https://api.netlify.com/api/v1/sites | jq -r '.id // empty')
+            fi
+            if [ -z "$id" ]; then echo "::error::Could not find or create a Netlify site with this token"; exit 1; fi
+            echo "NETLIFY_SITE_ID=$id" >> "$GITHUB_ENV"
+          fi
       - name: Deploy
         # Deploy the built folder from outside the monorepo so the CLI does not try to pick a workspace.
         run: |
