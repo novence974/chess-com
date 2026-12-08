@@ -669,7 +669,8 @@ export class ChessView {
   // ---------------------------------------------------------------- frame
 
   private tick(dt: number): void {
-    if (dt <= 0 || dt > 0.1) dt = 1 / 60;
+    if (dt <= 0) dt = 1 / 60;
+    if (dt > 0.1) dt = 0.1;
     // Tweens.
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i]!;

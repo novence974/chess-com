@@ -24,7 +24,7 @@ const settings = {
 };
 
 const game = new ChessGame();
-const view = new ChessView();
+let view = new ChessView();
 const sound = new Sound();
 let engine: StockfishWorkerEngine | null = null;
 let engineState: 'loading' | 'ready' | 'thinking' | 'error' | 'idle' = 'idle';
@@ -159,7 +159,7 @@ function updateHud() {
     : engine ? 'ready' : 'idle (loads on demand)';
   const evalTxt = lastInfo ? (lastInfo.mate != null ? `M${lastInfo.mate}` : `${((lastInfo.scoreCp ?? 0) / 100).toFixed(2)}`) : '–';
   const rows: [string, string][] = [
-    ['backend', s.backend],
+    ['backend', fallbackNote ? `${s.backend} (fallback)` : s.backend],
     ['quality', `${s.quality}${settings.quality === 'auto' ? ' (auto)' : ''}`],
     ['render', `${s.renderWidth}×${s.renderHeight}`],
     ['draws', fmt(s.drawCalls)],
@@ -258,28 +258,43 @@ function newGame() {
 
 // ---------------------------------------------------------------- boot
 
+let fallbackNote = '';
+function fail(err: unknown) {
+  loadText.textContent = `تعذّر تشغيل الرسوميات: ${(err as Error).message}`;
+  console.error(err);
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
   const backend = params.get('gl') === 'webgl2' ? 'webgl2' : 'auto';
   const labels: Record<string, string> = { hdri: 'الإضاءة الواقعية (HDRI)…', pack: 'طقم القطع والرقعة…' };
+  const start = (b: 'auto' | 'webgl2') => view.init({
+    canvas: $<HTMLCanvasElement>('c'),
+    packUrl: new URL('packs/staunton-aswf', document.baseURI).href.replace(/\/$/, ''),
+    hdrUrl: new URL('env/venice_sunset_1k.hdr', document.baseURI).href,
+    backend: b,
+    quality: settings.quality === 'auto' ? undefined : settings.quality,
+    onProgress(label, loaded, total) {
+      loadText.textContent = labels[label] ?? '…';
+      const pct = label === 'pack' && total ? 15 + (loaded / total) * 80 : label === 'pack' ? 40 : 10;
+      loadBar.style.width = `${Math.min(95, pct)}%`;
+      if (label === 'pack' && total) loadText.textContent = `${labels.pack} ${(loaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
+    },
+  });
   try {
-    await view.init({
-      canvas: $<HTMLCanvasElement>('c'),
-      packUrl: new URL('packs/staunton-aswf', document.baseURI).href.replace(/\/$/, ''),
-      hdrUrl: new URL('env/venice_sunset_1k.hdr', document.baseURI).href,
-      backend,
-      quality: settings.quality === 'auto' ? undefined : settings.quality,
-      onProgress(label, loaded, total) {
-        loadText.textContent = labels[label] ?? '…';
-        const pct = label === 'pack' && total ? 15 + (loaded / total) * 80 : label === 'pack' ? 40 : 10;
-        loadBar.style.width = `${Math.min(95, pct)}%`;
-        if (label === 'pack' && total) loadText.textContent = `${labels.pack} ${(loaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
-      },
-    });
+    await start(backend);
   } catch (err) {
-    loadText.textContent = `تعذّر تشغيل الرسوميات: ${(err as Error).message}`;
-    console.error(err);
-    return;
+    // Guaranteed fallback: if anything fails on WebGPU, rebuild on a fresh canvas with WebGL2.
+    if (view.backend === 'WebGPU') {
+      console.warn('[arab-chess] WebGPU failed, retrying on WebGL2', err);
+      try { view.engine?.dispose(); } catch { /* already lost */ }
+      const old = $<HTMLCanvasElement>('c');
+      const fresh = old.cloneNode(false) as HTMLCanvasElement;
+      old.replaceWith(fresh);
+      view = new ChessView();
+      fallbackNote = 'WebGPU failed here, running on WebGL2';
+      try { await start('webgl2'); } catch (err2) { return fail(err2); }
+    } else return fail(err);
   }
   loadBar.style.width = '100%';
   $('loading').classList.add('done');

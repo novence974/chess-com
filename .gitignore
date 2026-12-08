@@ -6,4 +6,4 @@ dist-types/
 .env
 .env.*
 tools/assets/.cache/
-public/engine/
+apps/web/public/engine/
