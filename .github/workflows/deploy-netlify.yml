@@ -31,4 +31,8 @@ jobs:
             exit 1
           fi
       - name: Deploy
-        run: npx --yes netlify-cli@latest deploy --prod --dir apps/web/dist --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "${{ github.sha }}"
+        # Deploy the built folder from outside the monorepo so the CLI does not try to pick a workspace.
+        run: |
+          cp -r apps/web/dist "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          npx --yes netlify-cli@latest deploy --prod --no-build --dir . --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "${{ github.sha }}"
