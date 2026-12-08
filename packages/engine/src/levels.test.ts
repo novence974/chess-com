@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { LEVELS, levelById, chooseHumanMove, candidateValue, seededRandom, thinkDelayMs } from './levels.ts';
+
+const cands = [
+  { move: 'e2e4', scoreCp: 40 },
+  { move: 'd2d4', scoreCp: 30 },
+  { move: 'g1f3', scoreCp: 20 },
+  { move: 'f2f3', scoreCp: -60 },
+  { move: 'g2g4', scoreCp: -400 },
+];
+const legal = ['e2e4', 'd2d4', 'g1f3', 'f2f3', 'g2g4', 'a2a3', 'h2h4'];
+
+function histogram(levelId: number, n = 4000) {
+  const rnd = seededRandom(levelId * 991);
+  const out: Record<string, number> = {};
+  for (let i = 0; i < n; i++) { const m = chooseHumanMove(levelById(levelId), cands, legal, rnd)!; out[m] = (out[m] ?? 0) + 1; }
+  return out;
+}
+
+test('levels are ordered and Elo-calibrated levels stay in Stockfish range', () => {
+  for (let i = 1; i < LEVELS.length; i++) assert.ok(LEVELS[i]!.approxElo > LEVELS[i - 1]!.approxElo);
+  for (const l of LEVELS) if (l.search.elo) assert.ok(l.search.elo >= 1320 && l.search.elo <= 3190);
+  for (const l of LEVELS) if (!l.search.elo && l.id < 8) assert.ok(l.human && (l.search.multiPv ?? 1) > 1);
+});
+
+test('mate values order correctly', () => {
+  assert.ok(candidateValue({ move: 'a', mate: 1 }) > candidateValue({ move: 'b', mate: 3 }));
+  assert.ok(candidateValue({ move: 'a', mate: 3 }) > candidateValue({ move: 'b', scoreCp: 900 }));
+  assert.ok(candidateValue({ move: 'a', mate: -5 }) > candidateValue({ move: 'b', mate: -1 }));
+});
+
+test('weaker levels spread their choices, stronger ones play the best move more', () => {
+  const h1 = histogram(1), h3 = histogram(3);
+  assert.ok((h3['e2e4'] ?? 0) > (h1['e2e4'] ?? 0));
+  assert.ok((h1['g2g4'] ?? 0) + (h1['a2a3'] ?? 0) + (h1['h2h4'] ?? 0) > (h3['g2g4'] ?? 0) + (h3['a2a3'] ?? 0) + (h3['h2h4'] ?? 0));
+  // Level 3 rarely plays the -400 blunder.
+  assert.ok((h3['g2g4'] ?? 0) / 4000 < 0.03);
+});
+
+test('mate in one is never missed, calibrated levels play the engine move', () => {
+  const rnd = seededRandom(1);
+  for (let i = 0; i < 200; i++) assert.equal(chooseHumanMove(levelById(1), [{ move: 'd8h4', mate: 1 }, { move: 'a7a6', scoreCp: 0 }], ['d8h4', 'a7a6'], rnd), 'd8h4');
+  assert.equal(chooseHumanMove(levelById(5), cands, legal, rnd), 'e2e4');
+});
+
+test('think delay is short for forced moves and zero at full strength', () => {
+  const rnd = seededRandom(3);
+  assert.ok(thinkDelayMs(levelById(3), { legalCount: 1, ply: 20, recapture: false }, rnd) <= 500);
+  assert.equal(thinkDelayMs(levelById(8), { legalCount: 30, ply: 20, recapture: false }, rnd), 0);
+  const d = thinkDelayMs(levelById(3), { legalCount: 30, ply: 20, recapture: false }, rnd);
+  assert.ok(d >= 900 && d <= 2600 * 1.15);
+});

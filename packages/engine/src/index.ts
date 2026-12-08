@@ -10,10 +10,19 @@ export interface SearchOptions {
   depth?: number;
   /** 0..20, Stockfish "Skill Level". */
   skill?: number;
+  /** Report this many best lines (MultiPV). Default 1. */
+  multiPv?: number;
+  /** Play at a calibrated Elo (Stockfish UCI_LimitStrength, about 1320..3190). */
+  elo?: number;
 }
 
-export interface SearchInfo { depth: number; scoreCp?: number; mate?: number; pv: string[]; nps?: number }
-export interface SearchResult { bestMove: string; ponder?: string; info?: SearchInfo; elapsedMs: number }
+export interface SearchInfo { depth: number; multipv: number; scoreCp?: number; mate?: number; pv: string[]; nps?: number }
+export interface SearchResult {
+  bestMove: string; ponder?: string; info?: SearchInfo;
+  /** Deepest info for each MultiPV line, best first. */
+  lines: SearchInfo[];
+  elapsedMs: number;
+}
 
 export interface ChessEngine {
   readonly name: string;
@@ -76,20 +85,33 @@ export class StockfishWorkerEngine implements ChessEngine {
     if (this.searching) { this.stale++; this.send('stop'); await this.searching.catch(() => undefined); }
     const t0 = performance.now();
     let last: SearchInfo | undefined;
+    const lines = new Map<number, SearchInfo>();
     const run = new Promise<SearchResult>((resolve) => {
       const fn = (l: string) => {
-        if (l.startsWith('info ') && l.includes(' pv ')) {
-          last = parseInfo(l);
-          if (this.stale === 0) onInfo?.(last);
+        if (l.startsWith('info ') && l.includes(' pv ') && !l.includes(' upperbound') && !l.includes(' lowerbound')) {
+          const i = parseInfo(l);
+          lines.set(i.multipv, i);
+          if (i.multipv === 1) { last = i; if (this.stale === 0) onInfo?.(i); }
         } else if (l.startsWith('bestmove')) {
           this.listeners.delete(fn);
           const [, best, , ponder] = l.split(/\s+/);
-          resolve({ bestMove: best ?? '(none)', ponder, info: last, elapsedMs: performance.now() - t0 });
+          // Keep only lines from the final depth band so scores are comparable.
+          const all = [...lines.values()].sort((a, b) => a.multipv - b.multipv);
+          const top = all[0]?.depth ?? 0;
+          const comparable = all.filter((x) => x.depth >= top - 1);
+          resolve({ bestMove: best ?? '(none)', ponder, info: last, lines: comparable, elapsedMs: performance.now() - t0 });
         }
       };
       this.listeners.add(fn);
     });
     this.searching = run;
+    this.send(`setoption name MultiPV value ${Math.max(1, opts.multiPv ?? 1)}`);
+    if (opts.elo) {
+      this.send('setoption name UCI_LimitStrength value true');
+      this.send(`setoption name UCI_Elo value ${Math.round(opts.elo)}`);
+    } else {
+      this.send('setoption name UCI_LimitStrength value false');
+    }
     this.send(`setoption name Skill Level value ${opts.skill ?? 20}`);
     this.send(`position fen ${fen}`);
     const parts = ['go'];
@@ -109,11 +131,12 @@ export class StockfishWorkerEngine implements ChessEngine {
 
 export function parseInfo(line: string): SearchInfo {
   const tok = line.split(/\s+/);
-  const info: SearchInfo = { depth: 0, pv: [] };
+  const info: SearchInfo = { depth: 0, multipv: 1, pv: [] };
   for (let i = 0; i < tok.length; i++) {
     const k = tok[i];
     if (k === 'depth') info.depth = Number(tok[++i]);
     else if (k === 'nps') info.nps = Number(tok[++i]);
+    else if (k === 'multipv') info.multipv = Number(tok[++i]);
     else if (k === 'score') {
       const kind = tok[++i]; const v = Number(tok[++i]);
       if (kind === 'cp') info.scoreCp = v; else if (kind === 'mate') info.mate = v;
@@ -122,13 +145,4 @@ export function parseInfo(line: string): SearchInfo {
   return info;
 }
 
-/** Spike difficulty ladder (phase 1 replaces this with the human-like layer). */
-export const LEVELS: ReadonlyArray<SearchOptions & { label: string }> = [
-  { label: '1', skill: 0, depth: 1, movetimeMs: 150 },
-  { label: '2', skill: 3, depth: 3, movetimeMs: 300 },
-  { label: '3', skill: 6, depth: 5, movetimeMs: 500 },
-  { label: '4', skill: 10, depth: 8, movetimeMs: 700 },
-  { label: '5', skill: 14, depth: 12, movetimeMs: 1000 },
-  { label: '6', skill: 18, depth: 16, movetimeMs: 1500 },
-  { label: '7', skill: 20, movetimeMs: 2500 },
-];
+export * from './levels.js';

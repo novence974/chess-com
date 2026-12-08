@@ -34,3 +34,14 @@ test('promotion and checkmate status', () => {
   assert.equal(r?.promotion, 'q');
   assert.deepEqual(g.status(), { kind: 'checkmate', winner: 'w' });
 });
+
+test('pgn headers and uci history', () => {
+  const g = new ChessGame();
+  g.move('e2', 'e4'); g.move('e7', 'e5');
+  assert.deepEqual(g.historyUci(), ['e2e4', 'e7e5']);
+  assert.equal(g.ply, 2);
+  const pgn = g.pgn({ Event: 'Arab Chess', Result: '*' });
+  assert.match(pgn, /\[Event "Arab Chess"\]/);
+  assert.match(pgn, /1\. e4 e5/);
+  assert.equal(g.legalMovesUci().length, 29);
+});

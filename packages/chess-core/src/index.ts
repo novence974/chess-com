@@ -65,8 +65,20 @@ export class ChessGame {
 
   get fen(): string { return this.c.fen(); }
   get turn(): Color { return this.c.turn(); }
-  pgn(): string { return this.c.pgn(); }
+  /** PGN of the game so far. Headers (Event, White, Result, ...) are written in order. */
+  pgn(headers: Record<string, string> = {}): string {
+    const c = new Chess();
+    c.loadPgn(this.c.pgn());
+    for (const [k, v] of Object.entries(headers)) c.setHeader(k, v);
+    return c.pgn();
+  }
   history(): string[] { return this.c.history(); }
+  /** Moves played so far as UCI strings ("e2e4", "e7e8q"). */
+  historyUci(): string[] { return this.c.history({ verbose: true }).map((m) => m.lan); }
+  /** Every legal move in the position as UCI strings. */
+  legalMovesUci(): string[] { return this.c.moves({ verbose: true }).map((m) => m.lan); }
+  /** Number of half-moves played. */
+  get ply(): number { return this.c.history().length; }
 
   pieceAt(sq: Square): Piece | null {
     const p = this.c.get(sq);

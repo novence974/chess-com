@@ -11,7 +11,7 @@
     "build": "npm run build -w @arab-chess/web",
     "preview": "npm run preview -w @arab-chess/web",
     "typecheck": "tsc -b",
-    "test": "npm test -w @arab-chess/chess-core",
+    "test": "npm test --workspaces --if-present",
     "assets:pack": "node tools/assets/build-pack.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,11 @@
+{
+  "name": "@arab-chess/game-controller",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "node --experimental-strip-types --test src/*.test.ts" },
+  "dependencies": { "@arab-chess/chess-core": "*" }
+}

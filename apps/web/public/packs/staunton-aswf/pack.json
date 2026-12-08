@@ -1,10 +1,10 @@
 {
   "id": "staunton-aswf",
   "name": "Staunton Classic (A Beautiful Game)",
-  "version": 1,
+  "version": 2,
   "kind": "piece-set",
   "model": "set.glb",
-  "bytes": 6251560,
+  "bytes": 3245792,
   "boardNode": "Chessboard",
   "piecePattern": "^(King|Queen|Castle|Knight|Bishop|Pawn)(?:_Top|_Body)?_([WB])(\\d*)$",
   "typeMap": {
@@ -32,5 +32,7 @@
     ],
     "whiteYawDeg": 180,
     "blackYawDeg": 0
-  }
+  },
+  "modelLite": "set-lite.glb",
+  "bytesLite": 754704
 }

@@ -1,10 +1,23 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/chess-core" },
-    { "path": "packages/protocol" },
-    { "path": "packages/engine" },
-    { "path": "packages/render" },
-    { "path": "apps/web" }
+    {
+      "path": "packages/chess-core"
+    },
+    {
+      "path": "packages/game-controller"
+    },
+    {
+      "path": "packages/protocol"
+    },
+    {
+      "path": "packages/engine"
+    },
+    {
+      "path": "packages/render"
+    },
+    {
+      "path": "apps/web"
+    }
   ]
 }

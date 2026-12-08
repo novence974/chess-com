@@ -16,6 +16,9 @@ export interface PackManifest {
   version: number;
   kind: 'piece-set';
   model: string;
+  /** Lighter model for phones (simplified pieces, smaller textures). */
+  modelLite?: string;
+  bytesLite?: number;
   /** Node name of the board mesh inside the model (optional: a set may ship pieces only). */
   boardNode?: string;
   /** Regex with groups (type)(color W|B)(index) matched against node names. */
@@ -52,10 +55,14 @@ export async function loadPack(
   scene: Scene,
   baseUrl: string,
   onProgress?: (loaded: number, total: number) => void,
+  lite = false,
 ): Promise<LoadedPack> {
   const manifest = await fetchManifest(baseUrl);
-  const container = await LoadAssetContainerAsync(`${baseUrl}/${manifest.model}`, scene, {
-    onProgress: (e) => onProgress?.(e.loaded, e.lengthComputable ? e.total : manifest.bytes ?? 0),
+  const useLite = lite && !!manifest.modelLite;
+  const file = useLite ? manifest.modelLite! : manifest.model;
+  const bytes = useLite ? manifest.bytesLite : manifest.bytes;
+  const container = await LoadAssetContainerAsync(`${baseUrl}/${file}`, scene, {
+    onProgress: (e) => onProgress?.(e.loaded, e.lengthComputable ? e.total : bytes ?? 0),
   });
   return { manifest, container };
 }

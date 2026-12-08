@@ -26,7 +26,8 @@ export class PerfMonitor {
     this.inst.captureFrameTime = false;
     scene.onAfterRenderObservable.add(() => {
       const now = performance.now();
-      if (this.last) this.times.push(now - this.last);
+      // Rendering is on demand: a gap means the scene was idle, not a slow frame.
+      if (this.last && now - this.last < 250) this.times.push(now - this.last);
       this.last = now;
       if (this.times.length > 240) this.times.shift();
     });

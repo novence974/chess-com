@@ -18,3 +18,10 @@ for (const f of ['stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm']
 }
 cpSync(join(pkgDir, 'Copying.txt'), join(out, 'STOCKFISH-LICENSE.txt'));
 console.log('engine copied to public/engine');
+
+// Meshopt decoder (MIT), self-hosted so loading a pack never touches a CDN.
+const moDir = dirname(require.resolve('meshoptimizer'));
+const vendor = join(here, '..', 'public', 'vendor');
+mkdirSync(vendor, { recursive: true });
+cpSync(join(moDir, 'meshopt_decoder.cjs'), join(vendor, 'meshopt_decoder.js'));
+console.log('meshopt decoder copied to public/vendor');

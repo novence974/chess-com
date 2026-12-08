@@ -1,6 +1,9 @@
 /**
- * ChessView: the 3D board. It renders state and gestures; it never decides
+ * ChessView: the 3D table. It renders state and gestures; it never decides
  * whether a move is legal. The app asks chess-core and tells the view what to show.
+ *
+ * Rendering is on demand: when nothing moves, no frame is drawn (no heat, no battery),
+ * so a quiet position costs nothing while the player thinks.
  */
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine.js';
@@ -21,17 +24,17 @@ import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPi
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
-import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder.js';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { PointerEventTypes, type PointerInfo } from '@babylonjs/core/Events/pointerEvents.js';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
-import '@babylonjs/core/Helpers/sceneHelpers.js';
-import '@babylonjs/core/Rendering/depthRendererSceneComponent.js';
+import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression.js';
 import '@babylonjs/core/Culling/ray.js';
 import { loadPack, type PieceCode, type PackManifest } from './pack.js';
-import { walnutTexture } from './table.js';
 import { PerfMonitor } from './perf.js';
+import { BOARDS, boardById, buildBoard, type BuiltBoard, type BoardTheme } from './boards.js';
+import { FinishManager, finishById } from './sets.js';
+import { buildVenue, venueById, venueToWorld, type BuiltVenue, type VenueId } from './venues.js';
+import { Clock3D, type ClockFace } from './clock3d.js';
 
 export type Sq = string; // "e4"
 export type Quality = 'low' | 'medium' | 'high';
@@ -44,8 +47,18 @@ export interface ViewOptions {
   /** Force a backend; default picks WebGPU when available. */
   backend?: 'auto' | 'webgpu' | 'webgl2';
   quality?: Quality;
+  /** Use the pack's light model (phones). */
+  lite?: boolean;
+  /** Self-hosted meshopt decoder for packs compressed with EXT_meshopt_compression. */
+  meshoptDecoderUrl?: string;
+  venue?: VenueId;
+  board?: string;
+  finish?: string;
   onProgress?: (label: string, loaded: number, total: number) => void;
 }
+
+/** A piece came to rest: drives the sound and haptics. `force` is about 0.4..1.6. */
+export type LandHandler = (e: { code: PieceCode; surface: 'board' | 'table'; force: number; topple?: boolean }) => void;
 
 export interface GestureHandlers {
   /** May the player pick up the piece on this square? */
@@ -56,18 +69,35 @@ export interface GestureHandlers {
   onMove(from: Sq, to: Sq): void;
   onPickUp?(sq: Sq): void;
   onDrop?(speed: number): void;
+  /** The player tapped the 3D clock. */
+  onClockTap?(): void;
 }
 
-interface PieceNode { node: TransformNode; code: PieceCode; home: Sq; meshes: AbstractMesh[]; promoted?: boolean }
+interface Wobble { axis: Vector3; amp: number; t: number }
+
+interface PieceNode {
+  node: TransformNode; code: PieceCode; home: Sq; meshes: AbstractMesh[];
+  promoted?: boolean; wobble?: Wobble; baseY?: number;
+  /** Resting orientation: a slight human yaw, never perfectly aligned. */
+  rest: Quaternion;
+}
 
 interface Tween {
   node: TransformNode; from: Vector3; to: Vector3; t: number; dur: number; arc: number;
-  ease: (t: number) => number; done: () => void;
+  ease: (t: number) => number; done: () => void; rest?: Quaternion;
+  /** Optional rotation animation (topple). */
+  rot?: { from: Quaternion; to: Quaternion };
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const isMobile = () => matchMedia('(pointer: coarse)').matches;
+const easeTopple = (t: number) => {
+  // Falls with gravity, one small bounce on the felt.
+  if (t < 0.72) { const u = t / 0.72; return u * u; }
+  const u = (t - 0.72) / 0.28;
+  return 1 - Math.sin(u * Math.PI) * 0.06;
+};
+export const isMobile = () => matchMedia('(pointer: coarse)').matches;
 
 export class ChessView {
   engine!: AbstractEngine;
@@ -77,11 +107,19 @@ export class ChessView {
   backend: 'WebGPU' | 'WebGL2' | 'WebGL1' = 'WebGL2';
   manifest!: PackManifest;
   quality: Quality = 'high';
-  showHints = true;
+  showHints = false;
   /** True when the last player move came from a drag (piece already on its square). */
   lastGestureWasDrag = false;
+  /** Called whenever a piece lands on the board or the table. */
+  onLand?: LandHandler;
+  clock?: Clock3D;
+  venueId: VenueId = 'study';
+  boardId = BOARDS[0]!.id;
+  /** Model triangles in use (lite or full), for the HUD. */
+  lite = false;
 
   private sun!: DirectionalLight;
+  private env!: HDRCubeTexture;
   private shadows!: ShadowGenerator;
   private pipeline?: DefaultRenderingPipeline;
   private pieces = new Map<Sq, PieceNode>();
@@ -90,6 +128,12 @@ export class ChessView {
   private templates = new Map<PieceCode, TransformNode>();
   private tweens: Tween[] = [];
   private captured: Record<'w' | 'b', number> = { w: 0, b: 0 };
+  private finishes!: FinishManager;
+  private board?: BuiltBoard;
+  private venue?: BuiltVenue;
+  private tableY = 0;
+  private lastPosition = new Map<string, string>();
+  private names: [string, string] = ['الأبيض', 'الأسود'];
 
   // Board frame, computed from the model.
   private center = Vector3.Zero();
@@ -98,6 +142,13 @@ export class ChessView {
   private S = 0.06;
   private topY = 0;
   private orientation: 'w' | 'b' = 'w';
+
+  // Render-on-demand state.
+  private dirtyUntil = 0;
+  private lastTick = 0;
+  private showcase = false;
+  private camAnim = false;
+  private camAnimId = 0;
 
   // Gesture state.
   private handlers?: GestureHandlers;
@@ -117,54 +168,62 @@ export class ChessView {
     const scene = (this.scene = new Scene(this.engine));
     scene.clearColor = new Color4(0.035, 0.028, 0.024, 1);
     scene.skipPointerMovePicking = true;
+    scene.autoClearDepthAndStencil = true;
     this.perf = new PerfMonitor(this.engine, scene);
+    this.lite = !!o.lite;
 
-    // Image-based lighting from the HDRI, prefiltered once on the GPU.
+    // Image-based lighting from the HDRI, prefiltered once on the GPU. Rooms hide the sky.
     o.onProgress?.('hdri', 0, 1);
-    const env = new HDRCubeTexture(o.hdrUrl, scene, 256, false, true, false, true);
+    const env = (this.env = new HDRCubeTexture(o.hdrUrl, scene, 128, false, true, false, true));
     scene.environmentTexture = env;
-    scene.environmentIntensity = 0.85;
-    const sky = scene.createDefaultSkybox(env, true, 40, 0.75, false);
-    if (sky?.material) (sky.material as PBRMaterial).microSurface = 0.25;
-    if (sky) { sky.isPickable = false; sky.visibility = 0.4; }
 
     const ip = scene.imageProcessingConfiguration;
     ip.toneMappingEnabled = true;
     ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ip.exposure = 1.15;
-    ip.contrast = 1.12;
     ip.vignetteEnabled = true;
-    ip.vignetteWeight = 2.2;
+    ip.vignetteWeight = 1.6;
     ip.vignetteColor = new Color4(0, 0, 0, 0);
 
-    // Key light: a warm low "lamp" matching the sunset HDRI. Casts the shadows.
+    // Key light: the venue's lamp or spotlight. The only light, and the only shadow caster.
     this.sun = new DirectionalLight('key', new Vector3(-0.45, -1, 0.55).normalize(), scene);
-    this.sun.intensity = 2.6;
-    this.sun.diffuse = new Color3(1, 0.88, 0.74);
     this.sun.autoCalcShadowZBounds = true;
 
     o.onProgress?.('pack', 0, 1);
-    const { manifest, container } = await loadPack(scene, o.packUrl, (l, t) => o.onProgress?.('pack', l, t));
+    if (o.meshoptDecoderUrl) MeshoptCompression.Configuration = { decoder: { url: o.meshoptDecoderUrl } };
+    const { manifest, container } = await loadPack(scene, o.packUrl, (l, t) => o.onProgress?.('pack', l, t), o.lite);
     this.manifest = manifest;
     container.addAllToScene();
     this.buildPieces(manifest, container.rootNodes as TransformNode[]);
-    this.buildTable();
+    const pieceMats = new Set<PBRMaterial>();
+    for (const p of this.all) for (const m of p.meshes) if (m.material instanceof PBRMaterial) pieceMats.add(m.material);
+    this.finishes = new FinishManager(scene, [...pieceMats], () => this.quality === 'high');
     this.buildMarkers();
     this.buildCamera(o.canvas);
-    this.setQuality(o.quality ?? (isMobile() ? 'medium' : 'high'));
+    this.setQuality(o.quality ?? (isMobile() ? 'medium' : 'high'), false);
+    o.onProgress?.('venue', 0, 1);
+    this.setBoard(o.board ?? BOARDS[0]!.id, false);
+    this.setVenue(o.venue ?? 'study');
+    this.setFinish(o.finish ?? 'heirloom');
 
-    scene.onBeforeRenderObservable.add(() => this.tick(this.engine.getDeltaTime() / 1000));
+    scene.onBeforeRenderObservable.add(() => this.tick());
     scene.onPointerObservable.add((pi) => this.onPointer(pi));
-    this.engine.runRenderLoop(() => scene.render());
-    addEventListener('resize', () => { this.engine.resize(); this.fitCamera(); });
-    document.addEventListener('visibilitychange', () => this.perf.reset());
+    const canvas = o.canvas;
+    const wake = () => this.requestRender(400);
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) canvas.addEventListener(ev, wake, { passive: true });
+    this.camera.onViewMatrixChangedObservable.add(() => this.requestRender(120));
+    this.engine.runRenderLoop(() => {
+      if (this.needsFrame()) scene.render();
+    });
+    addEventListener('resize', () => { this.engine.resize(); this.fitCamera(); this.requestRender(300); });
+    document.addEventListener('visibilitychange', () => { this.perf.reset(); this.requestRender(500); });
     await scene.whenReadyAsync();
+    this.requestRender(1500);
   }
 
   private async createEngine(canvas: HTMLCanvasElement, want: 'auto' | 'webgpu' | 'webgl2'): Promise<AbstractEngine> {
     if (want !== 'webgl2' && (await WebGPUEngine.IsSupportedAsync)) {
       try {
-        const e = new WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: false, stencil: true });
+        const e = new WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: false, stencil: true, powerPreference: 'high-performance' });
         await e.initAsync();
         this.backend = 'WebGPU';
         return e;
@@ -177,15 +236,38 @@ export class ChessView {
     return e;
   }
 
+  // ---------------------------------------------------------------- render on demand
+
+  /** Keep drawing for at least `ms` milliseconds. */
+  requestRender(ms = 0): void { this.dirtyUntil = Math.max(this.dirtyUntil, performance.now() + ms + 34); }
+
+  /** Draw continuously (home screen showcase). */
+  setShowcase(on: boolean): void {
+    this.showcase = on;
+    this.camera.useAutoRotationBehavior = false;
+    if (on) {
+      this.animateCamera(this.camera.alpha, 1.12, this.fitRadius(1.12) * 1.25, 1600);
+    }
+    this.requestRender(400);
+  }
+
+  get isIdle(): boolean { return !this.needsFrame(); }
+
+  private needsFrame(): boolean {
+    const c = this.camera;
+    return this.showcase || this.camAnim || this.tweens.length > 0 || !!this.drag
+      || this.all.some((p) => p.wobble) || performance.now() < this.dirtyUntil
+      || Math.abs(c.inertialAlphaOffset) + Math.abs(c.inertialBetaOffset) + Math.abs(c.inertialRadiusOffset) > 1e-5;
+  }
+
   // ---------------------------------------------------------------- pieces
 
   private buildPieces(m: PackManifest, roots: TransformNode[]): void {
     const re = new RegExp(m.piecePattern);
     const groups = new Map<string, { code: PieceCode; parts: AbstractMesh[] }>();
     const nodes = roots.flatMap((r) => [r, ...r.getDescendants(false)]) as TransformNode[];
-    let board: AbstractMesh | undefined;
     for (const n of nodes) {
-      if (m.boardNode && n.name === m.boardNode && n instanceof AbstractMesh) board = n;
+      if (m.boardNode && n.name === m.boardNode && n instanceof AbstractMesh) { n.setEnabled(false); n.isPickable = false; }
       const g = re.exec(n.name);
       if (!g) continue;
       const type = m.typeMap[g[1] ?? ''];
@@ -197,9 +279,7 @@ export class ChessView {
       entry.parts.push(...meshes);
       groups.set(key, entry);
     }
-    if (board) { board.receiveShadows = true; board.isPickable = true; board.metadata = { board: true }; }
 
-    // Measure each group in world space.
     const info = [...groups.values()].map((gr) => {
       let min = new Vector3(Infinity, Infinity, Infinity), max = min.scale(-1);
       for (const p of gr.parts) {
@@ -207,16 +287,14 @@ export class ChessView {
         const bb = p.getBoundingInfo().boundingBox;
         min = Vector3.Minimize(min, bb.minimumWorld); max = Vector3.Maximize(max, bb.maximumWorld);
       }
-      return { ...gr, c: min.add(max).scale(0.5), minY: min.y, height: max.y - min.y };
+      return { ...gr, c: min.add(max).scale(0.5), minY: min.y, height: max.y - min.y, radius: Math.max(max.x - min.x, max.z - min.z) / 2 };
     });
     this.topY = Math.min(...info.map((i) => i.minY));
     if (m.board) {
-      // Explicit board frame from the pack (the model's own piece layout may be mid-game).
       this.S = m.board.squareSize;
       this.center = new Vector3(m.board.center[0], this.topY, m.board.center[1]);
       this.fwd = new Vector3(m.board.forward[0], 0, m.board.forward[1]).normalize();
     } else {
-      // Fallback: infer from pawns standing on ranks 2 and 7.
       const wp = info.filter((i) => i.code === 'wp'), bp = info.filter((i) => i.code === 'bp');
       if (wp.length !== 8 || bp.length !== 8) throw new Error(`pack: expected 8+8 pawns, got ${wp.length}+${bp.length}`);
       const avg = (a: typeof info) => a.reduce((s, i) => s.addInPlace(i.c), Vector3.Zero()).scale(1 / a.length);
@@ -229,7 +307,6 @@ export class ChessView {
     this.right = Vector3.Cross(Vector3.Up(), this.fwd).normalize();
     if (m.board?.mirrorFiles) this.right.scaleInPlace(-1);
 
-    // Every piece goes to its standard home square, whatever the model layout was.
     const HOME: Record<string, string[]> = {
       wp: ['a2', 'b2', 'c2', 'd2', 'e2', 'f2', 'g2', 'h2'], bp: ['a7', 'b7', 'c7', 'd7', 'e7', 'f7', 'g7', 'h7'],
       wr: ['a1', 'h1'], br: ['a8', 'h8'], wn: ['b1', 'g1'], bn: ['b8', 'g8'],
@@ -240,7 +317,6 @@ export class ChessView {
       const sq = HOME[i.code]?.shift();
       if (!sq) continue;
       const node = new TransformNode(`piece_${i.code}_${sq}`, this.scene);
-      // Pivot at the piece's footprint centre so it stands exactly on the square.
       node.position = new Vector3(i.c.x, this.topY, i.c.z);
       node.rotationQuaternion = Quaternion.Identity();
       for (const part of i.parts) {
@@ -249,7 +325,6 @@ export class ChessView {
       }
       const extra = yaw(i.code[0] as 'w' | 'b');
       if (extra) {
-        // Bake the facing into the child transforms so the node itself stays upright-identity.
         const q = Quaternion.RotationAxis(Vector3.Up(), extra);
         for (const part of node.getChildren()) {
           const tn = part as TransformNode;
@@ -258,12 +333,12 @@ export class ChessView {
         }
       }
       node.position = this.squarePos(sq);
-      const pn: PieceNode = { node, code: i.code, home: sq, meshes: i.parts };
+      const pn: PieceNode = { node, code: i.code, home: sq, meshes: i.parts, rest: Quaternion.Identity() };
       for (const mesh of i.parts) {
         mesh.isPickable = true;
         this.meshToPiece.set(mesh, pn);
       }
-      node.metadata = { pieceHeight: i.height };
+      node.metadata = { pieceHeight: i.height, radius: i.radius };
       this.pieces.set(sq, pn);
       this.all.push(pn);
       if (!this.templates.has(i.code)) this.templates.set(i.code, node);
@@ -285,26 +360,73 @@ export class ChessView {
     return `${String.fromCharCode(97 + f)}${r + 1}`;
   }
 
-  // ---------------------------------------------------------------- scenery
-
-  private buildTable(): void {
-    const t = CreateGround('table', { width: this.S * 40, height: this.S * 28 }, this.scene);
-    t.position = this.center.clone();
-    // The board model has its own thickness: put the table at its underside.
-    const board = this.scene.meshes.find((m) => m.metadata?.board);
-    t.position.y = board ? board.getBoundingInfo().boundingBox.minimumWorld.y - 0.0005 : this.topY - this.S * 0.4;
-    const mat = new PBRMaterial('walnut', this.scene);
-    const tex = walnutTexture(this.scene);
-    tex.uScale = 3; tex.vScale = 2;
-    mat.albedoTexture = tex;
-    mat.metallic = 0;
-    mat.roughness = 0.42;
-    mat.environmentIntensity = 0.7;
-    t.material = mat;
-    t.receiveShadows = true;
-    t.isPickable = true;
-    t.metadata = { table: true };
+  private triangles(): number {
+    let t = 0;
+    for (const p of this.all) for (const m of p.meshes) t += (m.getTotalIndices?.() ?? 0) / 3;
+    return Math.round(t);
   }
+  /** Triangles of all 32 pieces (the dominant geometry). */
+  get pieceTriangles(): number { return this.triangles(); }
+
+  // ---------------------------------------------------------------- world: board, venue, finish
+
+  setBoard(id: string, rebuildVenue = true): void {
+    const theme: BoardTheme = boardById(id);
+    this.boardId = theme.id;
+    this.board?.dispose();
+    const texSize = this.quality === 'high' ? 2048 : this.quality === 'medium' ? 1536 : 1024;
+    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.quality === 'high');
+    this.tableY = this.board.bottomY;
+    if (rebuildVenue && this.venue) this.setVenue(this.venueId);
+    this.layoutTable(false);
+    this.requestRender(600);
+  }
+
+  get boardSound(): 'wood' | 'stone' | 'vinyl' { return boardById(this.boardId).sound; }
+
+  setFinish(id: string): void {
+    this.finishes.apply(finishById(id));
+    this.requestRender(600);
+  }
+  get finishId(): string { return this.finishes.current; }
+  get pieceBody(): 'wood' | 'stone' | 'metal' | 'plastic' { return finishById(this.finishes.current).body; }
+
+  setVenue(id: VenueId): void {
+    this.venueId = venueById(id).id;
+    this.venue?.dispose();
+    this.clock?.dispose();
+    const v = (this.venue = buildVenue(this.venueId, {
+      scene: this.scene, center: this.center, fwd: this.fwd, tableY: this.tableY,
+      detail: this.quality === 'low' ? 0.5 : this.quality === 'medium' ? 0.75 : 1, rich: this.quality !== 'low',
+    }));
+    const L = v.lighting;
+    this.sun.direction = L.keyDir.clone();
+    this.sun.diffuse = L.keyColor; this.sun.specular = L.keyColor;
+    this.sun.intensity = L.keyIntensity;
+    this.scene.environmentIntensity = L.envIntensity;
+    this.env.rotationY = L.envRotationY;
+    const ip = this.scene.imageProcessingConfiguration;
+    ip.exposure = L.exposure; ip.contrast = L.contrast;
+    this.scene.clearColor = L.clear;
+    // The clock stands where the venue leaves room for it, facing the board.
+    const spot = venueToWorld({ center: this.center, fwd: this.fwd, tableY: this.tableY }, v.clockSpot);
+    this.clock = new Clock3D(this.scene, spot, this.fwd, this.clockFacing(), this.shadows);
+    this.clock.onChange = () => this.requestRender(0);
+    v.onPosition?.(this.lastPosition);
+    v.setNames?.(this.names[0], this.names[1]);
+    this.layoutTable(false);
+    this.requestRender(1200);
+  }
+
+  get venueInfo() { return venueById(this.venueId); }
+
+  /** Names on the venue's placards (hall). */
+  setPlayerNames(white: string, black: string): void { this.names = [white, black]; this.venue?.setNames?.(white, black); this.requestRender(100); }
+
+  setClockFace(f: ClockFace): void { this.clock?.setFace(f); }
+  pressClock(side: 'w' | 'b'): void { this.clock?.press(side); this.requestRender(400); }
+
+  // ---------------------------------------------------------------- markers
 
   private buildMarkers(): void {
     const mk = (name: string, color: Color3, alpha: number) => {
@@ -315,12 +437,12 @@ export class ChessView {
     };
     this.hoverRing = CreateTorus('hover', { diameter: this.S * 0.86, thickness: this.S * 0.05, tessellation: 48 }, this.scene);
     this.hoverRing.material = mk('hoverMat', new Color3(0.95, 0.78, 0.35), 0.85);
-    this.selectRing = CreateTorus('select', { diameter: this.S * 0.86, thickness: this.S * 0.04, tessellation: 48 }, this.scene);
-    this.selectRing.material = mk('selMat', new Color3(0.98, 0.9, 0.6), 0.6);
+    this.selectRing = CreateTorus('select', { diameter: this.S * 0.86, thickness: this.S * 0.035, tessellation: 48 }, this.scene);
+    this.selectRing.material = mk('selMat', new Color3(0.98, 0.9, 0.6), 0.55);
     this.checkRing = CreateTorus('check', { diameter: this.S * 0.9, thickness: this.S * 0.07, tessellation: 48 }, this.scene);
     this.checkRing.material = mk('checkMat', new Color3(0.95, 0.15, 0.1), 0.75);
     for (const r of [this.hoverRing, this.selectRing, this.checkRing]) { r.isPickable = false; r.setEnabled(false); }
-    const lm = mk('lastMat', new Color3(0.95, 0.75, 0.3), 0.18);
+    const lm = mk('lastMat', new Color3(0.95, 0.75, 0.3), 0.16);
     for (let i = 0; i < 2; i++) {
       const d = CreateDisc(`last${i}`, { radius: this.S * 0.5, tessellation: 4 }, this.scene);
       d.rotation.x = Math.PI / 2;
@@ -334,17 +456,19 @@ export class ChessView {
   private placeMarker(m: AbstractMesh, sq: Sq | null, lift = 0.0012): void {
     if (!sq) { m.setEnabled(false); return; }
     m.position = this.squarePos(sq); m.position.y += lift; m.setEnabled(true);
+    this.requestRender(60);
   }
 
   // ---------------------------------------------------------------- camera
 
   private buildCamera(canvas: HTMLCanvasElement): void {
     const c = new ArcRotateCamera('cam', 0, 0.95, 1, this.center.clone(), this.scene);
-    c.minZ = 0.01; c.maxZ = 100;
-    c.lowerBetaLimit = 0.05; c.upperBetaLimit = 1.42;
-    c.lowerRadiusLimit = this.S * 5; c.upperRadiusLimit = this.S * 40;
+    c.minZ = 0.01; c.maxZ = 60;
+    c.fov = 0.75;
+    c.lowerBetaLimit = 0.05; c.upperBetaLimit = 1.4;
+    c.lowerRadiusLimit = this.S * 5; c.upperRadiusLimit = this.S * 36;
     c.wheelDeltaPercentage = 0.01; c.pinchDeltaPercentage = 0.004;
-    c.panningSensibility = 0; // keep the board centred
+    c.panningSensibility = 0;
     c.inertia = 0.85;
     c.attachControl(canvas, true);
     this.camera = c;
@@ -360,36 +484,70 @@ export class ChessView {
     const c = this.camera;
     const aspect = this.engine.getAspectRatio(c);
     const hf = Math.atan(Math.tan(c.fov / 2) * Math.min(aspect, 1));
-    const half = this.S * (6.5 + 1.6 * Math.sin(beta));
+    // Leave room for the clock and captured pieces on wide screens; frame the board tight on phones.
+    const half = aspect > 1.2 ? this.S * 6.6 + this.S * 1.4 * Math.sin(beta)
+      : aspect < 0.8 ? this.S * 4.85 + this.S * 0.9 * Math.sin(beta)
+      : this.S * 5.6 + this.S * 1.4 * Math.sin(beta);
     return half / Math.tan(hf);
   }
 
-  private fitCamera(): void { this.camera.radius = this.fitRadius(this.camera.beta); }
+  private fitCamera(): void { if (!this.showcase && !this.camAnim) this.camera.radius = this.fitRadius(this.camera.beta); }
 
-  setCameraView(v: CameraView, animate = true): void {
-    const beta = v === 'top' ? 0.06 : v === 'eye' ? 1.22 : 0.92;
-    const alpha = this.baseAlpha();
-    const radius = v === 'eye' ? this.fitRadius(beta) * 0.8 : this.fitRadius(beta);
-    if (!animate) { Object.assign(this.camera, { alpha, beta, radius }); return; }
-    const c = this.camera, a0 = c.alpha, b0 = c.beta, r0 = c.radius;
+  private animateCamera(alpha: number, beta: number, radius: number, ms = 700, target = this.center): void {
+    const c = this.camera, a0 = c.alpha, b0 = c.beta, r0 = c.radius, t0 = c.target.clone();
     let da = (alpha - a0) % (2 * Math.PI); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-    let t = 0;
+    const start = performance.now();
+    this.camAnim = true;
+    this.camAnimId = (this.camAnimId ?? 0) + 1;
+    const id = this.camAnimId;
     const obs = this.scene.onBeforeRenderObservable.add(() => {
-      t = Math.min(1, t + this.engine.getDeltaTime() / 700);
+      if (id !== this.camAnimId) { this.scene.onBeforeRenderObservable.remove(obs); return; }
+      // Wall-clock timing: the move takes the same time on a slow phone as on a desktop.
+      const t = Math.min(1, (performance.now() - start) / ms);
       const e = easeInOut(t);
       c.alpha = a0 + da * e; c.beta = b0 + (beta - b0) * e; c.radius = r0 + (radius - r0) * e;
-      if (t >= 1) this.scene.onBeforeRenderObservable.remove(obs);
+      c.setTarget(Vector3.Lerp(t0, target, e), false, true);
+      if (t >= 1) { this.scene.onBeforeRenderObservable.remove(obs); this.camAnim = false; }
     });
   }
 
-  setOrientation(side: 'w' | 'b'): void { this.orientation = side; this.setCameraView('three-quarter'); }
+  setCameraView(v: CameraView, animate = true): void {
+    const portrait = this.engine.getAspectRatio(this.camera) < 0.8;
+    const beta = v === 'top' ? 0.06 : v === 'eye' ? 1.2 : portrait ? 0.72 : 0.9;
+    const alpha = this.baseAlpha();
+    const radius = v === 'eye' ? this.fitRadius(beta) * 0.8 : this.fitRadius(beta);
+    if (!animate) { Object.assign(this.camera, { alpha, beta, radius }); this.camera.setTarget(this.center.clone()); this.requestRender(100); return; }
+    this.animateCamera(alpha, beta, radius, 750);
+  }
+
+  setOrientation(side: 'w' | 'b', view: CameraView = 'three-quarter'): void {
+    this.orientation = side;
+    this.clock?.orient(this.clockFacing());
+    this.setCameraView(view);
+  }
+
+  /** The clock display turns toward the near player, angled toward the board centre. */
+  private clockFacing(): Vector3 {
+    const toPlayer = this.fwdForView().scale(-1);
+    return toPlayer.scale(0.8).add(this.right.scale(-0.6)).normalize();
+  }
+
+  /** Slow move toward a square (checkmate: the fallen king). */
+  focusSquare(sq: Sq): void {
+    const p = this.squarePos(sq);
+    const toCam = new Vector3(Math.cos(this.camera.alpha), 0, Math.sin(this.camera.alpha));
+    void toCam;
+    this.animateCamera(this.camera.alpha + 0.35, 1.08, this.S * 9, 2400, p);
+  }
 
   // ---------------------------------------------------------------- quality
 
-  setQuality(q: Quality): void {
+  setQuality(q: Quality, rebuild = true): void {
     this.quality = q;
-    const dpr = Math.min(devicePixelRatio || 1, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1);
-    this.engine.setHardwareScalingLevel(1 / dpr);
+    // Sharpness first: never drop below 1.5x on phones; effects go before resolution does.
+    const dpr = devicePixelRatio || 1;
+    const scale = q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, 1.75) : Math.min(dpr, 1.5);
+    this.engine.setHardwareScalingLevel(1 / scale);
 
     this.shadows?.dispose();
     const size = q === 'high' ? 2048 : 1024;
@@ -405,16 +563,11 @@ export class ChessView {
     }
     sg.bias = 0.0004;
     sg.normalBias = 0.004;
-    sg.transparencyShadow = true;
+    sg.darkness = 0.12;
     for (const p of this.all) for (const m of p.meshes) sg.addShadowCaster(m, false);
     this.shadows = sg;
-
-    // Pawn tops use glass-like transmission: costly refraction pass, off on low.
-    for (const mat of this.scene.materials) {
-      if (mat instanceof PBRMaterial && mat.subSurface.isRefractionEnabled !== undefined && /Pawn_Top/i.test(mat.name)) {
-        mat.subSurface.isRefractionEnabled = q !== 'low';
-      }
-    }
+    // Shadow frustum: the table area only.
+    this.sun.shadowMinZ = undefined as unknown as number;
 
     this.pipeline?.dispose();
     this.pipeline = undefined;
@@ -423,14 +576,26 @@ export class ChessView {
       p.samples = q === 'high' ? 4 : 1;
       p.fxaaEnabled = q !== 'high';
       p.bloomEnabled = q === 'high';
-      p.bloomThreshold = 0.85; p.bloomWeight = 0.18; p.bloomKernel = 48; p.bloomScale = 0.5;
+      p.bloomThreshold = 0.9; p.bloomWeight = 0.15; p.bloomKernel = 48; p.bloomScale = 0.5;
       p.imageProcessingEnabled = false; // keep scene-level tone mapping
       this.pipeline = p;
     }
+    if (rebuild) {
+      this.finishes?.refresh();
+      this.setBoard(this.boardId, false);
+      this.setVenue(this.venueId);
+    }
     this.perf?.reset();
+    this.requestRender(800);
   }
 
   // ---------------------------------------------------------------- moves
+
+  private restYaw(code: PieceCode): Quaternion {
+    // People never set a piece down perfectly square; knights get turned the most.
+    const k = code[1] === 'n' ? 0.16 : code[1] === 'p' ? 0.0 : 0.06;
+    return Quaternion.RotationAxis(Vector3.Up(), (Math.random() - 0.5) * 2 * k);
+  }
 
   /** Show a move that was decided elsewhere (engine, network, undo). Animated. */
   async animateMove(m: {
@@ -447,13 +612,22 @@ export class ChessView {
     this.pieces.set(m.to, p);
     if (!fromGesture) {
       const knight = p.code[1] === 'n';
-      jobs.push(this.tweenTo(p.node, this.squarePos(m.to), 0.42, this.S * (knight ? 1.3 : 0.6)));
+      const dir = this.squarePos(m.to).subtract(p.node.position);
+      const dist = dir.length() / this.S;
+      p.rest = this.restYaw(p.code);
+      // Longer moves take a little longer, as a hand would.
+      const dur = 0.34 + Math.min(0.22, dist * 0.035);
+      jobs.push(this.tweenTo(p.node, this.squarePos(m.to), dur, this.S * (knight ? 1.3 : 0.45 + Math.min(0.35, dist * 0.05)), 0, p.rest).then(() => {
+        this.land(p, 'board', m.captureSquare ? 1.15 : 0.9, dir);
+      }));
     }
     if (m.castle) {
       const rook = this.pieces.get(m.castle.rookFrom);
       if (rook) {
         this.pieces.delete(m.castle.rookFrom); this.pieces.set(m.castle.rookTo, rook);
-        jobs.push(this.tweenTo(rook.node, this.squarePos(m.castle.rookTo), 0.5, this.S * 0.8, 0.12));
+        const dir = this.squarePos(m.castle.rookTo).subtract(rook.node.position);
+        // King first, then the rook: the castling rhythm of a real hand.
+        jobs.push(this.tweenTo(rook.node, this.squarePos(m.castle.rookTo), 0.42, this.S * 0.8, fromGesture ? 0.05 : 0.32).then(() => this.land(rook, 'board', 0.75, dir)));
       }
     }
     this.placeMarker(this.lastMoveMarks[0]!, m.from);
@@ -464,41 +638,164 @@ export class ChessView {
 
   private promote(sq: Sq, code: PieceCode): void {
     const old = this.pieces.get(sq);
-    const tpl = this.templates.get(code);
-    if (!old || !tpl) return;
-    old.node.setEnabled(false);
-    const clone = tpl.clone(`promo_${code}_${sq}`, null, false)!;
-    clone.position = this.squarePos(sq);
-    clone.rotationQuaternion = Quaternion.Identity();
-    clone.setEnabled(true);
-    const meshes = clone.getChildMeshes(false);
-    const pn: PieceNode = { node: clone, code, home: sq, meshes, promoted: true };
-    for (const mm of meshes) { this.meshToPiece.set(mm, pn); this.shadows.addShadowCaster(mm, false); mm.isPickable = true; }
+    if (!old || !this.templates.get(code)) return;
+    const pn = this.clonePiece(code, sq);
+    old.wobble = undefined;
+    old.node.rotationQuaternion = Quaternion.Identity();
     old.node.position = this.graveyardPos(old.code[0] as 'w' | 'b', this.captured[old.code[0] as 'w' | 'b']++);
-    old.node.setEnabled(true);
     this.pieces.set(sq, pn);
-    this.all.push(pn);
+    this.land(pn, 'board', 1.1);
   }
 
   private graveyardPos(color: 'w' | 'b', i: number): Vector3 {
-    // Captured white pieces rest on black's right, black pieces on white's right.
+    // Captured pieces stand in neat rows beside the board, on the capturer's right.
     const side = color === 'b' ? 1 : -1;
+    const half = this.board ? this.board.half / this.S : 4.6;
     const col = Math.floor(i / 8), row = i % 8;
-    const base = this.center.add(this.right.scale(side * (5.3 + col * 0.9) * this.S));
-    const p = base.add(this.fwd.scale(side * -(3.5 - row) * this.S));
-    p.y = this.scene.meshes.find((m) => m.metadata?.table)?.position.y ?? this.topY;
+    const base = this.center.add(this.right.scale(side * (half + 0.75 + col * 0.95) * this.S));
+    const p = base.add(this.fwd.scale(side * -(3.5 - row) * this.S * 0.82));
+    p.y = this.tableY;
     return p;
   }
 
   private toGraveyard(p: PieceNode): Promise<void> {
     const color = p.code[0] as 'w' | 'b';
     const dest = this.graveyardPos(color, this.captured[color]++);
-    return this.tweenTo(p.node, dest, 0.55, this.S * 1.1, 0.08);
+    const dir = dest.subtract(p.node.position);
+    p.rest = this.restYaw(p.code);
+    return this.tweenTo(p.node, dest, 0.55, this.S * 1.1, 0.08, p.rest).then(() => this.land(p, 'table', 0.7, dir));
   }
 
-  private tweenTo(node: TransformNode, to: Vector3, dur: number, arc: number, delay = 0): Promise<void> {
+  /** Re-seat captured pieces and the clock after the table height changed. */
+  private layoutTable(animate: boolean): void {
+    this.captured = { w: 0, b: 0 };
+    const onBoard = new Set(this.pieces.values());
+    for (const p of this.all) {
+      if (onBoard.has(p) || !p.node.isEnabled()) continue;
+      const color = p.code[0] as 'w' | 'b';
+      const to = this.graveyardPos(color, this.captured[color]++);
+      if (animate) void this.tweenTo(p.node, to, 0.4, 0); else p.node.position.copyFrom(to);
+    }
+  }
+
+  /** A piece touched down: a small rock on its base, then sound. */
+  private land(p: PieceNode, surface: 'board' | 'table', force: number, dir?: Vector3): void {
+    const flat = dir ? new Vector3(dir.x, 0, dir.z) : Vector3.Zero();
+    if (flat.lengthSquared() > 1e-8) {
+      const axis = Vector3.Cross(Vector3.Up(), flat).normalize();
+      p.baseY = p.node.position.y;
+      // Heavy pieces barely rock; light ones settle with a tiny wobble.
+      const heavy = { k: 0.55, q: 0.65, r: 0.7, b: 0.85, n: 0.85, p: 1 }[p.code[1] as 'k'] ?? 1;
+      p.wobble = { axis, amp: Math.min(0.08, (0.02 + force * 0.028) * heavy), t: 0 };
+    }
+    this.onLand?.({ code: p.code, surface, force });
+    this.requestRender(100);
+  }
+
+  /** Lay the king down: resignation or checkmate. */
+  async toppleKing(color: 'w' | 'b'): Promise<void> {
+    let king: PieceNode | undefined; let sq: Sq | undefined;
+    for (const [s, p] of this.pieces) if (p.code === `${color}k`) { king = p; sq = s; }
+    if (!king || !sq) return;
+    king.wobble = undefined;
+    // Falls away from its owner, slightly to the side, as a resigning hand tips it.
+    const away = (color === 'w' ? this.fwd : this.fwd.scale(-1)).add(this.right.scale(0.35)).normalize();
+    const axis = Vector3.Cross(Vector3.Up(), away).normalize();
+    const radius = (king.node.metadata?.radius as number) ?? this.S * 0.3;
+    const angle = Math.PI / 2 - 0.12;
+    const from = king.node.position.clone();
+    const pivot = from.add(away.scale(radius * 0.9));
+    const qTo = Quaternion.RotationAxis(axis, angle).multiply(king.rest);
+    const rel = from.subtract(pivot);
+    const rotated = rel.rotateByQuaternionToRef(Quaternion.RotationAxis(axis, angle), new Vector3());
+    const to = pivot.add(rotated);
+    to.y = Math.max(to.y, this.topY + radius * 0.55);
+    await new Promise<void>((done) => {
+      this.tweens.push({ node: king!.node, from, to, t: 0, dur: 0.75, arc: 0, ease: easeTopple, done, rot: { from: king!.node.rotationQuaternion!.clone(), to: qTo } });
+    });
+    this.onLand?.({ code: king.code, surface: 'board', force: 1.4, topple: true });
+  }
+
+  /**
+   * Show any position: pieces glide to their squares, extra pieces go to the table,
+   * missing ones come back from it (take-back, resume, cancelled promotion).
+   */
+  async setPosition(target: Map<Sq, PieceCode>, animate = true): Promise<void> {
+    this.tweens = [];
+    this.clearSelection();
+    const next = new Map<Sq, PieceNode>();
+    const used = new Set<PieceNode>();
+    for (const [sq, code] of target) {
+      const cur = this.pieces.get(sq);
+      if (cur && cur.code === code) { next.set(sq, cur); used.add(cur); }
+    }
+    const onBoard = new Set(this.pieces.values());
+    for (const [sq, code] of target) {
+      if (next.has(sq)) continue;
+      const want = this.squarePos(sq);
+      const pool = this.all.filter((p) => p.code === code && !used.has(p) && p.node.isEnabled());
+      pool.sort((a, b) => (Number(onBoard.has(b)) - Number(onBoard.has(a)))
+        || (Number(!!a.promoted) - Number(!!b.promoted))
+        || (Vector3.DistanceSquared(a.node.position, want) - Vector3.DistanceSquared(b.node.position, want)));
+      const p = pool[0] ?? this.clonePiece(code, sq);
+      next.set(sq, p); used.add(p);
+    }
+    this.captured = { w: 0, b: 0 };
+    const moves: Promise<void>[] = [];
+    const go = (p: PieceNode, to: Vector3) => {
+      p.wobble = undefined;
+      if (animate && Vector3.DistanceSquared(p.node.position, to) > 1e-8) moves.push(this.tweenTo(p.node, to, 0.45, this.S * 0.7, 0, p.rest));
+      else { p.node.position.copyFrom(to); p.node.rotationQuaternion = p.rest.clone(); }
+    };
+    for (const p of [...this.all]) {
+      if (used.has(p)) continue;
+      if (p.promoted) { this.removePiece(p); continue; }
+      p.node.setEnabled(true);
+      const color = p.code[0] as 'w' | 'b';
+      go(p, this.graveyardPos(color, this.captured[color]++));
+    }
+    for (const [sq, p] of next) { p.node.setEnabled(true); go(p, this.squarePos(sq)); }
+    this.pieces = next;
+    for (const m of this.lastMoveMarks) m.setEnabled(false);
+    this.requestRender(600);
+    await Promise.all(moves);
+  }
+
+  /** The current position for the venue's demo board. */
+  notePosition(pieces: Map<string, string>): void {
+    this.lastPosition = pieces;
+    this.venue?.onPosition?.(pieces);
+    this.requestRender(60);
+  }
+
+  /** Show the last move markers (after a take-back or resume). */
+  markLastMove(from: Sq | null, to: Sq | null): void {
+    this.placeMarker(this.lastMoveMarks[0]!, from);
+    this.placeMarker(this.lastMoveMarks[1]!, to);
+  }
+
+  private clonePiece(code: PieceCode, sq: Sq): PieceNode {
+    const tpl = this.templates.get(code)!;
+    const clone = tpl.clone(`promo_${code}_${sq}_${this.all.length}`, null, false)!;
+    clone.position = this.squarePos(sq);
+    clone.rotationQuaternion = Quaternion.Identity();
+    clone.setEnabled(true);
+    const meshes = clone.getChildMeshes(false);
+    const pn: PieceNode = { node: clone, code, home: sq, meshes, promoted: true, rest: Quaternion.Identity() };
+    for (const mm of meshes) { this.meshToPiece.set(mm, pn); this.shadows.addShadowCaster(mm, false); mm.isPickable = true; }
+    this.all.push(pn);
+    return pn;
+  }
+
+  private removePiece(p: PieceNode): void {
+    for (const m of p.meshes) { this.meshToPiece.delete(m); this.shadows.removeShadowCaster(m, false); }
+    p.node.dispose();
+    this.all.splice(this.all.indexOf(p), 1);
+  }
+
+  private tweenTo(node: TransformNode, to: Vector3, dur: number, arc: number, delay = 0, rest?: Quaternion): Promise<void> {
     return new Promise((done) => {
-      const start = () => this.tweens.push({ node, from: node.position.clone(), to, t: 0, dur, arc, ease: easeInOut, done });
+      const start = () => { this.tweens.push({ node, from: node.position.clone(), to, t: 0, dur, arc, ease: easeInOut, done, rest }); this.requestRender(50); };
       if (delay > 0) setTimeout(start, delay * 1000); else start();
     });
   }
@@ -509,12 +806,9 @@ export class ChessView {
     this.pieces.clear();
     this.captured = { w: 0, b: 0 };
     for (const p of [...this.all]) {
-      if (p.promoted) {
-        for (const m of p.meshes) this.meshToPiece.delete(m);
-        p.node.dispose();
-        this.all.splice(this.all.indexOf(p), 1);
-        continue;
-      }
+      if (p.promoted) { this.removePiece(p); continue; }
+      p.wobble = undefined;
+      p.rest = Quaternion.Identity();
       p.node.setEnabled(true);
       p.node.position = this.squarePos(p.home);
       p.node.rotationQuaternion = Quaternion.Identity();
@@ -523,6 +817,8 @@ export class ChessView {
     for (const m of this.lastMoveMarks) m.setEnabled(false);
     this.clearSelection();
     this.setCheck(null);
+    this.clock?.level();
+    this.requestRender(300);
   }
 
   setCheck(kingSq: Sq | null): void { this.placeMarker(this.checkRing, kingSq, 0.002); }
@@ -531,10 +827,11 @@ export class ChessView {
 
   bindGestures(h: GestureHandlers): void { this.handlers = h; }
 
-  private pick(x: number, y: number): { piece?: PieceNode; sq: Sq | null; point?: Vector3 } {
-    const hit = this.scene.pick(x, y, (m) => this.meshToPiece.has(m) || !!m.metadata?.board || !!m.metadata?.table);
+  private pick(x: number, y: number): { piece?: PieceNode; sq: Sq | null; point?: Vector3; clock?: boolean } {
+    const hit = this.scene.pick(x, y, (m) => this.meshToPiece.has(m) || !!m.metadata?.board || !!m.metadata?.table || !!m.metadata?.clock);
+    if (hit?.pickedMesh?.metadata?.clock) return { sq: null, clock: true };
     const piece = hit?.pickedMesh ? this.meshToPiece.get(hit.pickedMesh) : undefined;
-    if (piece) return { piece, sq: this.sqOf(piece) };
+    if (piece) { const sq = this.sqOf(piece); if (sq) return { piece, sq }; }
     const point = this.boardPoint(x, y);
     return { sq: point ? this.squareAt(point) : null, point: point ?? undefined };
   }
@@ -544,7 +841,6 @@ export class ChessView {
     return null;
   }
 
-  /** Pointer ray intersected with the board surface plane. */
   private boardPoint(x: number, y: number): Vector3 | null {
     const ray = this.scene.createPickingRay(x, y, Matrix.Identity(), this.camera);
     const plane = Plane.FromPositionAndNormal(new Vector3(0, this.topY, 0), Vector3.Up());
@@ -554,24 +850,26 @@ export class ChessView {
 
   private onPointer(pi: PointerInfo): void {
     const h = this.handlers;
-    if (!h) return;
+    if (!h || this.showcase) return;
     const e = pi.event as PointerEvent;
     const x = this.scene.pointerX, y = this.scene.pointerY;
 
     if (pi.type === PointerEventTypes.POINTERDOWN) {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       const hit = this.pick(x, y);
-      // Tap-to-move: second tap on a highlighted square.
+      if (hit.clock) { h.onClockTap?.(); return; }
       if (this.selected && hit.sq && this.selected.targets.includes(hit.sq) && (!hit.piece || hit.sq !== this.selected.from)) {
-        const { from } = this.selected; const to = hit.sq;
+        const { from, p } = this.selected; const to = hit.sq;
         this.clearSelection();
         this.lastGestureWasDrag = false;
+        p.node.rotationQuaternion = p.rest.clone();
         h.onMove(from, to);
         return;
       }
       if (hit.piece && hit.sq && h.canPick(hit.sq) && !this.isAnimating(hit.piece)) {
         const targets = h.targets(hit.sq);
         this.camera.detachControl();
+        if (hit.piece.wobble) { hit.piece.wobble = undefined; hit.piece.node.position.y = this.topY; }
         const pos = hit.piece.node.position.clone();
         this.drag = {
           p: hit.piece, from: hit.sq, targets, startX: x, startY: y, moved: false,
@@ -593,7 +891,6 @@ export class ChessView {
       if (!d.moved) return;
       const pt = this.boardPoint(x, y);
       if (!pt) return;
-      // Lift so the piece floats above the finger's square; touch lifts higher so it is not hidden.
       const lift = this.S * (e.pointerType === 'touch' ? 1.25 : 0.8);
       d.target = new Vector3(pt.x, this.topY + lift, pt.z);
       if (e.pointerType === 'touch') d.target.addInPlace(this.fwdForView().scale(this.S * 0.35));
@@ -606,22 +903,19 @@ export class ChessView {
       this.camera.attachControl(this.engine.getRenderingCanvas()!, true);
       this.drag = undefined;
       this.hoverRing.setEnabled(false);
-      if (!d.moved) {
-        // A tap without drag: keep it selected for tap-to-move.
-        d.p.node.rotationQuaternion = Quaternion.Identity();
-        return;
-      }
+      if (!d.moved) { d.p.node.rotationQuaternion = d.p.rest.clone(); return; }
       const pt = this.boardPoint(x, y);
       const to = pt ? this.squareAt(pt) : null;
       const speed = d.vel.length() / this.S;
+      const vel = d.vel.clone();
       if (to && to !== d.from && d.targets.includes(to)) {
         this.clearSelection();
-        this.settle(d.p, to, speed).then(() => h.onDrop?.(speed));
+        d.p.rest = this.restYaw(d.p.code);
+        this.settle(d.p, to).then(() => { this.land(d.p, 'board', Math.min(1.6, 0.6 + speed * 0.04), vel); h.onDrop?.(speed); });
         this.lastGestureWasDrag = true;
         h.onMove(d.from, to);
       } else {
-        // Illegal or same square: the piece returns where it was.
-        this.settle(d.p, d.from, speed).then(() => h.onDrop?.(speed * 0.5));
+        this.settle(d.p, d.from).then(() => { this.land(d.p, 'board', Math.min(1.2, 0.5 + speed * 0.02), vel); h.onDrop?.(speed * 0.5); });
         if (to !== d.from) this.clearSelection();
       }
     }
@@ -629,9 +923,9 @@ export class ChessView {
 
   private fwdForView(): Vector3 { return this.orientation === 'w' ? this.fwd : this.fwd.scale(-1); }
 
-  private settle(p: PieceNode, sq: Sq, _speed: number): Promise<void> {
+  private settle(p: PieceNode, sq: Sq): Promise<void> {
     return new Promise((done) => {
-      this.tweens.push({ node: p.node, from: p.node.position.clone(), to: this.squarePos(sq), t: 0, dur: 0.16, arc: 0, ease: easeOut, done });
+      this.tweens.push({ node: p.node, from: p.node.position.clone(), to: this.squarePos(sq), t: 0, dur: 0.16, arc: 0, ease: easeOut, done, rest: p.rest });
     });
   }
 
@@ -664,23 +958,45 @@ export class ChessView {
     this.selectRing?.setEnabled(false);
     for (const m of this.hintMeshes) m.dispose();
     this.hintMeshes = [];
+    this.requestRender(60);
   }
 
   // ---------------------------------------------------------------- frame
 
-  private tick(dt: number): void {
-    if (dt <= 0) dt = 1 / 60;
-    if (dt > 0.1) dt = 0.1;
-    // Tweens.
+  private tick(): void {
+    const now = performance.now();
+    // Own clock: after an idle pause the first frame must not jump.
+    // After an idle pause (no frames requested) restart at one frame; on a slow device clamp, but keep real time.
+    let dt = this.lastTick ? (now - this.lastTick) / 1000 : 1 / 60;
+    if (dt > 0.25) dt = 1 / 60; else if (dt > 0.1) dt = 0.1;
+    this.lastTick = now;
+    if (this.showcase) this.camera.alpha += dt * 0.06;
+    if (this.clock?.tick(dt)) this.requestRender(30);
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i]!;
       tw.t = Math.min(1, tw.t + dt / tw.dur);
       const e = tw.ease(tw.t);
       const p = Vector3.Lerp(tw.from, tw.to, e);
-      p.y += Math.sin(Math.PI * tw.t) * tw.arc;
+      p.y += Math.sin(Math.PI * Math.min(1, tw.t)) * tw.arc;
       tw.node.position.copyFrom(p);
-      if (tw.node.rotationQuaternion) Quaternion.SlerpToRef(tw.node.rotationQuaternion, Quaternion.Identity(), 1 - Math.exp(-dt * 18), tw.node.rotationQuaternion);
+      if (tw.rot) Quaternion.SlerpToRef(tw.rot.from, tw.rot.to, Math.min(1, e), tw.node.rotationQuaternion!);
+      else if (tw.node.rotationQuaternion) Quaternion.SlerpToRef(tw.node.rotationQuaternion, tw.rest ?? Quaternion.Identity(), tw.t >= 1 ? 1 : 1 - Math.exp(-dt * 18), tw.node.rotationQuaternion);
       if (tw.t >= 1) { this.tweens.splice(i, 1); tw.done(); }
+    }
+    // Landing rock: a damped tilt pivoting on the base edge, so the piece never sinks into the board.
+    for (const p of this.all) {
+      const w = p.wobble;
+      if (!w || this.drag?.p === p || this.isAnimating(p)) continue;
+      w.t += dt;
+      const ang = w.amp * Math.exp(-w.t * 9) * Math.sin(w.t * 34);
+      if (w.t > 0.6) {
+        p.wobble = undefined;
+        p.node.rotationQuaternion = p.rest.clone();
+        if (p.baseY != null) p.node.position.y = p.baseY;
+        continue;
+      }
+      p.node.rotationQuaternion = Quaternion.RotationAxis(w.axis, ang).multiply(p.rest);
+      if (p.baseY != null) p.node.position.y = p.baseY + Math.abs(Math.sin(ang)) * this.S * 0.36;
     }
     // Dragged piece: critically damped follow + inertial tilt (top lags behind the motion).
     const d = this.drag;
@@ -693,10 +1009,9 @@ export class ChessView {
       n.position.copyFrom(next);
       const flat = new Vector3(d.vel.x, 0, d.vel.z);
       const speed = flat.length();
-      const maxTilt = 0.32;
-      const angle = Math.min(maxTilt, speed / this.S * 0.045);
+      const angle = Math.min(0.32, speed / this.S * 0.045);
       const q = speed > 1e-4 ? Quaternion.RotationAxis(Vector3.Cross(flat, Vector3.Up()).normalize(), angle) : Quaternion.Identity();
-      Quaternion.SlerpToRef(n.rotationQuaternion!, q, 1 - Math.exp(-dt * 14), n.rotationQuaternion!);
+      Quaternion.SlerpToRef(n.rotationQuaternion!, q.multiply(d.p.rest), 1 - Math.exp(-dt * 14), n.rotationQuaternion!);
     }
   }
 
@@ -711,5 +1026,8 @@ export class ChessView {
   }
 
   /** Numbers for the HUD. */
-  stats() { return { ...this.perf.sample(), backend: this.backend, quality: this.quality }; }
+  stats() { return { ...this.perf.sample(), backend: this.backend, quality: this.quality, idle: this.isIdle, pieceTris: this.triangles() }; }
+
+  /** Force one full frame now (screenshots, tests). */
+  renderNow(): void { this.scene.render(); }
 }
