@@ -186,12 +186,14 @@ export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSi
   let relief: DynamicTexture[] = [];
   if (reliefSize > 0 && theme.frame.kind !== 'flat') {
     const stone = theme.light.kind === 'marble';
-    const [nm, mr] = reliefMaps(scene, tex, reliefSize, { strength: stone ? 0.9 : 1.6, roughness: theme.roughness, roughVar: stone ? 0.06 : 0.14, name: `board_${theme.id}` });
-    nm.vScale = -1; mr.vScale = -1;
-    mat.bumpTexture = nm; nm.level = stone ? 0.35 : 0.55;
-    mat.metallicTexture = mr; mat.useRoughnessFromMetallicTextureGreen = true; mat.useMetallnessFromMetallicTextureBlue = true;
-    mat.metallic = 1; mat.roughness = 1;
-    relief = [nm, mr];
+    try {
+      const [nm, mr] = reliefMaps(scene, tex, reliefSize, { strength: stone ? 0.9 : 1.6, roughness: theme.roughness, roughVar: stone ? 0.06 : 0.14, name: `board_${theme.id}` });
+      nm.vScale = -1; mr.vScale = -1;
+      mat.bumpTexture = nm; nm.level = stone ? 0.35 : 0.55;
+      mat.metallicTexture = mr; mat.useRoughnessFromMetallicTextureGreen = true; mat.useMetallnessFromMetallicTextureBlue = true;
+      mat.metallic = 1; mat.roughness = 1;
+      relief = [nm, mr];
+    } catch (e) { console.warn('[arab-chess] board relief off', e); }
   }
   // Satin varnish (wood) or polish (marble): a smooth clear layer over the textured surface.
   const cc = theme.clearCoat ?? (theme.light.kind === 'marble' ? 0.6 : 0);

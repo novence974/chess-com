@@ -16,6 +16,8 @@ export interface Load3DOptions {
   quality?: 'low' | 'medium' | 'high';
   venue?: string; board?: string; finish?: string;
   forceWebgl2?: boolean;
+  /** Plain look without the cinematic extras (also the automatic second attempt). */
+  plain?: boolean;
 }
 
 export class BoardHost {
@@ -25,6 +27,7 @@ export class BoardHost {
   /** 3D state: idle (never asked), loading, ready, failed (graphics unavailable here). */
   state3d: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
   error3d = '';
+  private lastErr = '';
   backend3d = '';
   private loading3d: Promise<ChessView | null> | null = null;
   private handlers?: GestureHandlers;
@@ -51,10 +54,25 @@ export class BoardHost {
     this.loading3d = (async () => {
       try {
         o.onProgress(3, 'engine');
-        const R = await import('@arab-chess/render');
+        let R: typeof import('@arab-chess/render');
+        try { R = await import('@arab-chess/render'); }
+        catch (err) {
+          // A page opened before a new release points at 3D files that no longer exist on the
+          // server. Fetch the current page once (bypassing the service worker's copy) and retry.
+          const key = 'arab-chess:chunk-reload';
+          const last = Number(sessionStorage.getItem(key) ?? 0);
+          if (Date.now() - last > 60000) {
+            sessionStorage.setItem(key, String(Date.now()));
+            try { for (const k of await caches.keys()) await caches.delete(k); const regs = await navigator.serviceWorker?.getRegistrations(); for (const r of regs ?? []) await r.unregister(); } catch { /* no cache API */ }
+            location.reload();
+            await new Promise(() => undefined);
+          }
+          this.lastErr = `import: ${(err as Error)?.message ?? err}`;
+          throw err;
+        }
         o.onProgress(10, 'engine');
         const labels: Record<string, string> = { hdri: 'hdri', pack: 'pack', venue: 'venue' };
-        const start = async (backend: 'auto' | 'webgl2', canvas: HTMLCanvasElement) => {
+        const start = async (backend: 'auto' | 'webgl2', canvas: HTMLCanvasElement, cinema = !o.plain) => {
           const v = new R.ChessView();
           await v.init({
             canvas,
@@ -62,7 +80,7 @@ export class BoardHost {
             hdrUrl: new URL('env/venice_sunset_1k.hdr', document.baseURI).href,
             meshoptDecoderUrl: new URL('vendor/meshopt_decoder.js', document.baseURI).href,
             backend, quality: o.quality, lite: R.isMobile() || o.quality === 'low' || o.quality === 'medium',
-            venue: o.venue as never, board: o.board, finish: o.finish,
+            venue: o.venue as never, board: o.board, finish: o.finish, cinema,
             onProgress(label, loaded, total) {
               const pct = label === 'pack' && total ? 15 + (loaded / total) * 70 : label === 'venue' ? 92 : label === 'pack' ? 40 : 12;
               o.onProgress(Math.min(97, pct), labels[label] ?? label);
@@ -75,11 +93,12 @@ export class BoardHost {
           v = await start(o.forceWebgl2 ? 'webgl2' : 'auto', o.canvas);
         } catch (err) {
           // WebGPU can fail after reporting support: retry once on WebGL2 with a fresh canvas.
-          console.warn('[arab-chess] 3D start failed, retrying on WebGL2', err);
+          console.warn('[arab-chess] 3D start failed, retrying on WebGL2 without cinematic extras', err);
+          this.lastErr = (err as Error)?.message ?? String(err);
           const cur = document.getElementById(o.canvas.id) as HTMLCanvasElement | null ?? o.canvas;
           const fresh = cur.cloneNode(false) as HTMLCanvasElement;
           cur.replaceWith(fresh);
-          v = await start('webgl2', fresh);
+          v = await start('webgl2', fresh, false);
         }
         v.setActive(false);
         v.showHints = this.hints;
@@ -94,7 +113,7 @@ export class BoardHost {
       } catch (err) {
         console.error('[arab-chess] 3D unavailable', err);
         this.state3d = 'failed';
-        this.error3d = (err as Error)?.message ?? String(err);
+        this.error3d = `${(err as Error)?.message ?? String(err)}${this.lastErr ? ` | first: ${this.lastErr}` : ''}`.slice(0, 220);
         this.loading3d = null;
         return null;
       }

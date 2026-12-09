@@ -635,12 +635,13 @@ async function want3d(): Promise<boolean> {
     const v = await host.load3d({
       canvas: $<HTMLCanvasElement>('c'), onProgress: (p) => show3dProgress(p),
       quality: prefs.quality === 'auto' ? undefined : prefs.quality,
-      venue: prefs.venue, board: prefs.board, finish: prefs.finish, forceWebgl2: forceGl2,
+      venue: prefs.venue, board: prefs.board, finish: prefs.finish, forceWebgl2: forceGl2, plain: new URLSearchParams(location.search).get('plain') === '1',
     });
     $('load3d').hidden = true;
     if (!v) {
       prefs.boardMode = '2d'; store.set('boardMode', '2d');
-      toast(t('mode.failed3d'), 5000);
+      toast(`${t('mode.failed3d')} (${host.error3d.slice(0, 90)})`, 9000);
+      console.error('[arab-chess] 3D error:', host.error3d);
       updateModeButtons();
       return false;
     }

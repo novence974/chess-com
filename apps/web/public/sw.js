@@ -1,7 +1,7 @@
 // Arab Chess service worker: plays offline after the first visit.
 // Hashed build assets are cache-first; packs, engine and fonts are stale-while-revalidate;
 // the page itself is network-first so updates arrive on the next launch.
-const CACHE = 'arab-chess-v5';
+const CACHE = 'arab-chess-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -60,6 +60,8 @@ export interface ViewOptions {
   venue?: VenueId;
   board?: string;
   finish?: string;
+  /** Cinematic extras (studio environment, relief maps, contact shadows, film post). Off = the plain, proven look. */
+  cinema?: boolean;
   onProgress?: (label: string, loaded: number, total: number) => void;
 }
 
@@ -128,6 +130,8 @@ export class ChessView {
   lite = false;
 
   /** Key light: a soft spotlight whose pool makes the board the bright hero of the frame. */
+  /** Cinematic extras on. Each one that throws on a given GPU turns itself off instead of failing 3D. */
+  cinema = true;
   private sun!: SpotLight;
   /** Rim light on the pieces only (separation of dark pieces from dark squares). */
   private rim!: DirectionalLight;
@@ -189,6 +193,7 @@ export class ChessView {
     scene.autoClearDepthAndStencil = true;
     this.perf = new PerfMonitor(this.engine, scene);
     this.lite = !!o.lite;
+    this.cinema = o.cinema !== false;
 
     // Image-based lighting from the HDRI, prefiltered once on the GPU. Rooms hide the sky.
     o.onProgress?.('hdri', 0, 1);
@@ -214,6 +219,8 @@ export class ChessView {
     this.rim.intensity = 0;
     this.fill = new DirectionalLight('fill', new Vector3(0, -0.5, 1).normalize(), scene);
     this.fill.intensity = 0;
+    // Plain mode: only the key light, as before the cinematic pass (fewer lights in every shader).
+    if (!this.cinema) { this.rim.setEnabled(false); this.fill.setEnabled(false); }
 
     o.onProgress?.('pack', 0, 1);
     if (o.meshoptDecoderUrl) MeshoptCompression.Configuration = { decoder: { url: o.meshoptDecoderUrl } };
@@ -226,7 +233,7 @@ export class ChessView {
     this.finishes = new FinishManager(scene, [...pieceMats], () => this.quality === 'high');
     // The rim light touches the pieces only: the board and table keep their pool of key light.
     for (const p of this.all) for (const m of p.meshes) { this.rim.includedOnlyMeshes.push(m); this.fill.includedOnlyMeshes.push(m); }
-    this.contact = new ContactShadows(scene);
+    if (this.cinema) { try { this.contact = new ContactShadows(scene); } catch (e) { console.warn('[arab-chess] contact shadows off', e); this.contact = undefined; } }
     this.buildMarkers();
     this.buildCamera(o.canvas);
     this.setQuality(o.quality ?? (isMobile() ? 'medium' : 'high'), false);
@@ -236,7 +243,8 @@ export class ChessView {
     this.setFinish(o.finish ?? 'boxwood');
 
     scene.onBeforeRenderObservable.add(() => {
-      this.tick(); this.updateContactShadows();
+      this.tick();
+      try { this.updateContactShadows(); } catch (e) { console.warn('[arab-chess] contact shadows off', e); this.contact?.dispose(); this.contact = undefined; }
       // Focus follows the board centre as the camera moves.
       if (this.pipeline?.depthOfFieldEnabled) this.pipeline.depthOfField.focusDistance = Vector3.Distance(this.camera.position, this.center) * 1000;
     });
@@ -506,7 +514,7 @@ export class ChessView {
     this.boardId = theme.id;
     this.board?.dispose();
     const texSize = this.quality === 'high' ? 2048 : this.quality === 'medium' ? 1536 : 1024;
-    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.quality !== 'low', this.quality === 'high' ? 1024 : this.quality === 'medium' ? 512 : 0);
+    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.quality !== 'low', this.cinema ? (this.quality === 'high' ? 1024 : this.quality === 'medium' ? 512 : 0) : 0);
     this.tableY = this.board.bottomY;
     if (rebuildVenue && this.venue) this.setVenue(this.venueId);
     this.layoutTable(false);
@@ -536,7 +544,7 @@ export class ChessView {
     this.sun.shadowMinZ = D * 0.55; this.sun.shadowMaxZ = D * 1.6;
     // Environment: the room's own studio light, or the downloaded HDRI if it cannot be built.
     let env: HDRCubeTexture = this.env;
-    if (L.studio) {
+    if (L.studio && this.cinema) {
       env = this.studioEnvs.get(this.venueId) ?? (() => {
         try {
           const t = new HDRCubeTexture(studioHdrUrl(L.studio!), this.scene, 128, false, true, false, true);
@@ -562,7 +570,7 @@ export class ChessView {
     // Practical lamps: warm local light on the table and pieces, no shadows.
     for (const l of this.practicals) l.dispose();
     this.practicals = [];
-    if (this.quality !== 'low') {
+    if (this.quality !== 'low' && this.cinema) {
       for (const pr of L.practicals ?? []) {
         const pos = venueToWorld({ center: this.center, fwd: this.fwd, tableY: this.tableY }, pr.p);
         const pl = new PointLight('practical', pos, this.scene);
@@ -801,19 +809,24 @@ export class ChessView {
       const p = new DefaultRenderingPipeline('pp', true, this.scene, [this.camera]);
       p.samples = q === 'high' ? 4 : 1;
       p.fxaaEnabled = q !== 'high';
-      // Restrained warm bloom: only lamp glass and filaments are bright enough to bleed.
-      p.bloomEnabled = true;
-      p.bloomThreshold = 0.86; p.bloomWeight = q === 'high' ? 0.32 : 0.24; p.bloomKernel = q === 'high' ? 64 : 40; p.bloomScale = 0.5;
-      // A whisper of film grain hides banding in the dark room gradients.
-      p.grainEnabled = true; p.grain.intensity = 2.2; p.grain.animated = false;
-      // Phones: a light unsharp pass keeps the squares crisp at their lower internal resolution.
-      p.sharpenEnabled = q === 'medium'; if (q === 'medium') { p.sharpen.edgeAmount = 0.22; p.sharpen.colorAmount = 1; }
-      // High tier: a gentle lens. Deep focus keeps all 64 squares sharp; only the far room softens.
-      if (q === 'high') {
-        p.depthOfFieldEnabled = true;
-        p.depthOfFieldBlurLevel = DepthOfFieldEffectBlurLevel.Low;
-        p.depthOfField.focalLength = 50; p.depthOfField.fStop = 8;
-        p.depthOfField.focusDistance = this.camera.radius * 1000;
+      p.bloomEnabled = q === 'high'; p.bloomThreshold = 0.9; p.bloomWeight = 0.15; p.bloomKernel = 48; p.bloomScale = 0.5;
+      if (this.cinema) {
+        try {
+        // Restrained warm bloom: only lamp glass and filaments are bright enough to bleed.
+        p.bloomEnabled = true;
+        p.bloomThreshold = 0.86; p.bloomWeight = q === 'high' ? 0.32 : 0.24; p.bloomKernel = q === 'high' ? 64 : 40; p.bloomScale = 0.5;
+        // A whisper of film grain hides banding in the dark room gradients.
+        p.grainEnabled = true; p.grain.intensity = 2.2; p.grain.animated = false;
+        // Phones: a light unsharp pass keeps the squares crisp at their lower internal resolution.
+        p.sharpenEnabled = q === 'medium'; if (q === 'medium') { p.sharpen.edgeAmount = 0.22; p.sharpen.colorAmount = 1; }
+        // High tier: a gentle lens. Deep focus keeps all 64 squares sharp; only the far room softens.
+        if (q === 'high') {
+          p.depthOfFieldEnabled = true;
+          p.depthOfFieldBlurLevel = DepthOfFieldEffectBlurLevel.Low;
+          p.depthOfField.focalLength = 50; p.depthOfField.fStop = 8;
+          p.depthOfField.focusDistance = this.camera.radius * 1000;
+        }
+        } catch (e) { console.warn('[arab-chess] film effects off', e); }
       }
       p.imageProcessingEnabled = false; // keep scene-level tone mapping
       this.pipeline = p;
