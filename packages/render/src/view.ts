@@ -802,43 +802,122 @@ export class ChessView {
     this.onLand?.({ code: king.code, surface: 'board', force: plan.full ? 1.4 : 0.6, topple: true });
   }
 
-  /** Exposed for tests: where and how far the king of `color` would fall now. */
+  /** Radial profile of a piece type: the widest radius in each of N height bands, from its real vertices. */
+  private profiles = new Map<string, { h: number; r: number[] }>();
+  private profileOf(p: PieceNode): { h: number; r: number[] } {
+    const key = p.code;
+    const hit = this.profiles.get(key);
+    if (hit) return hit;
+    const N = 16;
+    const o = p.node.getAbsolutePosition().clone();
+    const pts: number[] = [];
+    let h = 0;
+    for (const m of p.meshes) {
+      const pos = m.getVerticesData?.('position');
+      if (!pos) continue;
+      const M = m.computeWorldMatrix(true);
+      const v = new Vector3();
+      for (let i = 0; i < pos.length; i += 3) {
+        // World units, relative to the piece's origin on the board (it stands upright here).
+        Vector3.TransformCoordinatesFromFloatsToRef(pos[i]!, pos[i + 1]!, pos[i + 2]!, M, v);
+        v.subtractInPlace(o);
+        pts.push(v.x, v.y, v.z);
+        if (v.y > h) h = v.y;
+      }
+    }
+    const meta = p.node.metadata as { pieceHeight?: number; radius?: number } | undefined;
+    if (!pts.length || h <= 0) {
+      const H = meta?.pieceHeight ?? this.S * 1.6, R = meta?.radius ?? this.S * 0.3;
+      const prof = { h: H, r: Array.from({ length: N }, (_, i) => (i < 3 ? R : R * 0.7)) };
+      this.profiles.set(key, prof);
+      return prof;
+    }
+    const r = new Array<number>(N).fill(0);
+    for (let i = 0; i < pts.length; i += 3) {
+      const b = Math.min(N - 1, Math.max(0, Math.floor((pts[i + 1]! / h) * N)));
+      r[b] = Math.max(r[b]!, Math.hypot(pts[i]!, pts[i + 2]!));
+    }
+    for (let i = 1; i < N; i++) if (r[i] === 0) r[i] = r[i - 1]!;
+    const prof = { h, r };
+    this.profiles.set(key, prof);
+    return prof;
+  }
+
+  /**
+   * Exposed for tests: where and how far the king of `color` would fall now.
+   *
+   * The king and every other piece are modelled by their real radial profiles (the widest
+   * radius of each height band, measured from the meshes). The king tilts rigidly about the
+   * point of its base rim in direction d; each band of its axis is then a disc at a known
+   * horizontal offset and height. A tilt is safe when every band clears every other piece's
+   * profile over the heights it spans, with a margin, and the crown stays over the board.
+   * Pairs that already stand closer than the margin at rest (neighbours on adjacent squares)
+   * must simply not get any closer. Clearance only shrinks as θ grows along one direction,
+   * so bisection finds the largest safe tilt.
+   */
   planKingFall(king: PieceNode, color: 'w' | 'b'): { dir: Vector3; angle: number; full: boolean; rho: number; clearance: number } {
-    const meta = king.node.metadata as { pieceHeight?: number; radius?: number } | undefined;
-    const H = meta?.pieceHeight ?? this.S * 1.6;
-    const r = meta?.radius ?? this.S * 0.3;
-    const rho = r * 0.9;
-    const body = r * 0.72; // half-width of the body and crown above the base
-    const margin = this.S * 0.05;
+    const kp = this.profileOf(king);
+    const N = kp.r.length;
+    const H = kp.h;
+    const rho = kp.r[0]!; // pivot on the rim of the base
+    const margin = this.S * 0.04;
     const c = king.node.position;
-    const obstacles: { x: number; z: number; r: number }[] = [];
+    const obstacles: { x: number; z: number; y: number; prof: { h: number; r: number[] } }[] = [];
     for (const p of this.all) {
       if (p === king || !p.node.isEnabled()) continue;
-      const m = p.node.metadata as { radius?: number } | undefined;
-      obstacles.push({ x: p.node.position.x, z: p.node.position.z, r: m?.radius ?? this.S * 0.32 });
+      const q = p.node.position;
+      if (Math.hypot(q.x - c.x, q.z - c.z) > H + rho + this.S * 1.5) continue;
+      obstacles.push({ x: q.x, z: q.z, y: q.y, prof: this.profileOf(p) });
     }
-    const half = (this.board?.half ?? this.S * 4.6) - body - margin;
+    const obstacleRadius = (o: (typeof obstacles)[number], y0: number, y1: number): number => {
+      const lo = (y0 - o.y) / o.prof.h, hi = (y1 - o.y) / o.prof.h;
+      if (hi < 0 || lo > 1) return -1;
+      const M = o.prof.r.length;
+      let r = 0;
+      for (let b = Math.max(0, Math.floor(lo * M)); b <= Math.min(M - 1, Math.floor(hi * M)); b++) r = Math.max(r, o.prof.r[b]!);
+      return r;
+    };
+    const boardHalf = this.board?.half ?? this.S * 4.6;
+    // Per obstacle: the smallest gap at angle θ along d.
+    const gaps = (d: Vector3, th: number): number[] => {
+      const out = new Array<number>(obstacles.length).fill(Infinity);
+      const sin = Math.sin(th), cos = Math.cos(th);
+      for (let b = 0; b < N; b++) {
+        const s = ((b + 0.5) / N) * H;
+        const kr = kp.r[b]!;
+        const t = rho - rho * cos + s * sin; // horizontal offset of the axis point along d
+        const y = c.y + rho * sin + s * cos; // its height
+        const halfBand = (H / N) * 0.5 * cos + kr * sin;
+        const px = c.x + d.x * t, pz = c.z + d.z * t;
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i]!;
+          const or = obstacleRadius(o, y - halfBand, y + halfBand);
+          if (or < 0) continue;
+          const dx = o.x - px, dz = o.z - pz;
+          const dist = Math.hypot(dx, dz) || 1e-9;
+          // The tilted band is an ellipse: shortened by cos θ along d.
+          const a = (dx * d.x + dz * d.z) / dist;
+          const reachK = kr * Math.sqrt(a * a * cos * cos + (1 - a * a));
+          out[i] = Math.min(out[i]!, dist - reachK - or);
+        }
+      }
+      return out;
+    };
+    const rest = gaps(this.right, 0);
+    const tip = (th: number) => rho - rho * Math.cos(th) + H * Math.sin(th);
+    const clearance = (d: Vector3, th: number): number => {
+      const g = gaps(d, th);
+      let best = Infinity;
+      for (let i = 0; i < g.length; i++) best = Math.min(best, g[i]! - Math.min(margin, rest[i]! - 1e-4));
+      // Stay over the board: the crown must not hang past the board's edge.
+      const L = tip(th) + kp.r[N - 1]!;
+      const ex = c.x + d.x * L - this.center.x, ez = c.z + d.z * L - this.center.z;
+      const lx = Math.abs(ex * this.right.x + ez * this.right.z), lz = Math.abs(ex * this.fwd.x + ez * this.fwd.z);
+      return Math.min(best, boardHalf - Math.max(lx, lz));
+    };
     const full = Math.PI / 2 - 0.12;
     const owner = color === 'w' ? this.fwd : this.fwd.scale(-1);
     const natural = owner.add(this.right.scale(0.35)).normalize();
-    const reach = (th: number) => rho * (1 - Math.cos(th)) + H * Math.sin(th);
-    const clearance = (d: Vector3, th: number): number => {
-      const L = reach(th);
-      let best = Infinity;
-      for (const o of obstacles) {
-        const ox = o.x - c.x, oz = o.z - c.z;
-        const t = Math.max(0, Math.min(L, ox * d.x + oz * d.z));
-        const dist = Math.hypot(ox - d.x * t, oz - d.z * t);
-        // The base keeps its full radius at the near end; the body is narrower along the rest.
-        const w = t < rho ? r : body;
-        best = Math.min(best, dist - w - o.r);
-      }
-      // Stay on the board: the far end of the footprint must not hang over the edge.
-      const ex = c.x + d.x * L - this.center.x, ez = c.z + d.z * L - this.center.z;
-      const lx = Math.abs(ex * this.right.x + ez * this.right.z), lz = Math.abs(ex * this.fwd.x + ez * this.fwd.z);
-      const edge = half - Math.max(lx, lz);
-      return Math.min(best, edge + margin);
-    };
     const dirs: Vector3[] = [];
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
@@ -847,15 +926,21 @@ export class ChessView {
     dirs.sort((a, b) => Vector3.Dot(b, natural) - Vector3.Dot(a, natural));
     for (const d of dirs) {
       const cl = clearance(d, full);
-      if (cl > margin) return { dir: d, angle: full, full: true, rho, clearance: cl };
+      // Check the whole sweep: a mid-fall frame must be clear too.
+      let ok = cl > 0;
+      for (let k = 1; ok && k < 8; k++) ok = clearance(d, (full * k) / 8) > 0;
+      if (ok) return { dir: d, angle: full, full: true, rho, clearance: cl };
     }
-    // Boxed in: the largest safe lean, by bisection per direction.
+    // Boxed in: a restrained lean inside its own square, as far as is safe (at most ~22°).
+    const cap = 0.38;
     let best = { dir: natural, angle: 0, full: false, rho, clearance: 0 };
     for (const d of dirs) {
-      let lo = 0, hi = full;
-      if (clearance(d, 0.02) <= margin) continue;
-      for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (clearance(d, mid) > margin) lo = mid; else hi = mid; }
-      if (lo > best.angle + 1e-3) best = { dir: d, angle: lo, full: false, rho, clearance: clearance(d, lo) };
+      if (clearance(d, 0.01) <= 0) continue;
+      let lo = 0, hi = cap;
+      if (clearance(d, cap) > 0) lo = cap;
+      else for (let k = 0; k < 16; k++) { const mid = (lo + hi) / 2; if (clearance(d, mid) > 0) lo = mid; else hi = mid; }
+      // Prefer the natural direction unless another leans clearly further.
+      if (lo > best.angle + 0.03) best = { dir: d, angle: lo, full: false, rho, clearance: clearance(d, lo) };
     }
     return best;
   }
