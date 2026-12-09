@@ -11,7 +11,8 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
-import { canvasTexture, drawWood, drawMarble, WOODS, MARBLES, type WoodTone, type MarbleTone, type Ctx, rng, mix } from './textures.js';
+import { canvasTexture, drawWood, drawMarble, reliefMaps, WOODS, MARBLES, type WoodTone, type MarbleTone, type Ctx, rng, mix } from './textures.js';
+import type { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 
 type Surface = { kind: 'wood'; tone: WoodTone } | { kind: 'marble'; tone: MarbleTone } | { kind: 'flat'; color: string; grain?: number };
 
@@ -111,7 +112,7 @@ function marbleTile(tone: MarbleTone, seed: number, size: number): OffscreenCanv
   return c;
 }
 
-export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSize: number, clearCoat: boolean): BuiltBoard {
+export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSize: number, clearCoat: boolean, reliefSize = 512): BuiltBoard {
   const fw = theme.frameWidth;
   const total = 8 + fw * 2; // in squares
   const W = total * f.S;
@@ -180,15 +181,31 @@ export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSi
   top.parent = root; top.position.y = f.topY;
   const mat = new PBRMaterial(`boardMat_${theme.id}`, scene);
   mat.albedoTexture = tex; mat.metallic = 0; mat.roughness = theme.roughness;
-  mat.environmentIntensity = 0.75;
-  if (clearCoat && theme.clearCoat) { mat.clearCoat.isEnabled = true; mat.clearCoat.intensity = theme.clearCoat; mat.clearCoat.roughness = 0.12; }
+  mat.environmentIntensity = 0.85;
+  // Relief under the finish: grain and inlay joints catch the light; dark grain is a touch rougher.
+  let relief: DynamicTexture[] = [];
+  if (reliefSize > 0 && theme.frame.kind !== 'flat') {
+    const stone = theme.light.kind === 'marble';
+    const [nm, mr] = reliefMaps(scene, tex, reliefSize, { strength: stone ? 0.9 : 1.6, roughness: theme.roughness, roughVar: stone ? 0.06 : 0.14, name: `board_${theme.id}` });
+    nm.vScale = -1; mr.vScale = -1;
+    mat.bumpTexture = nm; nm.level = stone ? 0.35 : 0.55;
+    mat.metallicTexture = mr; mat.useRoughnessFromMetallicTextureGreen = true; mat.useMetallnessFromMetallicTextureBlue = true;
+    mat.metallic = 1; mat.roughness = 1;
+    relief = [nm, mr];
+  }
+  // Satin varnish (wood) or polish (marble): a smooth clear layer over the textured surface.
+  const cc = theme.clearCoat ?? (theme.light.kind === 'marble' ? 0.6 : 0);
+  if (clearCoat && cc) { mat.clearCoat.isEnabled = true; mat.clearCoat.intensity = cc; mat.clearCoat.roughness = theme.light.kind === 'marble' ? 0.06 : 0.14; }
   top.material = mat;
   top.receiveShadows = true;
   top.metadata = { board: true };
 
   const T = theme.thickness * f.S;
-  const body = CreateBox(`boardBody_${theme.id}`, { width: W, depth: W, height: T }, scene);
-  body.parent = root; body.position.y = f.topY - T / 2 - 0.0004;
+  // A chamfered edge: the top stops short of the body, a 45° strip joins them and catches a
+  // thin line of light, as on a turned and varnished tournament board.
+  const bev = f.S * 0.085;
+  const body = CreateBox(`boardBody_${theme.id}`, { width: W + bev * 2, depth: W + bev * 2, height: T - bev }, scene);
+  body.parent = root; body.position.y = f.topY - bev - (T - bev) / 2 - 0.0004;
   const bm = new PBRMaterial(`boardBodyMat_${theme.id}`, scene);
   const edge = theme.frame.kind === 'wood' ? theme.frame.tone.dark : theme.frame.kind === 'marble' ? theme.frame.tone.base : theme.frame.color;
   bm.albedoColor = Color3.FromHexString(edge).toLinearSpace();
@@ -196,11 +213,31 @@ export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSi
   body.material = bm;
   body.isPickable = false;
   body.receiveShadows = true;
+  if (clearCoat && cc) { bm.clearCoat.isEnabled = true; bm.clearCoat.intensity = cc * 0.8; bm.clearCoat.roughness = 0.16; }
+  // The chamfer shows end grain cut at an angle: a lighter tone than the dark side faces.
+  const bevMat = new PBRMaterial(`boardBevelMat_${theme.id}`, scene);
+  const bevC = theme.frame.kind === 'wood' ? theme.frame.tone.base : theme.frame.kind === 'marble' ? theme.frame.tone.base : theme.frame.color;
+  bevMat.albedoColor = Color3.FromHexString(bevC).toLinearSpace().scale(1.15);
+  bevMat.metallic = 0; bevMat.roughness = Math.max(0.12, theme.roughness - 0.08); bevMat.environmentIntensity = 0.9;
+  if (clearCoat && cc) { bevMat.clearCoat.isEnabled = true; bevMat.clearCoat.intensity = cc; bevMat.clearCoat.roughness = 0.1; }
+  const strips: Mesh[] = [];
+  const len = W + bev * 2, wid = bev * Math.SQRT2;
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const st = CreateBox(`boardBevel_${theme.id}_${i}`, { width: len, height: 0.0006, depth: wid }, scene);
+    st.parent = root;
+    // Midpoint of the chamfer, then tilt it 45° outward-down about its long axis.
+    const r = W / 2 + bev / 2;
+    st.position.set(Math.sin(a) * r, f.topY - bev / 2 - 0.0003, Math.cos(a) * r);
+    st.rotation.y = a; st.rotation.x = Math.PI / 4;
+    st.material = bevMat; st.isPickable = false; st.receiveShadows = true;
+    strips.push(st);
+  }
   root.computeWorldMatrix(true);
-  for (const m of [top, body]) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
+  for (const m of [top, body, ...strips]) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
 
   return {
-    root, top, body, bottomY: f.topY - T - 0.0004, half: W / 2,
-    dispose() { tex.dispose(); mat.dispose(); bm.dispose(); top.dispose(); body.dispose(); root.dispose(); },
+    root, top, body, bottomY: f.topY - T - 0.0004, half: W / 2 + bev,
+    dispose() { tex.dispose(); for (const r of relief) r.dispose(); mat.dispose(); bm.dispose(); bevMat.dispose(); top.dispose(); body.dispose(); for (const st of strips) st.dispose(); root.dispose(); },
   };
 }

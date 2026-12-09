@@ -64,7 +64,7 @@ export class Board2D implements BoardSurface {
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.setAttribute('class', 'b2-arrows');
     this.svg.setAttribute('viewBox', '0 0 8 8');
-    this.svg.innerHTML = `<defs>${(['green', 'blue', 'red', 'gold'] as const).map((c) => `<marker id="ah-${c}" orient="auto" markerWidth="4" markerHeight="4" refX="2.05" refY="2"><path d="M0,0 V4 L3,2 Z" fill="${ARROW[c]}"/></marker>`).join('')}</defs>`;
+    this.svg.innerHTML = `<defs>${(['green', 'blue', 'red', 'gold'] as const).map((c) => `<marker id="ah-${c}" orient="auto" markerUnits="strokeWidth" markerWidth="3.6" markerHeight="3.4" refX="1.2" refY="1.7"><path d="M0,0 L3.6,1.7 L0,3.4 L0.9,1.7 Z" fill="${ARROW[c]}"/></marker>`).join('')}</defs>`;
     root.append(this.squaresEl, this.coords, this.marks, this.piecesEl, this.svg);
     parent.append(root);
     this.setTheme('green');
@@ -253,12 +253,12 @@ export class Board2D implements BoardSurface {
       const color = a.color ?? 'green';
       if (a.from === a.to) continue;
       const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
-      const ex = x2 + 0.5 - (dx / len) * 0.32, ey = y2 + 0.5 - (dy / len) * 0.32;
+      const ex = x2 + 0.5 - (dx / len) * 0.38, ey = y2 + 0.5 - (dy / len) * 0.38;
       const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       l.setAttribute('x1', String(x1 + 0.5)); l.setAttribute('y1', String(y1 + 0.5));
       l.setAttribute('x2', String(ex)); l.setAttribute('y2', String(ey));
-      l.setAttribute('stroke', ARROW[color]); l.setAttribute('stroke-width', '0.16'); l.setAttribute('stroke-linecap', 'round');
-      l.setAttribute('marker-end', `url(#ah-${color})`); l.setAttribute('opacity', '0.82');
+      l.setAttribute('stroke', ARROW[color]); l.setAttribute('stroke-width', '0.1'); l.setAttribute('stroke-linecap', 'round');
+      l.setAttribute('marker-end', `url(#ah-${color})`); l.setAttribute('opacity', '0.72');
       parts.push(l);
     }
     this.svg.replaceChildren(defs, ...parts);

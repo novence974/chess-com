@@ -45,7 +45,7 @@ const prefs = {
   hud: store.get('showHud', false),
   venue: store.get<VenueId>('venue', 'study'),
   board: store.get('board', 'walnut'),
-  finish: store.get('finish', 'heirloom'),
+  finish: store.get('finish', 'boxwood'),
   boardMode: store.get<BoardMode>('boardMode', returning ? '3d' : '2d'),
   theme2d: store.get('theme2d', 'green'),
   coords: store.get('coords', true),
@@ -75,8 +75,12 @@ let pendingPromo: { from: Square; to: Square; drag: boolean } | null = null;
 let premove: { from: Square; to: Square } | null = null;
 let zeitnotSecond = -1;
 let openingName = '';
+interface PlayerInfo { name: string; title?: string; rating?: number }
+
 let online: {
   id: string; color: Color; abort: AbortController; names: { w: string; b: string };
+  /** Name parts for the plates: a Latin handle is shown in its own LTR box, the rating apart. */
+  info: { w: PlayerInfo; b: PlayerInfo };
   serverMoves: string[]; status: string; drawAsked: boolean; chat: { u: string; text: string }[]; gone?: number;
 } | null = null;
 
@@ -151,9 +155,23 @@ function updatePlates() {
     const dot = el.querySelector('.dot')!; dot.className = `dot ${c}`;
     const nameEl = el.querySelector('.pname')!;
     const lv = session.setup.mode === 'ai' && c !== humanColor() ? levelById(session.setup.level) : null;
-    nameEl.innerHTML = '';
-    nameEl.append(lv ? `الكمبيوتر · ${lv.name}` : playerName(c));
-    if (lv) { const s = document.createElement('small'); s.textContent = lv.id === 8 ? '' : `≈${lv.approxElo}`; nameEl.append(s); }
+    nameEl.replaceChildren();
+    const info = session.setup.mode === 'online' ? online?.info[c] : undefined;
+    const label = document.createElement('span'); label.className = 'pn';
+    const extra = document.createElement('small'); extra.className = 'pr';
+    if (info) {
+      // Lichess handles are Latin: isolate them so the RTL bar never reorders or clips the start.
+      label.dir = 'ltr';
+      if (info.title) { const tt = document.createElement('b'); tt.className = 'ptitle'; tt.textContent = info.title; label.append(tt, ' '); }
+      label.append(info.name);
+      label.title = info.name;
+      if (info.rating) { extra.dir = 'ltr'; extra.textContent = String(info.rating); }
+    } else {
+      label.textContent = lv ? `الكمبيوتر · ${lv.name}` : playerName(c);
+      if (lv && lv.id !== 8) extra.textContent = `≈${lv.approxElo}`;
+    }
+    nameEl.append(label);
+    if (extra.textContent) nameEl.append(extra);
     const ms = session.clock.timeLeft(c);
     const timeEl = el.querySelector('.ptime') as HTMLElement;
     timeEl.textContent = session.clock.timed ? formatClock(ms) : '';
@@ -655,6 +673,7 @@ function updateModeButtons() {
 }
 
 function onHostSwitch() {
+  host.setShowcase(screen === 'home');
   if (screen === 'game') void resyncGame();
   else if (screen === 'learn' && activity) void activity.resync();
   else { void host.syncAll(session ? piecesMap() : startPieces()); host.setShowcase(true); }
@@ -1034,7 +1053,8 @@ async function startOnline(gameId: string) {
       const g = ev as GameFull;
       const color: Color = g.white.id === me ? 'w' : 'b';
       const nm = (p: GameFull['white']) => p.aiLevel ? `Stockfish ${p.aiLevel}` : `${p.title ? `${p.title} ` : ''}${p.name ?? '?'}${p.rating ? ` (${p.rating})` : ''}`;
-      online = { id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
+      const inf = (p: GameFull['white']): PlayerInfo => p.aiLevel ? { name: `Stockfish ${p.aiLevel}` } : { name: p.name ?? '?', title: p.title ?? undefined, rating: p.rating ?? undefined };
+      online = { id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, info: { w: inf(g.white), b: inf(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
       const tc = g.clock ? `${g.clock.initial / 60000}+${g.clock.increment / 1000}` : 'none';
       const fen = g.initialFen && g.initialFen !== 'startpos' ? g.initialFen : undefined;
       const moves = g.state.moves ? g.state.moves.split(' ') : [];

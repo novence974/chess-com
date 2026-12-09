@@ -29,6 +29,8 @@ export class BoardHost {
   private loading3d: Promise<ChessView | null> | null = null;
   private handlers?: GestureHandlers;
   private hints = true;
+  /** Home-screen showcase (slow orbit, no input). Kept here so a 3D view loaded or shown later obeys it. */
+  private showcase = false;
   private arrows: Arrow[] = [];
   private premove: [Sq | null, Sq | null] = [null, null];
   /** Called after a switch so the controller can redraw its position on the new view. */
@@ -83,6 +85,7 @@ export class BoardHost {
         v.showHints = this.hints;
         v.onLand = (e) => this.onLand?.(e);
         if (this.handlers) v.bindGestures(this.handlers as never);
+        v.setShowcase(this.showcase);
         this.v3 = v;
         this.backend3d = v.backend;
         this.state3d = 'ready';
@@ -110,6 +113,7 @@ export class BoardHost {
     this.mode = mode;
     const s = this.surface;
     s.setActive(true);
+    if (this.v3) this.v3.setShowcase(this.showcase && mode === '3d');
     s.setArrows(this.arrows);
     s.setPremove(this.premove[0], this.premove[1]);
     document.body.classList.toggle('mode-3d', mode === '3d');
@@ -149,7 +153,14 @@ export class BoardHost {
   pressClock(side: Side): void { if (this.is3d) this.v3!.pressClock(side); }
   setArrows(a: Arrow[]): void { this.arrows = a; this.surface.setArrows(a); }
   setPremove(from: Sq | null, to: Sq | null): void { this.premove = [from, to]; this.surface.setPremove(from, to); }
-  setShowcase(on: boolean): void { if (this.is3d) this.v3!.setShowcase(on); }
+  /**
+   * The showcase flag is applied to the 3D view whether or not it is on screen: a view left
+   * in showcase on the home screen and shown again mid-game would otherwise ignore every tap.
+   */
+  setShowcase(on: boolean): void {
+    this.showcase = on;
+    if (this.v3) this.v3.setShowcase(on && this.mode === '3d');
+  }
   setCameraView(v: CameraView): void { if (this.is3d) this.v3!.setCameraView(v); }
   get pieceBody(): 'wood' | 'stone' | 'metal' | 'plastic' { return this.is3d ? this.v3!.pieceBody : 'wood'; }
   get boardSound(): 'wood' | 'stone' | 'vinyl' { return this.is3d ? this.v3!.boardSound : 'wood'; }

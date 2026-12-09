@@ -26,6 +26,10 @@ import {
 } from './textures.js';
 
 import { venueById, type VenueId, type VenueInfo } from './catalog.js';
+import { kelvin, type StudioSpec, type RGB } from './cinema.js';
+
+const K = (k: number, s = 1): Color3 => { const c = kelvin(k); return new Color3(c[0] * s, c[1] * s, c[2] * s); };
+const tint = (k: number, s: number): RGB => { const c = kelvin(k); return [c[0] * s, c[1] * s, c[2] * s]; };
 export { VENUES, venueById, type VenueId, type VenueInfo, type Ambience } from './catalog.js';
 
 export interface VenueContext {
@@ -49,6 +53,18 @@ export interface LightingPreset {
   exposure: number;
   contrast: number;
   clear: Color4;
+  /** Procedural studio environment: what the polished surfaces reflect. */
+  studio?: StudioSpec;
+  /** Radius (m) of the key light's pool on the table: the board is the bright hero, the room falls away. */
+  pool?: number;
+  /** Back/rim light on the pieces only, so dark pieces always separate from dark squares. */
+  rim?: { color: Color3; intensity: number };
+  /** Soft front fill on the pieces only. */
+  fill?: { color: Color3; intensity: number };
+  /** Practical lamps in the scene that also light the table (venue-local positions). */
+  practicals?: { p: Vector3; color: Color3; intensity: number; range: number }[];
+  /** Vignette weight for this room. */
+  vignette?: number;
 }
 
 export interface BuiltVenue {
@@ -357,8 +373,22 @@ function buildStudy(k: Kit): BuiltVenue {
   return {
     info: venueById('study'),
     lighting: {
-      keyDir: new Vector3(0.5, -0.75, -0.35).normalize(), keyColor: new Color3(1, 0.82, 0.6), keyIntensity: 2.4,
-      envIntensity: 0.7, envRotationY: 1.2, exposure: 1.2, contrast: 1.12, clear: new Color4(0.05, 0.035, 0.025, 1),
+      keyDir: new Vector3(0.5, -0.75, -0.35).normalize(), keyColor: K(4000), keyIntensity: 3.3,
+      envIntensity: 1.0, envRotationY: 1.2, exposure: 1.12, contrast: 1.22, clear: new Color4(0.05, 0.035, 0.025, 1),
+      pool: 0.62, rim: { color: K(3600), intensity: 1.1 }, vignette: 2.4,
+      practicals: [{ p: new Vector3(-0.5, 0.36, 0.32), color: K(2600), intensity: 0.55, range: 1.1 }],
+      studio: {
+        wall: tint(3300, 0.13), floor: tint(3000, 0.07), ceiling: tint(3200, 0.05),
+        panels: [
+          { az: 0, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 3.14, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 0, el: 1.25, w: 0.5, h: 0.3, color: tint(3000, 1), power: 9 },
+          { az: -1.7, el: 0.35, w: 0.1, h: 0.5, color: tint(3200, 1), power: 2.6 },
+          { az: 1.5, el: 0.4, w: 0.1, h: 0.45, color: tint(3000, 1), power: 1.6 },
+          { az: 3.0, el: 0.02, w: 0.32, h: 0.12, color: tint(1900, 1), power: 1.4 },
+          { az: 0.9, el: 0.25, w: 0.28, h: 0.3, color: tint(7500, 1), power: 0.25 },
+        ],
+      },
     },
     clockSpot: new Vector3(0.48, 0, 0.02),
     dispose: () => k.dispose(),
@@ -451,7 +481,7 @@ function buildMajlis(k: Kit): BuiltVenue {
     }
     ctx.restore();
   });
-  k.table(1.35, 1.0, k.pbr('#ffffff', 0.3, 0, topTex), k.pbr('#1a0f08', 0.5), FLOOR);
+  k.table(1.35, 1.0, k.pbr('#ffffff', 0.42, 0, topTex), k.pbr('#1a0f08', 0.5), FLOOR);
   // Dallah (Arabic coffee pot) and finjan cups.
   const dp: [number, number, number] = [-0.5, 0, 0.3];
   k.lathe([[0.07, 0], [0.075, 0.02], [0.06, 0.08], [0.035, 0.13], [0.03, 0.17], [0.045, 0.19], [0.02, 0.24], [0.012, 0.27], [0, 0.28]], gold, dp, 24);
@@ -463,8 +493,22 @@ function buildMajlis(k: Kit): BuiltVenue {
   return {
     info: venueById('majlis'),
     lighting: {
-      keyDir: new Vector3(0.35, -0.85, -0.4).normalize(), keyColor: new Color3(1, 0.85, 0.62), keyIntensity: 2.2,
-      envIntensity: 0.7, envRotationY: 2.4, exposure: 1.1, contrast: 1.1, clear: new Color4(0.08, 0.05, 0.03, 1),
+      keyDir: new Vector3(0.35, -0.85, -0.4).normalize(), keyColor: K(3800), keyIntensity: 3.0,
+      envIntensity: 1.0, envRotationY: 2.4, exposure: 1.1, contrast: 1.2, clear: new Color4(0.08, 0.05, 0.03, 1),
+      pool: 0.75, rim: { color: K(3000), intensity: 1.0 }, vignette: 2.1,
+      studio: {
+        wall: tint(3000, 0.16), floor: tint(3000, 0.09), ceiling: tint(2900, 0.06),
+        panels: [
+          { az: 0, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 3.14, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 0.3, el: 1.2, w: 0.55, h: 0.32, color: tint(3000, 1), power: 7 },
+          { az: -0.8, el: 0.45, w: 0.06, h: 0.08, color: tint(2300, 1), power: 14, soft: 0.6 },
+          { az: 0.8, el: 0.45, w: 0.06, h: 0.08, color: tint(2300, 1), power: 14, soft: 0.6 },
+          { az: 3.1, el: 0.4, w: 0.06, h: 0.08, color: tint(2300, 1), power: 12, soft: 0.6 },
+          { az: -1.9, el: 0.3, w: 0.12, h: 0.45, color: tint(2800, 1), power: 2.2 },
+          { az: 1.9, el: 0.3, w: 0.12, h: 0.45, color: tint(2800, 1), power: 1.8 },
+        ],
+      },
     },
     clockSpot: new Vector3(0.5, 0, 0.02),
     dispose: () => k.dispose(),
@@ -542,7 +586,9 @@ function buildHall(k: Kit): BuiltVenue {
   }
   // Table draped in navy cloth, with name placards and the light shaft above.
   const clothTex = k.tex(512, 512, (ctx, w, h) => drawFelt(ctx, w, h, '#1c2740', 8, 0.07));
-  const cloth = k.pbr('#ffffff', 0.85, 0, clothTex);
+  // Deep navy baize with a velvet sheen at grazing angles.
+  const cloth = k.pbr('#5e6788', 0.92, 0, clothTex);
+  cloth.sheen.isEnabled = true; cloth.sheen.intensity = 0.3; cloth.sheen.color = new Color3(0.4, 0.48, 0.75); cloth.sheen.roughness = 0.5;
   k.table(1.4, 1.0, cloth, cloth, FLOOR);
   k.box(1.405, 0.7, 1.005, cloth, [0, -0.38, 0]);
   const white = namePlate(k, 'الأبيض', [-0.42, 0, -0.42], 0);
@@ -550,18 +596,31 @@ function buildHall(k: Kit): BuiltVenue {
   if (k.c.rich) {
     const shaft = k.tex(64, 256, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(255,245,225,0)'); g.addColorStop(0.3, 'rgba(255,245,225,.05)'); g.addColorStop(1, 'rgba(255,245,225,.16)');
+      // Faint haze in the beam, fading out before it meets the cloth so no edge is ever visible.
+      g.addColorStop(0, 'rgba(255,248,235,0)'); g.addColorStop(0.35, 'rgba(255,248,235,.045)'); g.addColorStop(0.7, 'rgba(255,248,235,.07)'); g.addColorStop(1, 'rgba(255,248,235,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }, false);
     const m = k.unlit(shaft, { additive: true });
     m.backFaceCulling = false;
-    k.cyl(FLOOR + H - 0.2, 0.25, 1.5, m, [0, (FLOOR + H - 0.2) / 2 + 0.05, 0], 24);
+    k.cyl(FLOOR + H - 0.2, 0.22, 1.1, m, [0, (FLOOR + H - 0.2) / 2 + 0.05, 0], 32);
   }
   return {
     info: venueById('hall'),
     lighting: {
-      keyDir: new Vector3(0.12, -1, -0.18).normalize(), keyColor: new Color3(1, 0.97, 0.92), keyIntensity: 3,
-      envIntensity: 0.42, envRotationY: 0, exposure: 1.08, contrast: 1.2, clear: new Color4(0.01, 0.012, 0.02, 1),
+      keyDir: new Vector3(0.12, -1, -0.18).normalize(), keyColor: K(4800), keyIntensity: 4.2,
+      envIntensity: 0.9, envRotationY: 0, exposure: 1.08, contrast: 1.26, clear: new Color4(0.01, 0.012, 0.02, 1),
+      pool: 0.52, rim: { color: K(5200), intensity: 1.3 }, vignette: 2.6,
+      studio: {
+        wall: tint(5500, 0.07), floor: tint(4500, 0.04), ceiling: tint(5500, 0.03),
+        panels: [
+          { az: 0, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 3.14, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 0, el: 1.35, w: 0.3, h: 0.22, color: tint(4200, 1), power: 16 },
+          { az: -1.6, el: 0.3, w: 0.08, h: 0.5, color: tint(4800, 1), power: 1.8 },
+          { az: 1.6, el: 0.3, w: 0.08, h: 0.5, color: tint(4800, 1), power: 1.4 },
+          { az: 3.1, el: 0.15, w: 0.6, h: 0.1, color: tint(3400, 1), power: 0.35 },
+        ],
+      },
     },
     clockSpot: new Vector3(0.5, 0, 0.02),
     onPosition: drawDemo,
@@ -626,8 +685,22 @@ function buildClub(k: Kit): BuiltVenue {
   return {
     info: venueById('club'),
     lighting: {
-      keyDir: new Vector3(0.55, -0.72, -0.4).normalize(), keyColor: new Color3(1, 0.86, 0.66), keyIntensity: 2.2,
-      envIntensity: 0.55, envRotationY: 3.6, exposure: 1.05, contrast: 1.12, clear: new Color4(0.04, 0.03, 0.02, 1),
+      keyDir: new Vector3(0.55, -0.72, -0.4).normalize(), keyColor: K(3900), keyIntensity: 3.0,
+      envIntensity: 1.0, envRotationY: 3.6, exposure: 1.1, contrast: 1.22, clear: new Color4(0.04, 0.03, 0.02, 1),
+      pool: 0.6, rim: { color: K(3400), intensity: 1.1 }, vignette: 2.4,
+      practicals: [{ p: new Vector3(-0.5, 0.27, 0.33), color: K(2700), intensity: 0.5, range: 1.0 }],
+      studio: {
+        wall: tint(3300, 0.12), floor: tint(3000, 0.065), ceiling: tint(3200, 0.045),
+        panels: [
+          { az: 0, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 3.14, el: 0.15, w: 1.2, h: 0.5, color: [1, 0.93, 0.85], power: 0.22, soft: 0.8 },
+          { az: 0.2, el: 1.22, w: 0.48, h: 0.3, color: tint(2900, 1), power: 8 },
+          { az: -2.2, el: 0.25, w: 0.18, h: 0.06, color: [0.05, 0.35, 0.12], power: 3 },
+          { az: -1.6, el: 0.35, w: 0.1, h: 0.5, color: tint(3100, 1), power: 2.4 },
+          { az: 1.6, el: 0.35, w: 0.1, h: 0.5, color: tint(3000, 1), power: 1.6 },
+          { az: 1.0, el: 0.3, w: 0.3, h: 0.35, color: tint(8000, 1), power: 0.3 },
+        ],
+      },
     },
     clockSpot: new Vector3(0.48, 0, 0.02),
     dispose: () => k.dispose(),

@@ -123,7 +123,8 @@ export class FinishManager {
       m.useMetallnessFromMetallicTextureBlue = false;
       m.metallic = side.metallic; m.roughness = side.roughness;
       m.subSurface.isRefractionEnabled = false;
-      m.clearCoat.isEnabled = !!side.clearCoat && this.highQuality();
+      // Varnish is what makes wood read as wood: on every tier except the lowest.
+      m.clearCoat.isEnabled = !!side.clearCoat;
       m.clearCoat.intensity = side.clearCoat ?? 0; m.clearCoat.roughness = 0.1;
     }
   }

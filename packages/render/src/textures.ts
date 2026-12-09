@@ -302,3 +302,46 @@ export function drawBookshelf(ctx: Ctx, w: number, h: number, seed: number, wood
     ctx.fillStyle = mix('#000000', wood.base, 0.8); ctx.fillRect(0, y1, w, shelfH * 0.08);
   }
 }
+
+// ------------------------------------------------------------------ surface relief
+
+/**
+ * Normal map and roughness map from a painted surface: grain and figure (luminance) become
+ * a faint relief, dark joints and pores become grooves, and the darker grain lines are a
+ * touch rougher than the polished wood between them, so light breaks across the grain
+ * under the varnish instead of sliding over a flat picture.
+ * Returns [normal, metallic-roughness] textures (glTF channel order: G roughness, B metal).
+ */
+export function reliefMaps(scene: Scene, src: DynamicTexture, size: number, o: { strength: number; roughness: number; roughVar: number; name: string }): [DynamicTexture, DynamicTexture] {
+  const srcCanvas = (src.getContext() as unknown as Ctx).canvas as HTMLCanvasElement;
+  const N = Math.min(size, 1024);
+  const work = document.createElement('canvas'); work.width = N; work.height = N;
+  const wctx = work.getContext('2d', { willReadFrequently: true })!;
+  wctx.drawImage(srcCanvas, 0, 0, N, N);
+  const px = wctx.getImageData(0, 0, N, N).data;
+  const lum = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) lum[i] = (px[i * 4]! * 0.3 + px[i * 4 + 1]! * 0.59 + px[i * 4 + 2]! * 0.11) / 255;
+  const at = (x: number, y: number) => lum[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))]!;
+  const normal = new DynamicTexture(`${o.name}_n`, { width: N, height: N }, scene, true);
+  const rough = new DynamicTexture(`${o.name}_mr`, { width: N, height: N }, scene, true);
+  const nctx = normal.getContext() as unknown as Ctx, rctx = rough.getContext() as unknown as Ctx;
+  const nimg = nctx.createImageData(N, N), rimg = rctx.createImageData(N, N);
+  const k = o.strength * (N / 512);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y + 1) - at(x, y - 1)) * k;
+    const inv = 1 / Math.hypot(dx, dy, 1);
+    const i = (y * N + x) * 4;
+    nimg.data[i] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+    nimg.data[i + 1] = Math.round((dy * inv * 0.5 + 0.5) * 255);
+    nimg.data[i + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+    nimg.data[i + 3] = 255;
+    // Rougher in the dark grain and pores, smoother on the light figure.
+    const l = at(x, y);
+    const r = Math.min(1, Math.max(0.04, o.roughness + (0.5 - l) * o.roughVar * 2));
+    rimg.data[i] = 255; rimg.data[i + 1] = Math.round(r * 255); rimg.data[i + 2] = 0; rimg.data[i + 3] = 255;
+  }
+  nctx.putImageData(nimg, 0, 0); rctx.putImageData(rimg, 0, 0);
+  normal.update(false); rough.update(false);
+  for (const t of [normal, rough]) { t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; }
+  return [normal, rough];
+}

@@ -14,16 +14,22 @@ import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector.j
 import { Plane } from '@babylonjs/core/Maths/math.plane.js';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { SpotLight } from '@babylonjs/core/Lights/spotLight.js';
+import { PointLight } from '@babylonjs/core/Lights/pointLight.js';
+import { ContactShadows, studioHdrUrl } from './cinema.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
 import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
+import { ColorCurves } from '@babylonjs/core/Materials/colorCurves.js';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
+import { DepthOfFieldEffectBlurLevel } from '@babylonjs/core/PostProcesses/depthOfFieldEffect.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { PointerEventTypes, type PointerInfo } from '@babylonjs/core/Events/pointerEvents.js';
@@ -33,7 +39,7 @@ import { loadPack, type PieceCode, type PackManifest } from './pack.js';
 import { PerfMonitor } from './perf.js';
 import { BOARDS, boardById, buildBoard, type BuiltBoard, type BoardTheme } from './boards.js';
 import { FinishManager, finishById } from './sets.js';
-import { buildVenue, venueById, venueToWorld, type BuiltVenue, type VenueId } from './venues.js';
+import { buildVenue, venueById, venueToWorld, type BuiltVenue, type VenueId, type LightingPreset as VenueLighting } from './venues.js';
 import { Clock3D, type ClockFace } from './clock3d.js';
 
 export type Sq = string; // "e4"
@@ -121,8 +127,17 @@ export class ChessView {
   /** Model triangles in use (lite or full), for the HUD. */
   lite = false;
 
-  private sun!: DirectionalLight;
+  /** Key light: a soft spotlight whose pool makes the board the bright hero of the frame. */
+  private sun!: SpotLight;
+  /** Rim light on the pieces only (separation of dark pieces from dark squares). */
+  private rim!: DirectionalLight;
+  /** Soft fill from the player's side, pieces only: faces toward the camera never go muddy. */
+  private fill!: DirectionalLight;
+  private practicals: PointLight[] = [];
+  private contact?: ContactShadows;
   private env!: HDRCubeTexture;
+  private studioEnvs = new Map<string, HDRCubeTexture>();
+  private keyDir = new Vector3(0, -1, 0);
   private shadows!: ShadowGenerator;
   private pipeline?: DefaultRenderingPipeline;
   private pieces = new Map<Sq, PieceNode>();
@@ -184,12 +199,21 @@ export class ChessView {
     ip.toneMappingEnabled = true;
     ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
     ip.vignetteEnabled = true;
+    // Film grade: slightly restrained saturation, cool shadows against warm highlights.
+    const curves = new ColorCurves();
+    curves.globalSaturation = -14;
+    curves.shadowsHue = 205; curves.shadowsDensity = 18; curves.shadowsSaturation = 22;
+    curves.highlightsHue = 40; curves.highlightsDensity = 10; curves.highlightsSaturation = 10;
+    ip.colorCurves = curves; ip.colorCurvesEnabled = true;
     ip.vignetteWeight = 1.6;
     ip.vignetteColor = new Color4(0, 0, 0, 0);
 
     // Key light: the venue's lamp or spotlight. The only light, and the only shadow caster.
-    this.sun = new DirectionalLight('key', new Vector3(-0.45, -1, 0.55).normalize(), scene);
-    this.sun.autoCalcShadowZBounds = true;
+    this.sun = new SpotLight('key', new Vector3(0, 1.5, 0), new Vector3(0, -1, 0), 1, 1.6, scene);
+    this.rim = new DirectionalLight('rim', new Vector3(0, -0.6, 1).normalize(), scene);
+    this.rim.intensity = 0;
+    this.fill = new DirectionalLight('fill', new Vector3(0, -0.5, 1).normalize(), scene);
+    this.fill.intensity = 0;
 
     o.onProgress?.('pack', 0, 1);
     if (o.meshoptDecoderUrl) MeshoptCompression.Configuration = { decoder: { url: o.meshoptDecoderUrl } };
@@ -200,15 +224,22 @@ export class ChessView {
     const pieceMats = new Set<PBRMaterial>();
     for (const p of this.all) for (const m of p.meshes) if (m.material instanceof PBRMaterial) pieceMats.add(m.material);
     this.finishes = new FinishManager(scene, [...pieceMats], () => this.quality === 'high');
+    // The rim light touches the pieces only: the board and table keep their pool of key light.
+    for (const p of this.all) for (const m of p.meshes) { this.rim.includedOnlyMeshes.push(m); this.fill.includedOnlyMeshes.push(m); }
+    this.contact = new ContactShadows(scene);
     this.buildMarkers();
     this.buildCamera(o.canvas);
     this.setQuality(o.quality ?? (isMobile() ? 'medium' : 'high'), false);
     o.onProgress?.('venue', 0, 1);
     this.setBoard(o.board ?? BOARDS[0]!.id, false);
     this.setVenue(o.venue ?? 'study');
-    this.setFinish(o.finish ?? 'heirloom');
+    this.setFinish(o.finish ?? 'boxwood');
 
-    scene.onBeforeRenderObservable.add(() => this.tick());
+    scene.onBeforeRenderObservable.add(() => {
+      this.tick(); this.updateContactShadows();
+      // Focus follows the board centre as the camera moves.
+      if (this.pipeline?.depthOfFieldEnabled) this.pipeline.depthOfField.focusDistance = Vector3.Distance(this.camera.position, this.center) * 1000;
+    });
     scene.onPointerObservable.add((pi) => this.onPointer(pi));
     const canvas = o.canvas;
     const wake = () => this.requestRender(400);
@@ -306,7 +337,50 @@ export class ChessView {
   }
 
   /** 2D-only features, no-ops on the table. */
-  setArrows(_a: unknown[]): void { /* the 3D table shows no arrows */ }
+  private arrowMeshes: Mesh[] = [];
+  private arrowMats = new Map<string, StandardMaterial>();
+  private static ARROW_RGB: Record<string, [number, number, number]> = { green: [0.32, 0.78, 0.42], blue: [0.35, 0.6, 1], red: [0.95, 0.32, 0.25], gold: [1, 0.8, 0.35] };
+
+  /**
+   * Board arrows (best move, hints): a thin flat inlay lying on the board, slightly
+   * translucent, with a slender head. Pieces stand over it, so it never hides a silhouette.
+   */
+  setArrows(list: { from: string; to: string; color?: string }[]): void {
+    for (const m of this.arrowMeshes) m.dispose();
+    this.arrowMeshes = [];
+    for (const a of list) {
+      if (a.from === a.to) continue;
+      const p0 = this.squarePos(a.from as Sq), p1 = this.squarePos(a.to as Sq);
+      const dx = p1.x - p0.x, dz = p1.z - p0.z, len = Math.hypot(dx, dz);
+      const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
+      const S = this.S;
+      const w = S * 0.045, headW = S * 0.17, headL = S * 0.3;
+      const start = S * 0.18, end = len - S * 0.12; // start off the piece base, stop short of the centre
+      const shaftEnd = end - headL;
+      const y = this.topY + S * 0.004;
+      const P = (t: number, o: number) => [p0.x + ux * t + nx * o, y, p0.z + uz * t + nz * o];
+      const pos = [...P(start, -w), ...P(start, w), ...P(shaftEnd, w), ...P(shaftEnd, -w), ...P(shaftEnd, -headW), ...P(shaftEnd, headW), ...P(end, 0)];
+      const vd = new VertexData();
+      vd.positions = pos;
+      vd.indices = [0, 2, 1, 0, 3, 2, 4, 6, 5];
+      vd.normals = Array.from({ length: 7 }, () => [0, 1, 0]).flat();
+      const m = new Mesh(`arrow_${a.from}${a.to}`, this.scene);
+      vd.applyToMesh(m);
+      const key = a.color ?? 'green';
+      let mat = this.arrowMats.get(key);
+      if (!mat) {
+        const c = ChessView.ARROW_RGB[key] ?? ChessView.ARROW_RGB.green!;
+        mat = new StandardMaterial(`arrowMat_${key}`, this.scene);
+        mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black();
+        mat.emissiveColor = new Color3(c[0], c[1], c[2]); mat.alpha = 0.62; mat.disableLighting = true;
+        mat.backFaceCulling = false; mat.zOffset = -2;
+        this.arrowMats.set(key, mat);
+      }
+      m.material = mat; m.isPickable = false;
+      this.arrowMeshes.push(m);
+    }
+    this.requestRender(60);
+  }
   setPremove(_f: string | null, _t: string | null): void { /* premoves are a 2D feature */ }
 
   private needsFrame(): boolean {
@@ -432,7 +506,7 @@ export class ChessView {
     this.boardId = theme.id;
     this.board?.dispose();
     const texSize = this.quality === 'high' ? 2048 : this.quality === 'medium' ? 1536 : 1024;
-    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.quality === 'high');
+    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.quality !== 'low', this.quality === 'high' ? 1024 : this.quality === 'medium' ? 512 : 0);
     this.tableY = this.board.bottomY;
     if (rebuildVenue && this.venue) this.setVenue(this.venueId);
     this.layoutTable(false);
@@ -440,6 +514,89 @@ export class ChessView {
   }
 
   get boardSound(): 'wood' | 'stone' | 'vinyl' { return boardById(this.boardId).sound; }
+
+  /**
+   * Film lighting for a venue: a warm key spotlight from the room's lamp direction whose
+   * soft pool holds the board, a studio environment painted for the room (reflections and
+   * ambient light), a rim light on the pieces, and the room's practical lamps.
+   */
+  private applyLighting(L: VenueLighting): void {
+    const D = 1.5;
+    const pool = L.pool ?? 0.62;
+    this.keyDir = L.keyDir.clone();
+    const target = new Vector3(this.center.x, this.tableY, this.center.z);
+    this.sun.position = target.subtract(L.keyDir.scale(D));
+    this.sun.direction = L.keyDir.clone();
+    // Cone wider than the pool: the edge of the light is a long soft falloff, never a hard circle.
+    this.sun.angle = 2 * Math.atan(pool / D) * 1.35;
+    this.sun.exponent = 1.4;
+    this.sun.diffuse = L.keyColor; this.sun.specular = L.keyColor;
+    // Physical falloff: intensity is in candela, so scale by the distance squared.
+    this.sun.intensity = L.keyIntensity * D * D;
+    this.sun.shadowMinZ = D * 0.55; this.sun.shadowMaxZ = D * 1.6;
+    // Environment: the room's own studio light, or the downloaded HDRI if it cannot be built.
+    let env: HDRCubeTexture = this.env;
+    if (L.studio) {
+      env = this.studioEnvs.get(this.venueId) ?? (() => {
+        try {
+          const t = new HDRCubeTexture(studioHdrUrl(L.studio!), this.scene, 128, false, true, false, true);
+          this.studioEnvs.set(this.venueId, t);
+          return t;
+        } catch { return this.env; }
+      })();
+    }
+    this.scene.environmentTexture = env;
+    this.scene.environmentIntensity = L.envIntensity;
+    env.rotationY = L.envRotationY;
+    const ip = this.scene.imageProcessingConfiguration;
+    ip.exposure = L.exposure; ip.contrast = L.contrast;
+    ip.vignetteWeight = L.vignette ?? 1.8;
+    // Rim light from behind the far side of the board.
+    this.rim.diffuse = (L.rim?.color ?? new Color3(1, 0.9, 0.8)).scale(0.35);
+    this.rim.specular = L.rim?.color ?? new Color3(1, 0.9, 0.8);
+    this.rim.intensity = this.quality === 'low' ? 0 : L.rim?.intensity ?? 0.8;
+    const fillC = L.fill?.color ?? new Color3(1, 0.95, 0.88);
+    this.fill.diffuse = fillC; this.fill.specular = fillC.scale(0.12);
+    this.fill.intensity = L.fill?.intensity ?? 0.9;
+    this.aimRim();
+    // Practical lamps: warm local light on the table and pieces, no shadows.
+    for (const l of this.practicals) l.dispose();
+    this.practicals = [];
+    if (this.quality !== 'low') {
+      for (const pr of L.practicals ?? []) {
+        const pos = venueToWorld({ center: this.center, fwd: this.fwd, tableY: this.tableY }, pr.p);
+        const pl = new PointLight('practical', pos, this.scene);
+        pl.diffuse = pr.color; pl.specular = pr.color.scale(0.6);
+        pl.intensity = pr.intensity; pl.range = pr.range;
+        this.practicals.push(pl);
+      }
+    }
+  }
+
+  private aimRim(): void {
+    // Light travels from the far side of the board toward the player, from above.
+    const toPlayer = this.fwdForView().scale(-1);
+    this.rim.direction = toPlayer.scale(0.75).add(this.right.scale(0.25)).add(new Vector3(0, -0.62, 0)).normalize();
+    this.fill.direction = toPlayer.scale(-0.8).add(this.right.scale(-0.3)).add(new Vector3(0, -0.45, 0)).normalize();
+  }
+
+  private updateContactShadows(): void {
+    const cs = this.contact;
+    if (!cs) return;
+    const half = this.board?.half ?? this.S * 4.6;
+    const list: { x: number; z: number; y: number; r: number; lift: number; h: number }[] = [];
+    for (const p of this.all) {
+      if (!p.node.isEnabled()) continue;
+      const q = p.node.position;
+      const lx = Math.abs((q.x - this.center.x) * this.right.x + (q.z - this.center.z) * this.right.z);
+      const lz = Math.abs((q.x - this.center.x) * this.fwd.x + (q.z - this.center.z) * this.fwd.z);
+      const onBoard = Math.max(lx, lz) < half;
+      const surface = onBoard ? this.topY : this.tableY;
+      const meta = p.node.metadata as { radius?: number; pieceHeight?: number } | undefined;
+      list.push({ x: q.x, z: q.z, y: surface + this.S * 0.002, r: meta?.radius ?? this.S * 0.3, lift: Math.max(0, q.y - surface), h: meta?.pieceHeight ?? this.S * 1.5 });
+    }
+    cs.update(list);
+  }
 
   setFinish(id: string): void {
     this.finishes.apply(finishById(id));
@@ -457,13 +614,7 @@ export class ChessView {
       detail: this.quality === 'low' ? 0.5 : this.quality === 'medium' ? 0.75 : 1, rich: this.quality !== 'low',
     }));
     const L = v.lighting;
-    this.sun.direction = L.keyDir.clone();
-    this.sun.diffuse = L.keyColor; this.sun.specular = L.keyColor;
-    this.sun.intensity = L.keyIntensity;
-    this.scene.environmentIntensity = L.envIntensity;
-    this.env.rotationY = L.envRotationY;
-    const ip = this.scene.imageProcessingConfiguration;
-    ip.exposure = L.exposure; ip.contrast = L.contrast;
+    this.applyLighting(L);
     this.scene.clearColor = L.clear;
     // The clock stands where the venue leaves room for it, facing the board.
     const spot = venueToWorld({ center: this.center, fwd: this.fwd, tableY: this.tableY }, v.clockSpot);
@@ -599,6 +750,7 @@ export class ChessView {
   setOrientation(side: 'w' | 'b', view: CameraView = 'three-quarter'): void {
     this.orientation = side;
     this.clock?.orient(this.clockFacing());
+    this.aimRim();
     this.setCameraView(view);
   }
 
@@ -642,8 +794,6 @@ export class ChessView {
     sg.darkness = 0.12;
     for (const p of this.all) for (const m of p.meshes) sg.addShadowCaster(m, false);
     this.shadows = sg;
-    // Shadow frustum: the table area only.
-    this.sun.shadowMinZ = undefined as unknown as number;
 
     this.pipeline?.dispose();
     this.pipeline = undefined;
@@ -651,8 +801,20 @@ export class ChessView {
       const p = new DefaultRenderingPipeline('pp', true, this.scene, [this.camera]);
       p.samples = q === 'high' ? 4 : 1;
       p.fxaaEnabled = q !== 'high';
-      p.bloomEnabled = q === 'high';
-      p.bloomThreshold = 0.9; p.bloomWeight = 0.15; p.bloomKernel = 48; p.bloomScale = 0.5;
+      // Restrained warm bloom: only lamp glass and filaments are bright enough to bleed.
+      p.bloomEnabled = true;
+      p.bloomThreshold = 0.86; p.bloomWeight = q === 'high' ? 0.32 : 0.24; p.bloomKernel = q === 'high' ? 64 : 40; p.bloomScale = 0.5;
+      // A whisper of film grain hides banding in the dark room gradients.
+      p.grainEnabled = true; p.grain.intensity = 2.2; p.grain.animated = false;
+      // Phones: a light unsharp pass keeps the squares crisp at their lower internal resolution.
+      p.sharpenEnabled = q === 'medium'; if (q === 'medium') { p.sharpen.edgeAmount = 0.22; p.sharpen.colorAmount = 1; }
+      // High tier: a gentle lens. Deep focus keeps all 64 squares sharp; only the far room softens.
+      if (q === 'high') {
+        p.depthOfFieldEnabled = true;
+        p.depthOfFieldBlurLevel = DepthOfFieldEffectBlurLevel.Low;
+        p.depthOfField.focalLength = 50; p.depthOfField.fStop = 8;
+        p.depthOfField.focusDistance = this.camera.radius * 1000;
+      }
       p.imageProcessingEnabled = false; // keep scene-level tone mapping
       this.pipeline = p;
     }
@@ -1019,7 +1181,7 @@ export class ChessView {
     clone.setEnabled(true);
     const meshes = clone.getChildMeshes(false);
     const pn: PieceNode = { node: clone, code, home: sq, meshes, promoted: true, rest: Quaternion.Identity() };
-    for (const mm of meshes) { this.meshToPiece.set(mm, pn); this.shadows.addShadowCaster(mm, false); mm.isPickable = true; }
+    for (const mm of meshes) { this.meshToPiece.set(mm, pn); this.shadows.addShadowCaster(mm, false); mm.isPickable = true; this.rim.includedOnlyMeshes.push(mm); this.fill.includedOnlyMeshes.push(mm); }
     this.all.push(pn);
     return pn;
   }
@@ -1085,6 +1247,48 @@ export class ChessView {
     return d == null ? null : ray.origin.add(ray.direction.scale(d));
   }
 
+  /** Screen point (CSS pixels, canvas-relative, as the scene's pointer) of a world point. */
+  private toScreen(w: Vector3): { x: number; y: number } {
+    const eng = this.engine;
+    const rw = eng.getRenderWidth(), rh = eng.getRenderHeight();
+    const s = Vector3.Project(w, Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(rw, rh));
+    const cv = eng.getRenderingCanvas()!;
+    return { x: s.x * cv.clientWidth / rw, y: s.y * cv.clientHeight / rh };
+  }
+
+  /**
+   * Which of the player's pieces a press means: the piece touched if it may move, else the
+   * piece on the square under the finger, else (touch only) the nearest movable piece whose
+   * on-screen silhouette is within a fingertip of the press.
+   */
+  private grabCandidate(x: number, y: number, hit: { piece?: PieceNode; sq: Sq | null }, boardSq: Sq | null, touch: boolean): { piece: PieceNode; sq: Sq } | null {
+    const h = this.handlers!;
+    const may = (sq: Sq | null) => !!sq && !!this.pieces.get(sq) && h.targets(sq).length > 0;
+    if (hit.piece && hit.sq && may(hit.sq)) return { piece: hit.piece, sq: hit.sq };
+    // Every piece along the ray, nearest first: a pawn half hidden behind its own queen still counts.
+    const all = this.scene.multiPick?.(x, y, (m) => this.meshToPiece.has(m)) ?? [];
+    all.sort((a, b) => a.distance - b.distance);
+    for (const pk of all) {
+      const pc = pk.pickedMesh ? this.meshToPiece.get(pk.pickedMesh) : undefined;
+      const sq = pc ? this.sqOf(pc) : null;
+      if (pc && sq && may(sq)) return { piece: pc, sq };
+    }
+    if (may(boardSq)) return { piece: this.pieces.get(boardSq!)!, sq: boardSq! };
+    if (hit.piece && hit.sq) return { piece: hit.piece, sq: hit.sq };
+    if (!touch) return null;
+    let best: { piece: PieceNode; sq: Sq } | null = null, bestD = 22;
+    for (const [sq, p] of this.pieces) {
+      if (!may(sq)) continue;
+      const H = (p.node.metadata as { pieceHeight?: number } | undefined)?.pieceHeight ?? this.S;
+      const a = this.toScreen(p.node.position), b = this.toScreen(p.node.position.add(new Vector3(0, H, 0)));
+      const vx = b.x - a.x, vy = b.y - a.y, L = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / L));
+      const d = Math.hypot(x - a.x - vx * t, y - a.y - vy * t);
+      if (d < bestD) { bestD = d; best = { piece: p, sq }; }
+    }
+    return best;
+  }
+
   private onPointer(pi: PointerInfo): void {
     const h = this.handlers;
     if (!h || this.showcase) return;
@@ -1095,15 +1299,24 @@ export class ChessView {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       const hit = this.pick(x, y);
       if (hit.clock) { h.onClockTap?.(); return; }
-      if (this.selected && hit.sq && this.selected.targets.includes(hit.sq) && (!hit.piece || hit.sq !== this.selected.from)) {
-        const { from, p } = this.selected; const to = hit.sq;
+      // A tall piece in front can cover the square the player means: try the piece touched,
+      // then the board square under the finger.
+      const boardPt = this.boardPoint(x, y);
+      const boardSq = boardPt ? this.squareAt(boardPt) : null;
+      const targetSq = this.selected
+        ? [hit.sq, boardSq].find((q) => q && q !== this.selected!.from && this.selected!.targets.includes(q)) ?? null
+        : null;
+      if (this.selected && targetSq) {
+        const { from, p } = this.selected; const to = targetSq;
         this.clearSelection();
         this.lastGestureWasDrag = false;
         p.node.rotationQuaternion = p.rest.clone();
         h.onMove(from, to);
         return;
       }
-      if (hit.piece && hit.sq && h.canPick(hit.sq) && !this.isAnimating(hit.piece)) {
+      const grab = this.grabCandidate(x, y, hit, boardSq, e.pointerType === 'touch');
+      if (grab) { hit.piece = grab.piece; hit.sq = grab.sq; }
+      if (grab && hit.piece && hit.sq && h.canPick(hit.sq) && !this.isAnimating(hit.piece)) {
         const targets = h.targets(hit.sq);
         this.camera.detachControl();
         if (hit.piece.wobble) { hit.piece.wobble = undefined; hit.piece.node.position.y = this.topY; }
