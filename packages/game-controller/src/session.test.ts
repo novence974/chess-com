@@ -123,3 +123,19 @@ test('clock: take-back restores the clock and save keeps it', () => {
   assert.equal(back.clock.isPaused, true);
   assert.ok(Math.abs((back.clock.timeLeft('b') ?? 0) - 600000) < 50);
 });
+
+test('per-move timestamps, PGN clocks and FEN start survive save/restore', () => {
+  let t = 1_000_000;
+  const g = new GameSession({ mode: 'local', humanColor: 'w', level: 1, tc: '5+0', fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' }, t, () => t);
+  t += 1500; g.play('e2', 'e4');
+  t += 2500; g.play('e8', 'd7');
+  assert.deepEqual(g.stamps.map((s) => s.spentMs), [1500, 2500]);
+  assert.equal(g.stamps[1]!.clockMs, 5 * 60000 - 2500);
+  const pgn = g.pgn({ w: 'A', b: 'B' });
+  assert.match(pgn, /\[FEN "4k3\/8\/8\/8\/8\/8\/4P3\/4K3 w - - 0 1"\]/);
+  assert.match(pgn, /\[%emt 0:00:03\]/);
+  const r = GameSession.restore(JSON.parse(JSON.stringify(g.save())));
+  assert.ok(r);
+  assert.equal(r.game.fen, g.game.fen);
+  assert.equal(r.stamps.length, 2);
+});

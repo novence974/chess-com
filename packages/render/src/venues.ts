@@ -25,31 +25,8 @@ import {
   verticalShade, WOODS, MARBLES, rng, mix, withAlpha, type Ctx,
 } from './textures.js';
 
-export type VenueId = 'study' | 'majlis' | 'hall' | 'club';
-export type Ambience = 'study' | 'majlis' | 'hall' | 'club';
-
-export interface VenueInfo {
-  id: VenueId;
-  name: string;
-  description: string;
-  /** Reverb tail in seconds and wetness, for the synthesized room acoustics. */
-  reverb: { seconds: number; wet: number; damp: number };
-  ambience: Ambience;
-  swatch: [string, string, string];
-}
-
-export const VENUES: readonly VenueInfo[] = [
-  { id: 'study', name: 'مكتب البيت', description: 'مساء هادئ تحت ضوء مصباح المكتب، وكوب شاي بجانب الرقعة',
-    reverb: { seconds: 0.5, wet: 0.12, damp: 3200 }, ambience: 'study', swatch: ['#3a2416', '#d9a55a', '#2b3a33'] },
-  { id: 'majlis', name: 'مجلس القصر', description: 'أقواس ونقوش هندسية وفوانيس نحاسية، ودلة قهوة على الطاولة',
-    reverb: { seconds: 1.4, wet: 0.2, damp: 4200 }, ambience: 'majlis', swatch: ['#6e1e1a', '#c9a24a', '#1d2a4a'] },
-  { id: 'hall', name: 'قاعة البطولة', description: 'صمت البطولات: بقعة ضوء واحدة فوق الطاولة، ولوحة عرض للجمهور',
-    reverb: { seconds: 2.4, wet: 0.24, damp: 5200 }, ambience: 'hall', swatch: ['#0c1018', '#e8e4da', '#24324a'] },
-  { id: 'club', name: 'نادي المكتبة', description: 'غروب ممطر خلف النافذة، ورفوف كتب ومصباح أخضر عتيق',
-    reverb: { seconds: 0.8, wet: 0.14, damp: 2600 }, ambience: 'club', swatch: ['#2a1b12', '#3f6b4a', '#c98a3a'] },
-];
-
-export function venueById(id: string): VenueInfo { return VENUES.find((v) => v.id === id) ?? VENUES[0]!; }
+import { venueById, type VenueId, type VenueInfo } from './catalog.js';
+export { VENUES, venueById, type VenueId, type VenueInfo, type Ambience } from './catalog.js';
 
 export interface VenueContext {
   scene: Scene;
@@ -248,12 +225,78 @@ function buildStudy(k: Kit): BuiltVenue {
     if (glowX >= 0) lightPool(ctx, w * glowX, h * 0.55, w * 0.35, '#ffae55', 0.3);
     vignette(ctx, w, h, 0.4);
   });
-  const shelfTex = k.tex(1024, 768, (ctx, w, h) => { drawBookshelf(ctx, w, h, 4, WOODS.walnut, 6); verticalShade(ctx, w, h, 0.55, 0.35); lightPool(ctx, w * 0.35, h * 0.6, w * 0.45, '#ffae55', 0.22); vignette(ctx, w, h, 0.45); });
-  k.wall('n', R * 2, H, R, FLOOR, k.unlit(wallTex(1, 0.4)));
-  k.plane(3.6, 2.5, k.unlit(shelfTex), [0, FLOOR + 1.3, R - 0.02]);
+  const shelfTex = (seed: number) => k.tex(768, 1024, (ctx, w, h) => { drawBookshelf(ctx, w, h, seed, WOODS.walnut, 7); verticalShade(ctx, w, h, 0.55, 0.35); lightPool(ctx, w * 0.5, h * 0.55, w * 0.6, '#ffae55', 0.2); vignette(ctx, w, h, 0.45); });
+  k.wall('n', R * 2, H, R, FLOOR, k.unlit(wallTex(1, 0.5)));
   k.wall('s', R * 2, H, R, FLOOR, k.unlit(wallTex(2, -1)));
   k.wall('e', R * 2, H, R, FLOOR, k.unlit(wallTex(3, 0.5)));
   k.wall('w', R * 2, H, R, FLOOR, k.unlit(wallTex(4, -1)));
+  const walnutDark = k.unlit('#1d1108');
+  const walnutMid = k.unlit('#2e1b0d');
+
+  // North wall: a stone fireplace with a low fire, built-in bookcases either side, a painting above.
+  const stoneTex = k.tex(512, 512, (ctx, w, h) => {
+    drawMarble(ctx, 0, 0, w, h, { ...MARBLES.travertine, base: '#8a7a64' }, 77);
+    ctx.fillStyle = 'rgba(20,10,4,.45)'; ctx.fillRect(0, 0, w, h);
+    lightPool(ctx, w * 0.5, h * 0.85, w * 0.6, '#ff9a40', 0.35); vignette(ctx, w, h, 0.4);
+  });
+  const stone = k.unlit(stoneTex);
+  k.box(1.7, 1.2, 0.32, stone, [0, FLOOR + 0.6, R - 0.16]);
+  k.box(1.95, 0.08, 0.42, walnutDark, [0, FLOOR + 1.24, R - 0.2]); // mantel
+  const fireTex = k.tex(256, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#080402'; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h * 0.95, 4, w / 2, h * 0.9, w * 0.6);
+    g.addColorStop(0, 'rgba(255,220,140,1)'); g.addColorStop(0.25, 'rgba(255,140,40,.9)'); g.addColorStop(0.6, 'rgba(160,40,10,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const r = rng(9);
+    for (let i = 0; i < 14; i++) {
+      const x = w * (0.2 + r() * 0.6), hh = h * (0.25 + r() * 0.45);
+      const fg = ctx.createLinearGradient(0, h, 0, h - hh);
+      fg.addColorStop(0, 'rgba(255,200,90,.85)'); fg.addColorStop(1, 'rgba(255,90,20,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(x - 10, h); ctx.quadraticCurveTo(x - 4, h - hh * 0.6, x, h - hh); ctx.quadraticCurveTo(x + 5, h - hh * 0.5, x + 10, h); ctx.fill();
+    }
+    ctx.fillStyle = '#1a0c05'; ctx.fillRect(w * 0.15, h * 0.88, w * 0.7, h * 0.06);
+  }, false);
+  k.plane(0.9, 0.62, k.unlit(fireTex), [0, FLOOR + 0.36, R - 0.325]);
+  k.box(1.05, 0.08, 0.06, walnutDark, [0, FLOOR + 0.7, R - 0.33]);
+  // Warm glow spilling on the floor in front of the hearth.
+  const hearthGlow = k.tex(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,140,50,.35)'); g.addColorStop(1, 'rgba(255,140,50,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }, false);
+  k.plane(2.2, 1.4, k.unlit(hearthGlow, { additive: true }), [0, FLOOR + 0.006, R - 0.9], 0, Math.PI / 2);
+  for (const sx of [-1, 1]) {
+    k.plane(1.15, 2.55, k.unlit(shelfTex(4 + sx)), [sx * 1.62, FLOOR + 1.3, R - 0.05]);
+    k.box(0.08, 2.65, 0.3, walnutMid, [sx * 2.23, FLOOR + 1.32, R - 0.16]);
+    k.box(0.08, 2.65, 0.3, walnutMid, [sx * 1.01, FLOOR + 1.32, R - 0.16]);
+    k.box(1.3, 0.1, 0.32, walnutMid, [sx * 1.62, FLOOR + 2.65, R - 0.16]);
+    // Brass sconce with its pool of light on the wall.
+    const glowTex = k.tex(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,190,110,.5)'); g.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }, false);
+    k.plane(0.9, 0.9, k.unlit(glowTex, { additive: true }), [sx * 0.72, FLOOR + 1.95, R - 0.03]);
+    k.lathe([[0, 0], [0.05, 0.02], [0.07, 0.12], [0, 0.12]], k.glow('#ffd59a', 1.2), [sx * 0.72, FLOOR + 1.88, R - 0.1], 12);
+  }
+  // Painting above the mantel: a desert dusk in oils, gilt frame.
+  const paintTex = k.tex(512, 320, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2b3350'); g.addColorStop(0.45, '#b2683a'); g.addColorStop(0.62, '#e0a55c'); g.addColorStop(1, '#5a3418');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#4a2810';
+    ctx.beginPath(); ctx.moveTo(0, h * 0.72); ctx.quadraticCurveTo(w * 0.3, h * 0.55, w * 0.55, h * 0.7); ctx.quadraticCurveTo(w * 0.8, h * 0.82, w, h * 0.66); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+    ctx.fillStyle = '#2a160a'; // a caravan on the dune line
+    for (let i = 0; i < 4; i++) { const x = w * (0.32 + i * 0.05); ctx.fillRect(x, h * 0.64 - i, 10, 8); ctx.fillRect(x + 7, h * 0.6 - i, 3, 6); }
+    ctx.fillStyle = 'rgba(255,240,200,.85)'; ctx.beginPath(); ctx.arc(w * 0.76, h * 0.38, 10, 0, Math.PI * 2); ctx.fill();
+    vignette(ctx, w, h, 0.5);
+  }, false);
+  k.box(1.32, 0.86, 0.04, k.pbr('#b88a3c', 0.35, 1), [0, FLOOR + 1.85, R - 0.06]);
+  k.plane(1.2, 0.74, k.unlit(paintTex), [0, FLOOR + 1.85, R - 0.085]);
+
+  // Ceiling: dark coffered wood with beams, so the room closes above the lamp light.
+  const ceilTex = k.tex(512, 512, (ctx, w, h) => { drawWood(ctx, 0, 0, w, h, WOODS.walnut, 33, 1); ctx.fillStyle = 'rgba(10,5,2,.72)'; ctx.fillRect(0, 0, w, h); lightPool(ctx, w * 0.42, h * 0.5, w * 0.35, '#ffae55', 0.12); vignette(ctx, w, h, 0.8); });
+  k.ceiling(R * 2, R * 2, FLOOR + H, k.unlit(ceilTex));
+  for (const z of [-1.6, 0, 1.6]) k.box(R * 2, 0.16, 0.18, walnutDark, [0, FLOOR + H - 0.08, z]);
+
+  // South wall: a doorway onto a dim corridor gives the room depth behind the camera when it turns.
+  const doorTex = k.tex(256, 512, (ctx, w, h) => { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0705'); g.addColorStop(1, '#22160c'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); lightPool(ctx, w * 0.5, h * 0.3, w * 0.4, '#ffcf80', 0.15); }, false);
+  k.plane(1.0, 2.1, k.unlit(doorTex), [0.9, FLOOR + 1.05, -R + 0.02], Math.PI);
+  k.box(1.16, 0.08, 0.08, walnutDark, [0.9, FLOOR + 2.12, -R + 0.04]);
+  for (const sx of [-1, 1]) k.box(0.08, 2.15, 0.08, walnutDark, [0.9 + sx * 0.54, FLOOR + 1.07, -R + 0.04]);
+
   // Window on the west wall: dusk sky behind mullions.
   const winTex = k.tex(512, 640, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -265,6 +308,28 @@ function buildStudy(k: Kit): BuiltVenue {
     ctx.lineWidth = 22; ctx.strokeStyle = '#2a1a0e'; ctx.strokeRect(0, 0, w, h);
   }, false);
   k.plane(1.2, 1.5, k.unlit(winTex), [-R + 0.02, FLOOR + 1.6, 0.6], -Math.PI / 2);
+  // Heavy curtains framing the window.
+  const drapeTex = k.tex(256, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#4a1712'; ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) { const g = ctx.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(0.5, 'rgba(255,200,150,.08)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); ctx.fillStyle = g; ctx.fillRect(x, 0, 16, h); }
+    verticalShade(ctx, w, h, 0.4, 0.5);
+  }, false);
+  for (const dz of [-0.95, 0.95]) k.plane(0.45, 2.3, k.unlit(drapeTex), [-R + 0.06, FLOOR + 1.3, 0.6 + dz * 0.85], -Math.PI / 2);
+  k.box(0.035, 0.035, 2.4, k.pbr('#b88a3c', 0.3, 1), [-R + 0.1, FLOOR + 2.48, 0.6]);
+  // Reading corner: leather armchair and a floor lamp glowing beside the window.
+  armchair(k, k.unlit('#3a1a0e'), [-2.2, 0, -1.6], 0.7);
+  k.cyl(1.5, 0.025, 0.025, k.pbr('#b88a3c', 0.3, 1), [-2.75, FLOOR + 0.75, -2.3], 8);
+  k.lathe([[0.16, 0], [0.11, 0.26], [0, 0.26]], k.glow('#f2c98a', 1.15), [-2.75, FLOOR + 1.42, -2.3], 16);
+  const lampPool = k.tex(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,200,120,.4)'); g.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }, false);
+  k.plane(1.6, 1.6, k.unlit(lampPool, { additive: true }), [-2.6, FLOOR + 0.007, -2.1], 0, Math.PI / 2);
+  // East wall: a low cabinet with a globe and a potted palm.
+  k.box(0.45, 0.85, 1.4, k.unlit('#2a170b'), [R - 0.25, FLOOR + 0.43, 1.3]);
+  const globeTex = k.tex(256, 128, (ctx, w, h) => { ctx.fillStyle = '#c9b48a'; ctx.fillRect(0, 0, w, h); const r = rng(5); ctx.fillStyle = '#6a7a4a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(r() * w, h * (0.2 + r() * 0.6), 12 + r() * 26, 8 + r() * 16, r() * 3, 0, Math.PI * 2); ctx.fill(); } });
+  k.sphere(0.32, k.pbr('#ffffff', 0.4, 0, globeTex), [R - 0.25, FLOOR + 1.08, 1.0]);
+  k.cyl(0.2, 0.03, 0.08, k.pbr('#b88a3c', 0.3, 1), [R - 0.25, FLOOR + 0.92, 1.0], 12);
+  k.cyl(0.32, 0.26, 0.2, k.unlit('#5a2e1a'), [R - 0.3, FLOOR + 0.16, -1.9], 16);
+  const leaf = k.unlit('#1f3a22');
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; k.sphere(0.32, leaf, [R - 0.3 + Math.cos(a) * 0.18, FLOOR + 0.62 + (i % 3) * 0.12, -1.9 + Math.sin(a) * 0.18]); }
   // Framed calligraphy on the east wall.
   const callTex = k.tex(768, 384, (ctx, w, h) => {
     ctx.fillStyle = '#efe3c6'; ctx.fillRect(0, 0, w, h);

@@ -28,12 +28,19 @@ export class Sound {
   private wet!: GainNode;
   private reverb!: ConvolverNode;
   private ambGain!: GainNode;
+  /** Ambience bus: its own volume and a gentle low-pass so no hiss ever reaches the ear. */
+  private ambBus!: GainNode;
+  private sfxBus!: GainNode;
   private ambNodes: AudioNode[] = [];
   private ambTimer = 0;
   private venue: { seconds: number; wet: number; damp: number; ambience: AmbienceId } = { seconds: 0.6, wet: 0.12, damp: 3000, ambience: 'study' };
   private noiseBuf?: AudioBuffer;
   volume = 0.9;
-  ambienceVolume = 0.35;
+  /** 0..1 user levels for the two independent buses. */
+  sfxLevel = 0.85;
+  ambienceLevel = 0.5;
+  /** Kept for the end-of-game dip: the ambience bed's own gain before the bus. */
+  private ambienceVolume = 0.35;
 
   unlock(): void {
     if (this.ctx) { void this.ctx.resume(); return; }
@@ -44,10 +51,17 @@ export class Sound {
       comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.003; comp.release.value = 0.2;
       this.master = c.createGain(); this.master.gain.value = this.volume;
       this.master.connect(comp).connect(c.destination);
-      this.dry = c.createGain(); this.dry.connect(this.master);
+      this.sfxBus = c.createGain(); this.sfxBus.gain.value = this.sfxLevel; this.sfxBus.connect(this.master);
+      this.dry = c.createGain(); this.dry.connect(this.sfxBus);
       this.reverb = c.createConvolver();
-      this.wet = c.createGain(); this.reverb.connect(this.wet).connect(this.master);
-      this.ambGain = c.createGain(); this.ambGain.gain.value = 0; this.ambGain.connect(this.master);
+      this.wet = c.createGain(); this.reverb.connect(this.wet).connect(this.sfxBus);
+      // Ambience never passes the compressor's makeup path at full band: a soft 2.6 kHz low-pass
+      // removes the electronic "white-noise" edge that tires the ear over long sessions.
+      const amLp = c.createBiquadFilter(); amLp.type = 'lowpass'; amLp.frequency.value = 2600; amLp.Q.value = 0.5;
+      const amHp = c.createBiquadFilter(); amHp.type = 'highpass'; amHp.frequency.value = 45; amHp.Q.value = 0.5;
+      this.ambBus = c.createGain(); this.ambBus.gain.value = this.ambienceLevel;
+      this.ambGain = c.createGain(); this.ambGain.gain.value = 0;
+      this.ambGain.connect(amHp).connect(amLp).connect(this.ambBus).connect(c.destination);
       this.noiseBuf = this.makeNoise(2);
       this.applyVenue();
       void c.resume();
@@ -57,6 +71,11 @@ export class Sound {
   get ready(): boolean { return !!this.ctx && this.ctx.state === 'running'; }
 
   setVolume(v: number): void { this.volume = v; if (this.master) this.master.gain.value = v; }
+
+  /** Pieces and clock (SFX) level, 0..1. */
+  setSfxLevel(v: number): void { this.sfxLevel = v; if (this.sfxBus) this.sfxBus.gain.setTargetAtTime(v, this.ctx!.currentTime, 0.05); }
+  /** Room ambience level, 0..1, independent of the SFX. */
+  setAmbienceLevel(v: number): void { this.ambienceLevel = v; if (this.ambBus) this.ambBus.gain.setTargetAtTime(v, this.ctx!.currentTime, 0.1); }
 
   setVenue(v: { seconds: number; wet: number; damp: number }, ambience: AmbienceId): void {
     this.venue = { ...v, ambience };
@@ -303,8 +322,8 @@ export class Sound {
     const now = c.currentTime;
     this.ambGain.gain.cancelScheduledValues(now);
     this.ambGain.gain.setValueAtTime(this.ambGain.gain.value, now);
-    this.ambGain.gain.linearRampToValueAtTime(this.ambienceOn && this.enabled ? this.ambienceVolume * 0.12 : 0, now + 1.5);
-    if (!this.ambienceOn || !this.enabled) return;
+    this.ambGain.gain.linearRampToValueAtTime(this.ambienceOn ? this.ambienceVolume * 0.12 : 0, now + 1.5);
+    if (!this.ambienceOn) return;
     switch (this.venue.ambience) {
       case 'study': {
         this.loop('brown', [['lowpass', 380, 0.5]], 0.5);
@@ -330,10 +349,17 @@ export class Sound {
         break;
       }
       case 'club': {
-        this.loop('brown', [['lowpass', 320, 0.5]], 0.4);
-        // Rain on the window.
-        this.loop('pink', [['highpass', 900, 0.4], ['lowpass', 6500, 0.3]], 0.28);
-        this.ambTimer = window.setInterval(() => { for (let i = 0; i < 3; i++) if (Math.random() < 0.5) this.drop(); }, 140);
+        // Library club, long sessions: a warm room tone and soft rain heard through glass.
+        // No broadband hiss: the rain is band-limited (300 Hz - 1.8 kHz), quieter, and swells
+        // slowly like real gusts instead of sitting as a steady noise floor.
+        this.loop('brown', [['lowpass', 260, 0.5]], 0.34);
+        const rain = this.loop('pink', [['highpass', 300, 0.5], ['lowpass', 1800, 0.4], ['lowpass', 2200, 0.3]], 0.11);
+        const lfo = c.createOscillator(); lfo.frequency.value = 0.045;
+        const depth = c.createGain(); depth.gain.value = 0.035;
+        lfo.connect(depth).connect(rain.gain); lfo.start();
+        this.ambNodes.push(lfo, depth);
+        // An occasional soft drip on the sill, low and rounded.
+        this.ambTimer = window.setInterval(() => { if (Math.random() < 0.18) this.drop(); }, 380);
         break;
       }
     }
@@ -343,22 +369,22 @@ export class Sound {
     const c = this.ctx!;
     const t = c.currentTime + Math.random() * 0.3;
     const n = c.createBufferSource(); n.buffer = this.noiseBuf!;
-    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 3000; f.Q.value = 2;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1500; f.Q.value = 1.6;
     const g = c.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15 + Math.random() * 0.3, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.01 + Math.random() * 0.03);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08 + Math.random() * 0.16, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.01 + Math.random() * 0.03);
     n.connect(f).connect(g).connect(this.ambGain);
     n.start(t, Math.random()); n.stop(t + 0.06);
   }
 
   private drop(): void {
     const c = this.ctx!;
-    const t = c.currentTime + Math.random() * 0.14;
+    const t = c.currentTime + Math.random() * 0.2;
     const o = c.createOscillator(); o.type = 'sine';
-    const f = 2500 + Math.random() * 3500;
-    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.02);
+    const f = 700 + Math.random() * 900;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.05);
     const g = c.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03 + Math.random() * 0.05, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012 + Math.random() * 0.014, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
     o.connect(g).connect(this.ambGain);
-    o.start(t); o.stop(t + 0.03);
+    o.start(t); o.stop(t + 0.08);
   }
 }

@@ -85,8 +85,10 @@ interface PieceNode {
 interface Tween {
   node: TransformNode; from: Vector3; to: Vector3; t: number; dur: number; arc: number;
   ease: (t: number) => number; done: () => void; rest?: Quaternion;
-  /** Optional rotation animation (topple). */
+  /** Optional rotation animation. */
   rot?: { from: Quaternion; to: Quaternion };
+  /** Rigid rotation about a pivot on the board (king fall): position and rotation follow one angle. */
+  pivot?: { p: Vector3; rel: Vector3; axis: Vector3; angle: number; base: Quaternion };
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -100,6 +102,7 @@ const easeTopple = (t: number) => {
 export const isMobile = () => matchMedia('(pointer: coarse)').matches;
 
 export class ChessView {
+  readonly kind = '3d' as const;
   engine!: AbstractEngine;
   scene!: Scene;
   camera!: ArcRotateCamera;
@@ -278,7 +281,36 @@ export class ChessView {
 
   get isIdle(): boolean { return !this.needsFrame(); }
 
+  private active = true;
+
+  /** Show or hide the 3D table. Hidden, it draws nothing (no battery cost). */
+  setActive(on: boolean): void {
+    this.active = on;
+    const cv = this.engine.getRenderingCanvas();
+    if (cv) cv.style.visibility = on ? 'visible' : 'hidden';
+    if (on) { this.engine.resize(); this.fitCamera(); this.perf.reset(); this.requestRender(800); }
+    else { this.drag = undefined; this.camera.attachControl(this.engine.getRenderingCanvas()!, true); }
+  }
+
+  /** Complete every running animation at once (switching to 2D mid-move). */
+  finishAnimations(): void {
+    const tw = this.tweens; this.tweens = [];
+    for (const t of tw) {
+      t.t = 1;
+      if (t.pivot) this.applyPivot(t, 1);
+      else { t.node.position.copyFrom(t.to); if (t.rot) t.node.rotationQuaternion = t.rot.to.clone(); else if (t.rest) t.node.rotationQuaternion = t.rest.clone(); }
+      t.done();
+    }
+    for (const p of this.all) if (p.wobble) { p.wobble = undefined; p.node.rotationQuaternion = p.rest.clone(); if (p.baseY != null) p.node.position.y = p.baseY; }
+    this.camAnimId++; this.camAnim = false;
+  }
+
+  /** 2D-only features, no-ops on the table. */
+  setArrows(_a: unknown[]): void { /* the 3D table shows no arrows */ }
+  setPremove(_f: string | null, _t: string | null): void { /* premoves are a 2D feature */ }
+
   private needsFrame(): boolean {
+    if (!this.active) return false;
     const c = this.camera;
     return this.showcase || this.camAnim || this.tweens.length > 0 || !!this.drag
       || this.all.some((p) => p.wobble) || performance.now() < this.dirtyUntil
@@ -491,12 +523,13 @@ export class ChessView {
     c.minZ = 0.01; c.maxZ = 60;
     c.fov = 0.75;
     c.lowerBetaLimit = 0.05; c.upperBetaLimit = 1.4;
-    c.lowerRadiusLimit = this.S * 5; c.upperRadiusLimit = this.S * 36;
+    c.lowerRadiusLimit = this.S * 9; c.upperRadiusLimit = this.S * 30;
     c.wheelDeltaPercentage = 0.01; c.pinchDeltaPercentage = 0.004;
     c.panningSensibility = 0;
     c.inertia = 0.85;
     c.attachControl(canvas, true);
     this.camera = c;
+    this.updateZoomLimits();
     this.setCameraView('three-quarter', false);
   }
 
@@ -516,7 +549,25 @@ export class ChessView {
     return half / Math.tan(hf);
   }
 
-  private fitCamera(): void { if (!this.showcase && !this.camAnim) this.camera.radius = this.fitRadius(this.camera.beta); }
+  private fitCamera(): void {
+    this.updateZoomLimits();
+    if (!this.showcase && !this.camAnim) this.camera.radius = this.fitRadius(this.camera.beta);
+  }
+
+  /**
+   * Zoom range follows the screen: never closer than about 62% of the framing distance
+   * (the lens stays well clear of the pieces, no near-plane clipping) and never farther
+   * than the room allows (walls stay out of the way). The beta range keeps the camera
+   * above the table edge.
+   */
+  private updateZoomLimits(): void {
+    const c = this.camera;
+    const fit = this.fitRadius(0.9);
+    c.lowerRadiusLimit = Math.max(this.S * 9, fit * 0.62);
+    c.upperRadiusLimit = Math.min(fit * 1.7, this.S * 34);
+    c.lowerBetaLimit = 0.05; c.upperBetaLimit = 1.32;
+    c.minZ = Math.max(0.01, this.S * 0.4);
+  }
 
   private animateCamera(alpha: number, beta: number, radius: number, ms = 700, target = this.center): void {
     const c = this.camera, a0 = c.alpha, b0 = c.beta, r0 = c.radius, t0 = c.target.clone();
@@ -562,7 +613,7 @@ export class ChessView {
     const p = this.squarePos(sq);
     const toCam = new Vector3(Math.cos(this.camera.alpha), 0, Math.sin(this.camera.alpha));
     void toCam;
-    this.animateCamera(this.camera.alpha + 0.35, 1.08, this.S * 9, 2400, p);
+    this.animateCamera(this.camera.alpha + 0.35, 1.08, Math.max(this.S * 9.5, this.camera.lowerRadiusLimit ?? 0), 2400, p);
   }
 
   // ---------------------------------------------------------------- quality
@@ -717,28 +768,104 @@ export class ChessView {
     this.requestRender(100);
   }
 
-  /** Lay the king down: resignation or checkmate. */
+  /**
+   * Lay the king down (checkmate or resignation) without ever touching another piece.
+   *
+   * The king rotates rigidly about a point on the rim of its base. For a candidate
+   * direction d and tilt angle θ, its footprint on the board is a capsule from its base
+   * centre along d, of length reach(θ) = ρ(1 - cos θ) + H sin θ (ρ: pivot offset, H: height),
+   * and of the body's half-width. Every other piece standing on the board or the table
+   * is a circle (its base). We test 24 directions, prefer the natural one (away from the
+   * owner, slightly to the side), and take the first that lets the king lie fully down with
+   * a safety margin while staying on the board. If the king is boxed in, we take the
+   * direction allowing the largest tilt and stop there: a restrained lean inside its own
+   * square. Because the fall is a rigid rotation about the pivot, every intermediate frame
+   * lies inside the final footprint, so no frame of the animation intersects anything.
+   */
   async toppleKing(color: 'w' | 'b'): Promise<void> {
-    let king: PieceNode | undefined; let sq: Sq | undefined;
-    for (const [s, p] of this.pieces) if (p.code === `${color}k`) { king = p; sq = s; }
-    if (!king || !sq) return;
+    let king: PieceNode | undefined;
+    for (const p of this.pieces.values()) if (p.code === `${color}k`) king = p;
+    if (!king) return;
     king.wobble = undefined;
-    // Falls away from its owner, slightly to the side, as a resigning hand tips it.
-    const away = (color === 'w' ? this.fwd : this.fwd.scale(-1)).add(this.right.scale(0.35)).normalize();
-    const axis = Vector3.Cross(Vector3.Up(), away).normalize();
-    const radius = (king.node.metadata?.radius as number) ?? this.S * 0.3;
-    const angle = Math.PI / 2 - 0.12;
+    const plan = this.planKingFall(king, color);
+    const base = king.node.rotationQuaternion?.clone() ?? Quaternion.Identity();
     const from = king.node.position.clone();
-    const pivot = from.add(away.scale(radius * 0.9));
-    const qTo = Quaternion.RotationAxis(axis, angle).multiply(king.rest);
-    const rel = from.subtract(pivot);
-    const rotated = rel.rotateByQuaternionToRef(Quaternion.RotationAxis(axis, angle), new Vector3());
-    const to = pivot.add(rotated);
-    to.y = Math.max(to.y, this.topY + radius * 0.55);
+    const pivot = from.add(plan.dir.scale(plan.rho));
+    const axis = Vector3.Cross(Vector3.Up(), plan.dir).normalize();
     await new Promise<void>((done) => {
-      this.tweens.push({ node: king!.node, from, to, t: 0, dur: 0.75, arc: 0, ease: easeTopple, done, rot: { from: king!.node.rotationQuaternion!.clone(), to: qTo } });
+      this.tweens.push({
+        node: king!.node, from, to: from, t: 0, dur: plan.full ? 0.75 : 0.5, arc: 0, ease: plan.full ? easeTopple : easeOut, done,
+        pivot: { p: pivot, rel: from.subtract(pivot), axis, angle: plan.angle, base },
+      });
+      this.requestRender(900);
     });
-    this.onLand?.({ code: king.code, surface: 'board', force: 1.4, topple: true });
+    this.onLand?.({ code: king.code, surface: 'board', force: plan.full ? 1.4 : 0.6, topple: true });
+  }
+
+  /** Exposed for tests: where and how far the king of `color` would fall now. */
+  planKingFall(king: PieceNode, color: 'w' | 'b'): { dir: Vector3; angle: number; full: boolean; rho: number; clearance: number } {
+    const meta = king.node.metadata as { pieceHeight?: number; radius?: number } | undefined;
+    const H = meta?.pieceHeight ?? this.S * 1.6;
+    const r = meta?.radius ?? this.S * 0.3;
+    const rho = r * 0.9;
+    const body = r * 0.72; // half-width of the body and crown above the base
+    const margin = this.S * 0.05;
+    const c = king.node.position;
+    const obstacles: { x: number; z: number; r: number }[] = [];
+    for (const p of this.all) {
+      if (p === king || !p.node.isEnabled()) continue;
+      const m = p.node.metadata as { radius?: number } | undefined;
+      obstacles.push({ x: p.node.position.x, z: p.node.position.z, r: m?.radius ?? this.S * 0.32 });
+    }
+    const half = (this.board?.half ?? this.S * 4.6) - body - margin;
+    const full = Math.PI / 2 - 0.12;
+    const owner = color === 'w' ? this.fwd : this.fwd.scale(-1);
+    const natural = owner.add(this.right.scale(0.35)).normalize();
+    const reach = (th: number) => rho * (1 - Math.cos(th)) + H * Math.sin(th);
+    const clearance = (d: Vector3, th: number): number => {
+      const L = reach(th);
+      let best = Infinity;
+      for (const o of obstacles) {
+        const ox = o.x - c.x, oz = o.z - c.z;
+        const t = Math.max(0, Math.min(L, ox * d.x + oz * d.z));
+        const dist = Math.hypot(ox - d.x * t, oz - d.z * t);
+        // The base keeps its full radius at the near end; the body is narrower along the rest.
+        const w = t < rho ? r : body;
+        best = Math.min(best, dist - w - o.r);
+      }
+      // Stay on the board: the far end of the footprint must not hang over the edge.
+      const ex = c.x + d.x * L - this.center.x, ez = c.z + d.z * L - this.center.z;
+      const lx = Math.abs(ex * this.right.x + ez * this.right.z), lz = Math.abs(ex * this.fwd.x + ez * this.fwd.z);
+      const edge = half - Math.max(lx, lz);
+      return Math.min(best, edge + margin);
+    };
+    const dirs: Vector3[] = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      dirs.push(this.right.scale(Math.cos(a)).add(this.fwd.scale(Math.sin(a))).normalize());
+    }
+    dirs.sort((a, b) => Vector3.Dot(b, natural) - Vector3.Dot(a, natural));
+    for (const d of dirs) {
+      const cl = clearance(d, full);
+      if (cl > margin) return { dir: d, angle: full, full: true, rho, clearance: cl };
+    }
+    // Boxed in: the largest safe lean, by bisection per direction.
+    let best = { dir: natural, angle: 0, full: false, rho, clearance: 0 };
+    for (const d of dirs) {
+      let lo = 0, hi = full;
+      if (clearance(d, 0.02) <= margin) continue;
+      for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (clearance(d, mid) > margin) lo = mid; else hi = mid; }
+      if (lo > best.angle + 1e-3) best = { dir: d, angle: lo, full: false, rho, clearance: clearance(d, lo) };
+    }
+    return best;
+  }
+
+  private applyPivot(tw: Tween, e: number): void {
+    const pv = tw.pivot!;
+    const q = Quaternion.RotationAxis(pv.axis, pv.angle * e);
+    const rel = pv.rel.rotateByQuaternionToRef(q, new Vector3());
+    tw.node.position.copyFrom(pv.p.add(rel));
+    tw.node.rotationQuaternion = q.multiply(pv.base);
   }
 
   /**
@@ -1001,6 +1128,7 @@ export class ChessView {
       const tw = this.tweens[i]!;
       tw.t = Math.min(1, tw.t + dt / tw.dur);
       const e = tw.ease(tw.t);
+      if (tw.pivot) { this.applyPivot(tw, e); if (tw.t >= 1) { this.tweens.splice(i, 1); tw.done(); } continue; }
       const p = Vector3.Lerp(tw.from, tw.to, e);
       p.y += Math.sin(Math.PI * Math.min(1, tw.t)) * tw.arc;
       tw.node.position.copyFrom(p);

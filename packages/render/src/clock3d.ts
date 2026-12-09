@@ -26,14 +26,8 @@ export interface ClockFace {
   flagged?: 'w' | 'b' | null;
 }
 
-export function formatClock(ms: number | null): string {
-  if (ms == null) return '–:––';
-  const t = Math.max(0, ms);
-  if (t < 20000) return (Math.floor(t / 100) / 10).toFixed(1);
-  const s = Math.ceil(t / 1000);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
-}
+import { formatClock } from './catalog.js';
+export { formatClock };
 
 export class Clock3D {
   readonly root: TransformNode;

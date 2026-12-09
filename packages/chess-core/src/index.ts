@@ -3,7 +3,9 @@
  * The single source of truth for game state. No rendering, no DOM, no network.
  * The same package runs in the browser and (later) on the authoritative server.
  */
-import { Chess, type Move as ChessJsMove, type Square as ChessJsSquare } from 'chess.js';
+import { Chess, DEFAULT_POSITION, validateFen, type Move as ChessJsMove, type Square as ChessJsSquare } from 'chess.js';
+
+export const START_FEN = DEFAULT_POSITION;
 
 export type Color = 'w' | 'b';
 export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
@@ -61,7 +63,9 @@ function toResult(m: ChessJsMove): MoveResult {
 
 export class ChessGame {
   private c: Chess;
-  constructor(fen?: string) { this.c = fen ? new Chess(fen) : new Chess(); }
+  /** The position the game started from (standard start unless set up from a FEN). */
+  readonly startFen: string;
+  constructor(fen?: string) { this.c = fen ? new Chess(fen) : new Chess(); this.startFen = this.c.fen(); }
 
   get fen(): string { return this.c.fen(); }
   get turn(): Color { return this.c.turn(); }
@@ -69,6 +73,7 @@ export class ChessGame {
   pgn(headers: Record<string, string> = {}): string {
     const c = new Chess();
     c.loadPgn(this.c.pgn());
+    if (this.startFen !== START_FEN) { c.setHeader('SetUp', '1'); c.setHeader('FEN', this.startFen); }
     for (const [k, v] of Object.entries(headers)) c.setHeader(k, v);
     return c.pgn();
   }
@@ -121,6 +126,15 @@ export class ChessGame {
   }
 
   undo(): boolean { return this.c.undo() !== null; }
+  /** SAN of a UCI move in the current position, or null when illegal. */
+  sanOf(uci: string): string | null {
+    try { const c = new Chess(this.c.fen()); return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }).san; } catch { return null; }
+  }
+  /** UCI of a SAN move in the current position, or null when illegal. */
+  uciOf(san: string): string | null {
+    try { const c = new Chess(this.c.fen()); return c.move(san).lan; } catch { return null; }
+  }
+  get inCheck(): boolean { return this.c.inCheck(); }
   reset(fen?: string): void { this.c = fen ? new Chess(fen) : new Chess(); }
 
   status(): GameStatus {
@@ -132,4 +146,129 @@ export class ChessGame {
     if (c.isDraw()) return { kind: 'draw', reason: 'fifty-move' };
     return { kind: 'playing', check: c.inCheck() };
   }
+}
+
+// ------------------------------------------------------------------ FEN & PGN
+
+/** Null when the FEN is valid, otherwise a short reason. */
+export function fenError(fen: string): string | null {
+  const v = validateFen(fen.trim());
+  return v.ok ? null : (v.error ?? 'invalid FEN');
+}
+
+export interface ParsedPgn {
+  headers: Record<string, string>;
+  startFen: string;
+  /** Moves as UCI. */
+  moves: string[];
+  sans: string[];
+  /** Remaining clock after each ply from [%clk h:mm:ss] comments, in ms (null where missing). */
+  clocks: (number | null)[];
+  result: string;
+}
+
+/** Parse one PGN game (headers, comments, NAGs and variations are tolerated). Throws on illegal moves. */
+export function parsePgn(text: string): ParsedPgn {
+  const c = new Chess();
+  c.loadPgn(text.trim(), { strict: false });
+  const headers = c.getHeaders();
+  const startFen = headers.FEN && headers.SetUp !== '0' ? headers.FEN : START_FEN;
+  const hist = c.history({ verbose: true });
+  const comments = new Map(c.getComments().map((x) => [x.fen, x.comment]));
+  const clocks = hist.map((m) => parseClk(comments.get(m.after) ?? ''));
+  return { headers, startFen, moves: hist.map((m) => m.lan), sans: hist.map((m) => m.san), clocks, result: headers.Result ?? '*' };
+}
+
+export function parseClk(comment: string): number | null {
+  const m = /\[%clk\s+(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)\]/.exec(comment);
+  return m ? Math.round(((Number(m[1]) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000) : null;
+}
+
+export function formatClk(ms: number): string {
+  const t = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
+  return `${h}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+
+const SEVEN = ['Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result'];
+
+/**
+ * Standard (FIDE / PGN spec) export: the seven-tag roster in order, then other tags,
+ * SAN movetext with optional [%clk] and [%emt] comments, wrapped at 80 columns.
+ */
+export function writePgn(o: {
+  headers: Record<string, string>; startFen?: string; sans: string[];
+  clocks?: (number | null | undefined)[]; spent?: (number | null | undefined)[];
+}): string {
+  const h: Record<string, string> = { Event: '?', Site: '?', Date: '????.??.??', Round: '-', White: '?', Black: '?', Result: '*', ...o.headers };
+  if (o.startFen && o.startFen !== START_FEN) { h.SetUp = '1'; h.FEN = o.startFen; }
+  const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const tags = [...SEVEN, ...Object.keys(h).filter((k) => !SEVEN.includes(k))].map((k) => `[${k} "${esc(h[k] ?? '')}"]`);
+  const first = o.startFen ? new Chess(o.startFen) : new Chess();
+  let moveNo = first.moveNumber();
+  let black = first.turn() === 'b';
+  const tokens: string[] = [];
+  o.sans.forEach((san, i) => {
+    if (!black) tokens.push(`${moveNo}.`);
+    else if (i === 0) tokens.push(`${moveNo}...`);
+    tokens.push(san);
+    const parts: string[] = [];
+    const clk = o.clocks?.[i]; if (clk != null) parts.push(`[%clk ${formatClk(clk)}]`);
+    const emt = o.spent?.[i]; if (emt != null) parts.push(`[%emt ${formatClk(emt)}]`);
+    if (parts.length) tokens.push(`{ ${parts.join(' ')} }`);
+    if (black) moveNo++;
+    black = !black;
+  });
+  tokens.push(h.Result ?? '*');
+  const lines: string[] = [];
+  let line = '';
+  for (const t of tokens) {
+    if (line && line.length + 1 + t.length > 80) { lines.push(line); line = t; } else line = line ? `${line} ${t}` : t;
+  }
+  if (line) lines.push(line);
+  return `${tags.join('\n')}\n\n${lines.join('\n')}\n`;
+}
+
+// ------------------------------------------------------------------ premoves
+
+/**
+ * Squares a piece could reach on a future turn, ignoring what stands in the way
+ * (the usual premove rule): the player may queue any geometrically possible move,
+ * and it is checked for legality only when it is played.
+ */
+export function premoveTargets(pieces: Map<Square, Piece>, from: Square): Square[] {
+  const p = pieces.get(from);
+  if (!p) return [];
+  const { file: f, rank: r } = fileRankOf(from);
+  const out: Square[] = [];
+  const add = (df: number, dr: number) => { const x = f + df, y = r + dr; if (x >= 0 && x < 8 && y >= 0 && y < 8) out.push(squareOf(x, y)); };
+  const ray = (df: number, dr: number) => { for (let i = 1; i < 8; i++) add(df * i, dr * i); };
+  switch (p.type) {
+    case 'p': {
+      const dir = p.color === 'w' ? 1 : -1;
+      add(0, dir); add(-1, dir); add(1, dir);
+      if ((p.color === 'w' && r === 1) || (p.color === 'b' && r === 6)) add(0, 2 * dir);
+      break;
+    }
+    case 'n': for (const [a, b] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]] as const) add(a, b); break;
+    case 'b': for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) ray(a, b); break;
+    case 'r': for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) ray(a, b); break;
+    case 'q': for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) ray(a, b); break;
+    case 'k': {
+      for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) add(a, b);
+      const home = p.color === 'w' ? 0 : 7;
+      if (f === 4 && r === home) {
+        const rook = (sq: Square) => { const q = pieces.get(sq); return q?.type === 'r' && q.color === p.color; };
+        if (rook(squareOf(7, home))) out.push(squareOf(6, home));
+        if (rook(squareOf(0, home))) out.push(squareOf(2, home));
+      }
+      break;
+    }
+  }
+  return out;
+}
+
+/** Win probability (0..1) for the side the score is from, from centipawns (Lichess model). */
+export function winChance(cp: number): number {
+  return 1 / (1 + Math.exp(-0.00368208 * cp));
 }
