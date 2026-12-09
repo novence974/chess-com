@@ -1,0 +1,32 @@
+name: Build learning data
+
+# Pulls the open (CC0) Lichess puzzle database, keeps a curated multi-level sample per theme,
+# and commits the small JSON packs back to the branch. Run on demand.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/data/build-puzzles.mjs', '.github/workflows/build-data.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  puzzles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get install -y zstd
+      - name: Build puzzle packs
+        run: |
+          set +o pipefail
+          curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc 2>/dev/null | head -n 700000 | node tools/data/build-puzzles.mjs
+      - name: Commit
+        run: |
+          git config user.name "arab-chess-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add apps/web/public/data/puzzles
+          git diff --cached --quiet && exit 0
+          git commit -m "Update puzzle packs from the Lichess puzzle database (CC0)"
+          git push
