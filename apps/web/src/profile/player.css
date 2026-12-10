@@ -66,3 +66,7 @@ dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
 .coach .plan { padding-inline-start: 1.2em; display: grid; gap: 10px; }
 .coach .plan li { line-height: 1.7; }
 .coach .plan .button { font-size: 14px; padding: 4px 12px; }
+.import-card { margin-bottom: 16px; }
+.import-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.import-row input { flex: 1 1 160px; min-width: 0; }
+.import-row select, .import-row input, .import-row button { min-height: 40px; }

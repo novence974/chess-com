@@ -13,7 +13,8 @@ export type Category = 'bullet' | 'blitz' | 'rapid' | 'classical';
 export interface PlayerInfo { id: string; name: string; rating: number; provisional: boolean }
 
 export type ClientMessage =
-  | { t: 'hello'; v: number; token?: string; name?: string }
+  /** token: our guest token. auth: a Supabase Auth access token (signed-in player). */
+  | { t: 'hello'; v: number; token?: string; name?: string; auth?: string }
   | { t: 'seek'; tc: TimeControl; rated: boolean }
   | { t: 'cancel-seek' }
   | { t: 'create-invite'; tc: TimeControl; color: Color | 'random' }
@@ -38,7 +39,8 @@ export interface GameOver {
 }
 
 export type ServerMessage =
-  | { t: 'welcome'; v: number; userId: string; token: string; name: string; ratings: Partial<Record<Category, { rating: number; provisional: boolean }>> }
+  /** account: the player is signed in (their guest history, if any, now belongs to the account). */
+  | { t: 'welcome'; v: number; userId: string; token: string; name: string; ratings: Partial<Record<Category, { rating: number; provisional: boolean }>>; account?: boolean }
   | { t: 'seeking'; tc: TimeControl; rated: boolean }
   | { t: 'invite'; gameId: string }
   | { t: 'game-state'; gameId: string; startFen: string; moves: string[]; white: PlayerInfo | null; black: PlayerInfo | null; tc: TimeControl; rated: boolean; clocks: Clocks; status: GameStatus; you: Color | null; over?: GameOver; drawOfferBy?: Color | null }
@@ -79,7 +81,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
   switch (m.t) {
     case 'hello':
       if (!int(m.v, 1, 1000)) return null;
-      return { t: 'hello', v: m.v, ...(str(m.token, 512) ? { token: m.token } : {}), ...(str(m.name, 40) ? { name: m.name.trim() } : {}) };
+      return { t: 'hello', v: m.v, ...(str(m.token, 512) ? { token: m.token } : {}), ...(str(m.name, 40) ? { name: m.name.trim() } : {}), ...(str(m.auth, 4096) ? { auth: m.auth } : {}) };
     case 'seek': {
       const tc = validTimeControl(m.tc);
       return tc ? { t: 'seek', tc, rated: m.rated !== false } : null;

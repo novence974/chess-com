@@ -16,6 +16,7 @@ import { reviewGame, fmtEval, isMistake, KIND_AR, PHASE_AR, QUALITY_AR } from '.
 import { correctionImage, mistakeImage, moveLabel } from './images';
 import { canvasToPngUrl } from './diagram';
 import { figurine } from '../learn/ctx';
+import { importPanel } from '../import/import-panel.ts';
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -45,7 +46,13 @@ const SIDE_AR: Record<Color, string> = { w: 'الأبيض', b: 'الأسود' };
 let engine: ChessEngine | null = null;
 const status = h('div', { class: 'review-status', hidden: '' });
 
+let reviewing = false;
 async function reviewPending(records: GameRecord[], rerender: () => void): Promise<void> {
+  if (reviewing) return;
+  reviewing = true;
+  try { await reviewAll(records, rerender); } finally { reviewing = false; }
+}
+async function reviewAll(records: GameRecord[], rerender: () => void): Promise<void> {
   const pending = records.filter((r) => r.status === 'pending');
   if (!pending.length) return;
   status.hidden = false;
@@ -82,8 +89,11 @@ function tile(label: string, value: string, note = ''): HTMLElement {
   return h('div', { class: 'tile' }, h('b', {}, value), h('span', {}, label), note ? h('small', {}, note) : null);
 }
 
+/** Set by main(): reload the archive, re-render and analyse what was imported. */
+let afterImport: (count: number) => void = () => undefined;
+
 function playersView(players: PlayerEntry[]): void {
-  root.replaceChildren(header('سجل اللاعبين'), status);
+  root.replaceChildren(header('سجل اللاعبين'), status, importPanel((n) => afterImport(n)));
   if (!players.length) {
     root.append(h('section', { class: 'empty' },
       h('p', {}, 'لا توجد مباريات محفوظة بعد. بعد كل مباراة تُحفظ نتيجتك هنا بكل قيمها، ويحلّلها محرك العرب: أخطاؤك، وتصحيح كل خطأ، وصورة للخطأ وأخرى لتصحيحه.'),
@@ -355,8 +365,22 @@ async function main(): Promise<void> {
     const g = gid ? p.games.find((x) => x.id === gid) : undefined;
     if (g) void gameView(p, g); else playerView(p);
   };
+  const reload = () => { void allRecords().then((r) => { records = r; render(); }); };
+  afterImport = () => {
+    void allRecords().then(async (r) => {
+      records = r;
+      // Keep the import panel's message: refresh the list below it only.
+      const panel = document.getElementById('import');
+      render();
+      if (panel) document.getElementById('import')?.replaceWith(panel);
+      // A review already running picks the new games up on its next pass.
+      if (reviewing) return;
+      await reviewPending(records, reload);
+    });
+  };
   render();
-  void reviewPending(records, () => { void allRecords().then((r) => { records = r; render(); }); });
+  if (params.has('import')) document.getElementById('import')?.scrollIntoView();
+  void reviewPending(records, reload);
 }
 
 void main();

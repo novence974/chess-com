@@ -78,6 +78,8 @@ export interface GameRecord {
    * (derived data, doc 6.2) lives in the separate "reports" store, keyed by game id.
    */
   review?: { at: number; engine: string; analyzer?: string; moves: MoveReview[]; sides: { w: SideSummary; b: SideSummary } };
+  /** Imported games: where they came from (Lichess or Chess.com), with the player's name there. */
+  source?: { site: 'lichess' | 'chesscom'; id: string; url: string; username: string };
   /** pending → reviewing → done (or failed). */
   status: 'pending' | 'done' | 'failed';
 }

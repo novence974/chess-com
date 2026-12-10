@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Tracks 3 and 6: the authoritative game server. Accounts (guest now, Supabase Auth next), live games over WebSocket with server-owned clocks, matchmaking, invitations, Glicko-2 ratings, and storage behind an interface (memory now, Postgres/Supabase next).",
+  "description": "Tracks 3 and 6: the authoritative game server. Guests and Supabase Auth accounts, live games over WebSocket with server-owned clocks, matchmaking, invitations, Glicko-2 ratings, post-game analysis with a UCI engine (Stockfish 19) as a separate process, and storage behind an interface (memory or Postgres/Supabase).",
   "scripts": {
     "start": "node --experimental-strip-types --no-warnings src/main.ts",
     "dev": "node --experimental-strip-types --no-warnings --watch src/main.ts",
@@ -11,6 +11,7 @@
     "migrate": "node --experimental-strip-types --no-warnings src/migrate.ts"
   },
   "dependencies": {
+    "@arab-chess/analysis": "*",
     "@arab-chess/chess-core": "*",
     "@arab-chess/game-controller": "*",
     "@arab-chess/protocol": "*",

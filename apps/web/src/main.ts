@@ -22,6 +22,7 @@ import { newId, saveRecord, getRecord, playerKey, type GameRecord } from './prof
 import { reviewGame } from './profile/review';
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
 import { ArabServerClient, tcFromId, tcId, type ServerMessage, type ServerConn } from './online/arab-server';
+import { initAccount, type AccountApi } from './account/account-ui.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const isMobile = () => matchMedia('(pointer: coarse)').matches;
@@ -817,7 +818,7 @@ function layoutSoon() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnim
 // ---------------------------------------------------------------- sheets
 
 const SHEETS = ['setupSheet', 'gallerySheet', 'settingsSheet', 'moreSheet', 'movesSheet', 'promoSheet', 'confirmSheet', 'resultSheet',
-  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet', 'navSheet'];
+  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet', 'navSheet', 'accountSheet'];
 function openSheet(id: string) {
   closeFlyouts();
   for (const s of SHEETS) $(s).hidden = s !== id;
@@ -1238,6 +1239,7 @@ const GAME_SERVER = (() => {
   return store.get('gameServer', '') || (import.meta.env.VITE_GAME_SERVER as string | undefined) || '';
 })();
 let arab: ArabServerClient | null = null;
+let account: AccountApi | null = null;
 let arabTc = store.get('arabTc', '5+0');
 let arabSeeking = false;
 const CONN_AR: Record<ServerConn, string> = { off: '', connecting: 'نتصل…', online: '● متصل', reconnecting: 'نعيد الاتصال…' };
@@ -1245,7 +1247,7 @@ const CONN_AR: Record<ServerConn, string> = { off: '', connecting: 'نتصل…'
 function arabClient(): ArabServerClient | null {
   if (!GAME_SERVER) return null;
   if (!arab) {
-    arab = new ArabServerClient(GAME_SERVER);
+    arab = new ArabServerClient(GAME_SERVER, () => account?.auth?.accessToken() ?? Promise.resolve(null));
     arab.onMessage = onArabMessage;
     arab.onConn = (c) => {
       if (c === 'reconnecting' && online?.via === 'arab' && session && !session.over) setStatus(t('on.reconnecting'), true);
@@ -1689,7 +1691,7 @@ const GO_GROUP: Record<string, NavGroup> = {
   quick: 'play', online: 'play', bots: 'play', friend: 'play', resume: 'play',
   puzzles: 'puzzles', daily: 'puzzles', mistakes: 'puzzles',
   openings: 'learn', analysis: 'learn', coach: 'learn',
-  players: 'social', gallery: 'more', settings: 'more', install: 'more',
+  players: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more',
 };
 const QUICK_TCS = ['1+0', '3+2', '5+0', '10+0', '15+10', '30+20'];
 
@@ -1722,6 +1724,8 @@ function go(action: string) {
     case 'openings': atHome(); $('openingsBtn').click(); break;
     case 'analysis': atHome(); $('analysisBtn').click(); break;
     case 'coach': case 'players': saveGame(); location.href = 'player.html'; return;
+    case 'import': saveGame(); location.href = 'player.html?import=1'; return;
+    case 'account': account?.open(); break;
     case 'gallery': $('galleryBtn').click(); break;
     case 'settings': $('homeSettingsBtn').click(); break;
     case 'install': $('installBtn').click(); break;
@@ -1827,10 +1831,16 @@ async function boot() {
     if (due.length) puzzles.startDrill(due, (id, ok) => recordAnswer(drill, id, ok));
     else toast('لا توجد أخطاء حان موعد مراجعتها اليوم.', 3200);
   }
+  // Account (sign-in and history in the account), when the build is configured for it.
+  account = initAccount({
+    gameServer: GAME_SERVER, openSheet, toast, myName: () => names.me,
+    // Say hello again so the server sees the sign-in (or its end).
+    onSignedChange: () => { if (arab) arab.close(); if (GAME_SERVER) arabClient(); },
+  });
   // An invitation link from a friend, or a game still running on our server after a reload.
   const join = params.get('join');
   if (join && GAME_SERVER) { arabClient()?.join(join); history.replaceState(null, '', location.pathname); }
-  else if (GAME_SERVER && localStorage.getItem('arab-chess:server-token')) arabClient();
+  else if (GAME_SERVER && (localStorage.getItem('arab-chess:server-token') || account.auth?.signedIn)) arabClient();
   const goTo = params.get('go');
   if (goTo && goTo in GO_GROUP) go(goTo);
   if (params.has('play')) startGame({ mode: 'ai', humanColor: 'w', level: 3, tc: params.get('tc') ?? 'none', manualClock: false });

@@ -6,13 +6,15 @@ import type { GameReport } from '@arab-chess/analysis';
 import { answer, cardsFromReport, type MistakeCard } from '@arab-chess/coach';
 
 const key = (player: string) => `arab-chess:coach:${player}`;
+/** Kept on the device per player. The account keeps every card; sync brings any older ones back. */
+export const MAX_CARDS = 5000;
 
 export function loadCards(player: string): MistakeCard[] {
   try { return JSON.parse(localStorage.getItem(key(player)) ?? '[]') as MistakeCard[]; } catch { return []; }
 }
 
 export function saveCards(player: string, cards: MistakeCard[]): void {
-  localStorage.setItem(key(player), JSON.stringify(cards.slice(-400)));
+  localStorage.setItem(key(player), JSON.stringify(cards.slice(-MAX_CARDS)));
 }
 
 /** Add cards for any reviewed game not yet in the memory. Returns the full list. */

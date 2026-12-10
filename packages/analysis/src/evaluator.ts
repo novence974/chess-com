@@ -17,7 +17,8 @@ export interface SearchingEngine {
 export function engineEvaluator(engine: SearchingEngine, o: { movetimeMs: number; depth?: number; multiPv?: number }): Evaluator {
   const multiPv = o.multiPv ?? 2;
   return {
-    engine: { name: engine.name, version: engine.id || 'unknown' },
+    // Read live: a process engine learns its name and build only once it has started.
+    get engine() { return { name: engine.name, version: engine.id || 'unknown' }; },
     settings: { movetimeMs: o.movetimeMs, multiPv, depth: o.depth },
     async evaluate(fen: string): Promise<PositionEval> {
       const turn = turnOf(fen);

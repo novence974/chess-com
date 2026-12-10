@@ -87,6 +87,32 @@ create table if not exists mistake_cards (
   primary key (player_id, id)
 );
 
+-- Account archive: games played on the player's device (vs the computer, over the board,
+-- Lichess) and their reports, moved into the account so history follows the player.
+-- Original data (record) and derived data (report) are both the browser's JSON, kept as is.
+create table if not exists archive (
+  player_id    text not null references players(id) on delete cascade,
+  game_id      text not null,
+  ended_at     timestamptz not null,
+  record       jsonb not null,
+  report       jsonb,
+  updated_at   timestamptz not null default now(),
+  primary key (player_id, game_id)
+);
+create index if not exists archive_player on archive (player_id, ended_at desc);
+
+-- Accounts on other sites whose ownership the player proved (Lichess sign-in, or a code placed
+-- on the Chess.com profile). Imported games are kept in the account only for these usernames.
+-- One external account belongs to one player.
+create table if not exists external_accounts (
+  player_id    text not null references players(id) on delete cascade,
+  site         text not null check (site in ('lichess', 'chesscom')),
+  username     text not null,           -- lower case
+  verified_at  timestamptz not null default now(),
+  primary key (site, username)
+);
+create index if not exists external_accounts_player on external_accounts (player_id);
+
 -- Row level security: public game records and leaderboards are readable by anyone; private
 -- training data only by its owner. Writes go through the game server (service role).
 alter table players        enable row level security;
@@ -95,6 +121,8 @@ alter table games          enable row level security;
 alter table rating_changes enable row level security;
 alter table analyses       enable row level security;
 alter table mistake_cards  enable row level security;
+alter table archive        enable row level security;
+alter table external_accounts enable row level security;
 
 drop policy if exists "players are public" on players;
 create policy "players are public"        on players        for select using (true);
@@ -110,3 +138,9 @@ drop policy if exists "own mistake cards" on mistake_cards;
 create policy "own mistake cards"         on mistake_cards  for all
   using (player_id in (select id from players where auth_id = auth.uid()))
   with check (player_id in (select id from players where auth_id = auth.uid()));
+drop policy if exists "own archive" on archive;
+create policy "own archive"               on archive        for select
+  using (player_id in (select id from players where auth_id = auth.uid()));
+drop policy if exists "own external accounts" on external_accounts;
+create policy "own external accounts"     on external_accounts for select
+  using (player_id in (select id from players where auth_id = auth.uid()));

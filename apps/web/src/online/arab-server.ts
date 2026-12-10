@@ -1,8 +1,8 @@
 /**
  * Client for our own game server (apps/server, protocol v2). The server is the authority on
  * legality, clocks and results; this class only keeps one WebSocket open, says hello with the
- * guest token it was given last time, reconnects with backoff, and hands every server message
- * to the app.
+ * guest token it was given last time (and the account's sign-in token when signed in),
+ * reconnects with backoff, and hands every server message to the app.
  */
 import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage, type TimeControl, type Color } from '@arab-chess/protocol';
 
@@ -14,7 +14,7 @@ const TOKEN_KEY = 'arab-chess:server-token';
 export class ArabServerClient {
   readonly url: string;
   conn: ServerConn = 'off';
-  me: { id: string; name: string; ratings: Extract<ServerMessage, { t: 'welcome' }>['ratings'] } | null = null;
+  me: { id: string; name: string; ratings: Extract<ServerMessage, { t: 'welcome' }>['ratings']; account: boolean } | null = null;
   onMessage: (m: ServerMessage) => void = () => undefined;
   onConn: (c: ServerConn) => void = () => undefined;
   private ws: WebSocket | null = null;
@@ -24,7 +24,9 @@ export class ArabServerClient {
   private retryTimer = 0;
   private queue: ClientMessage[] = [];
 
-  constructor(url: string) { this.url = url; }
+  private readonly authToken: () => Promise<string | null>;
+
+  constructor(url: string, authToken: () => Promise<string | null> = async () => null) { this.url = url; this.authToken = authToken; }
 
   /** Open the connection (idempotent). Messages sent before the welcome are queued. */
   connect(name: string): void {
@@ -63,16 +65,18 @@ export class ArabServerClient {
     let ws: WebSocket;
     try { ws = new WebSocket(this.url); } catch { this.scheduleRetry(); return; }
     this.ws = ws;
-    ws.onopen = () => {
+    ws.onopen = async () => {
       const token = localStorage.getItem(TOKEN_KEY) ?? undefined;
-      ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, ...(token ? { token } : {}), ...(this.name ? { name: this.name.slice(0, 40) } : {}) } satisfies ClientMessage));
+      const auth = await this.authToken().catch(() => null);
+      if (this.ws !== ws || ws.readyState !== 1) return;
+      ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, ...(token ? { token } : {}), ...(this.name ? { name: this.name.slice(0, 40) } : {}), ...(auth ? { auth } : {}) } satisfies ClientMessage));
     };
     ws.onmessage = (e) => {
       let m: ServerMessage;
       try { m = JSON.parse(String(e.data)) as ServerMessage; } catch { return; }
       if (m.t === 'welcome') {
         localStorage.setItem(TOKEN_KEY, m.token);
-        this.me = { id: m.userId, name: m.name, ratings: m.ratings };
+        this.me = { id: m.userId, name: m.name, ratings: m.ratings, account: !!m.account };
         this.retry = 0;
         this.setConn('online');
         const q = this.queue; this.queue = [];

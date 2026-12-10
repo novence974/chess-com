@@ -44,10 +44,10 @@
         <div class="sn-fly" role="menu"><b>شاهد</b><p class="note">مشاهدة المباريات المباشرة والبطولات قادمة مع خوادمنا.</p></div></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="social"><i aria-hidden="true">♚</i><span>اللاعبون</span></button>
         <div class="sn-fly" role="menu"><b>اللاعبون</b>
-          <button type="button" data-go="players">سجل اللاعبين وصفحاتهم</button><button type="button" data-go="online">تحدَّ لاعباً عبر Lichess</button></div></div>
+          <button type="button" data-go="players">سجل اللاعبين وصفحاتهم</button><button type="button" data-go="import">استورد مبارياتك من Lichess وChess.com</button><button type="button" data-go="online">تحدَّ لاعباً عبر Lichess</button></div></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="more"><i aria-hidden="true">⋯</i><span>المزيد</span></button>
         <div class="sn-fly" role="menu"><b>المزيد</b>
-          <button type="button" data-go="gallery">القاعات والأطقم</button><button type="button" data-go="settings">الإعدادات</button><button type="button" data-go="install" hidden>ثبّت التطبيق</button></div></div>
+          <button type="button" data-go="account" hidden>حسابي</button><button type="button" data-go="gallery">القاعات والأطقم</button><button type="button" data-go="settings">الإعدادات</button><button type="button" data-go="install" hidden>ثبّت التطبيق</button></div></div>
     </div>
     <div class="sn-foot"><button type="button" class="sn-item mode-toggle" aria-label="بدّل بين 2D و3D">3D</button></div>
   </nav>
@@ -330,6 +330,36 @@
         <button id="lichessLogout" type="button" class="ghost">تسجيل الخروج من Lichess</button>
       </div>
     </div>
+    <div class="actions"><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <!-- Account (Supabase sign-in; history kept in the account) -->
+  <section id="accountSheet" class="sheet" role="dialog" aria-labelledby="accountTitle" hidden>
+    <h2 id="accountTitle">حسابي</h2>
+    <div id="acctOut">
+      <p class="note">سجّل الدخول ليُحفظ تصنيفك ومبارياتك وتحليلاتها وذاكرة أخطائك في حسابك، وتجدها على أي جهاز. اللعب بلا حساب يبقى متاحاً دائماً.</p>
+      <label class="field"><span class="label">البريد الإلكتروني</span><input id="acctEmail" type="email" dir="ltr" autocomplete="email" inputmode="email" /></label>
+      <div class="actions"><button id="acctSend" type="button" class="primary">أرسل رمز الدخول</button><button id="acctGoogle" type="button" hidden>الدخول بحساب Google</button></div>
+      <div id="acctCodeRow" hidden>
+        <label class="field"><span class="label">الرمز المرسل إلى بريدك</span><input id="acctCode" type="text" dir="ltr" inputmode="numeric" maxlength="10" autocomplete="one-time-code" /></label>
+        <div class="actions"><button id="acctVerify" type="button" class="primary">دخول</button></div>
+      </div>
+    </div>
+    <div id="acctIn" hidden>
+      <p id="acctWho" class="online-hello"></p>
+      <label class="field"><span class="label">من أنت في سجل هذا الجهاز؟ تُنقل مبارياتك أنت فقط</span><select id="acctPlayer"></select></label>
+      <div class="actions"><button id="acctSync" type="button" class="primary">مزامنة الآن</button><button id="acctOutBtn" type="button" class="ghost">تسجيل الخروج</button></div>
+      <div id="acctExt" class="acct-ext">
+        <h3>حساباتك في Lichess وChess.com</h3>
+        <p class="note">المباريات التي تستوردها تُحفظ في حسابك بعد أن تثبت أن الحساب الخارجي لك، وحتى ذلك الحين تبقى على هذا الجهاز. هذه المباريات لا تدخل في تصنيفك عندنا.</p>
+        <ul id="acctExtList" class="acct-ext-list"></ul>
+        <div class="actions"><button id="acctProveLichess" type="button">أثبت حساب Lichess</button></div>
+        <label class="field"><span class="label">اسمك في Chess.com</span><input id="acctCcUser" type="text" dir="ltr" autocomplete="off" maxlength="30" /></label>
+        <div class="actions"><button id="acctCcCode" type="button">أعطني رمز الإثبات</button><button id="acctCcVerify" type="button" hidden>تحقّق</button></div>
+        <p id="acctCcHint" class="note" hidden></p>
+      </div>
+    </div>
+    <p id="acctMsg" class="note" role="status"></p>
     <div class="actions"><button type="button" data-close>إغلاق</button></div>
   </section>
 
