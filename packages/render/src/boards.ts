@@ -112,7 +112,7 @@ function marbleTile(tone: MarbleTone, seed: number, size: number): OffscreenCanv
   return c;
 }
 
-export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSize: number, clearCoat: boolean, reliefSize = 512): BuiltBoard {
+export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSize: number, clearCoat: boolean, reliefSize = 512, bevelled = true): BuiltBoard {
   const fw = theme.frameWidth;
   const total = 8 + fw * 2; // in squares
   const W = total * f.S;
@@ -205,7 +205,7 @@ export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSi
   const T = theme.thickness * f.S;
   // A chamfered edge: the top stops short of the body, a 45° strip joins them and catches a
   // thin line of light, as on a turned and varnished tournament board.
-  const bev = f.S * 0.085;
+  const bev = bevelled ? f.S * 0.085 : 0;
   const body = CreateBox(`boardBody_${theme.id}`, { width: W + bev * 2, depth: W + bev * 2, height: T - bev }, scene);
   body.parent = root; body.position.y = f.topY - bev - (T - bev) / 2 - 0.0004;
   const bm = new PBRMaterial(`boardBodyMat_${theme.id}`, scene);
@@ -223,6 +223,7 @@ export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSi
   bevMat.metallic = 0; bevMat.roughness = Math.max(0.12, theme.roughness - 0.08); bevMat.environmentIntensity = 0.9;
   if (clearCoat && cc) { bevMat.clearCoat.isEnabled = true; bevMat.clearCoat.intensity = cc; bevMat.clearCoat.roughness = 0.1; }
   const strips: Mesh[] = [];
+  if (bevelled) {
   const len = W + bev * 2, wid = bev * Math.SQRT2;
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
@@ -234,6 +235,7 @@ export function buildBoard(scene: Scene, theme: BoardTheme, f: BoardFrame, texSi
     st.rotation.y = a; st.rotation.x = Math.PI / 4;
     st.material = bevMat; st.isPickable = false; st.receiveShadows = true;
     strips.push(st);
+  }
   }
   root.computeWorldMatrix(true);
   for (const m of [top, body, ...strips]) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }

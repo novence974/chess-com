@@ -73,7 +73,7 @@ export class FinishManager {
   private grainTex = new Map<string, BaseTexture>();
   current = 'heirloom';
 
-  constructor(private scene: Scene, private materials: PBRMaterial[], private highQuality: () => boolean) {
+  constructor(private scene: Scene, private materials: PBRMaterial[], private highQuality: () => boolean, private varnish: () => boolean = () => false) {
     for (const m of materials) {
       this.saved.set(m, {
         albedoTexture: m.albedoTexture, metallicTexture: m.metallicTexture, albedoColor: m.albedoColor.clone(),
@@ -124,7 +124,7 @@ export class FinishManager {
       m.metallic = side.metallic; m.roughness = side.roughness;
       m.subSurface.isRefractionEnabled = false;
       // Varnish is what makes wood read as wood: on every tier except the lowest.
-      m.clearCoat.isEnabled = !!side.clearCoat;
+      m.clearCoat.isEnabled = !!side.clearCoat && (this.highQuality() || this.varnish());
       m.clearCoat.intensity = side.clearCoat ?? 0; m.clearCoat.roughness = 0.1;
     }
   }

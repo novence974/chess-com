@@ -15,6 +15,7 @@ import { Plane } from '@babylonjs/core/Maths/math.plane.js';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { SpotLight } from '@babylonjs/core/Lights/spotLight.js';
+import type { ShadowLight } from '@babylonjs/core/Lights/shadowLight.js';
 import { PointLight } from '@babylonjs/core/Lights/pointLight.js';
 import { ContactShadows, studioHdrUrl } from './cinema.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
@@ -62,6 +63,8 @@ export interface ViewOptions {
   finish?: string;
   /** Cinematic extras (studio environment, relief maps, contact shadows, film post). Off = the plain, proven look. */
   cinema?: boolean;
+  /** Last resort: ask for a WebGL1 context (some drivers fail only on WebGL2). */
+  webgl1?: boolean;
   onProgress?: (label: string, loaded: number, total: number) => void;
 }
 
@@ -132,7 +135,7 @@ export class ChessView {
   /** Key light: a soft spotlight whose pool makes the board the bright hero of the frame. */
   /** Cinematic extras on. Each one that throws on a given GPU turns itself off instead of failing 3D. */
   cinema = true;
-  private sun!: SpotLight;
+  private sun!: ShadowLight;
   /** Rim light on the pieces only (separation of dark pieces from dark squares). */
   private rim!: DirectionalLight;
   /** Soft fill from the player's side, pieces only: faces toward the camera never go muddy. */
@@ -214,7 +217,11 @@ export class ChessView {
     ip.vignetteColor = new Color4(0, 0, 0, 0);
 
     // Key light: the venue's lamp or spotlight. The only light, and the only shadow caster.
-    this.sun = new SpotLight('key', new Vector3(0, 1.5, 0), new Vector3(0, -1, 0), 1, 1.6, scene);
+    // Cinematic: a soft spot pool. Plain: the original single directional key light.
+    this.sun = this.cinema
+      ? new SpotLight('key', new Vector3(0, 1.5, 0), new Vector3(0, -1, 0), 1, 1.6, scene)
+      : new DirectionalLight('key', new Vector3(-0.45, -1, 0.55).normalize(), scene);
+    if (!this.cinema) (this.sun as DirectionalLight).autoCalcShadowZBounds = true;
     this.rim = new DirectionalLight('rim', new Vector3(0, -0.6, 1).normalize(), scene);
     this.rim.intensity = 0;
     this.fill = new DirectionalLight('fill', new Vector3(0, -0.5, 1).normalize(), scene);
@@ -230,7 +237,7 @@ export class ChessView {
     this.buildPieces(manifest, container.rootNodes as TransformNode[]);
     const pieceMats = new Set<PBRMaterial>();
     for (const p of this.all) for (const m of p.meshes) if (m.material instanceof PBRMaterial) pieceMats.add(m.material);
-    this.finishes = new FinishManager(scene, [...pieceMats], () => this.quality === 'high');
+    this.finishes = new FinishManager(scene, [...pieceMats], () => this.quality === 'high', () => this.cinema && this.quality !== 'low');
     // The rim light touches the pieces only: the board and table keep their pool of key light.
     for (const p of this.all) for (const m of p.meshes) { this.rim.includedOnlyMeshes.push(m); this.fill.includedOnlyMeshes.push(m); }
     if (this.cinema) { try { this.contact = new ContactShadows(scene); } catch (e) { console.warn('[arab-chess] contact shadows off', e); this.contact = undefined; } }
@@ -283,7 +290,7 @@ export class ChessView {
         o.canvas = freshCanvas(o.canvas);
       }
     }
-    const attempts: Array<Record<string, unknown>> = [
+    const attempts: Array<Record<string, unknown>> = o.webgl1 ? [{ disableWebGL2Support: true, preserveDrawingBuffer: false }, { disableWebGL2Support: true }] : [
       { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' },
       { stencil: true, preserveDrawingBuffer: false },
       { preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: false },
@@ -291,7 +298,7 @@ export class ChessView {
     let last: unknown;
     for (let i = 0; i < attempts.length; i++) {
       try {
-        const e = new Engine(o.canvas, i < 2, attempts[i]!, false);
+        const e = new Engine(o.canvas, o.webgl1 ? false : i < 2, attempts[i]!, false);
         this.backend = e.webGLVersion >= 2 ? 'WebGL2' : 'WebGL1';
         return e;
       } catch (err) {
@@ -514,7 +521,7 @@ export class ChessView {
     this.boardId = theme.id;
     this.board?.dispose();
     const texSize = this.quality === 'high' ? 2048 : this.quality === 'medium' ? 1536 : 1024;
-    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.quality !== 'low', this.cinema ? (this.quality === 'high' ? 1024 : this.quality === 'medium' ? 512 : 0) : 0);
+    this.board = buildBoard(this.scene, theme, { center: this.center, right: this.right, fwd: this.fwd, S: this.S, topY: this.topY }, texSize, this.cinema ? this.quality !== 'low' : this.quality === 'high', this.cinema ? (this.quality === 'high' ? 1024 : this.quality === 'medium' ? 512 : 0) : 0, this.cinema);
     this.tableY = this.board.bottomY;
     if (rebuildVenue && this.venue) this.setVenue(this.venueId);
     this.layoutTable(false);
@@ -529,6 +536,17 @@ export class ChessView {
    * ambient light), a rim light on the pieces, and the room's practical lamps.
    */
   private applyLighting(L: VenueLighting): void {
+    if (!this.cinema) {
+      // The plain look: the original lighting, nothing added.
+      this.sun.direction = L.keyDir.clone();
+      this.sun.diffuse = L.keyColor; this.sun.specular = L.keyColor;
+      this.sun.intensity = L.keyIntensity * 0.72;
+      this.scene.environmentIntensity = L.envIntensity * 0.8;
+      this.env.rotationY = L.envRotationY;
+      const ip0 = this.scene.imageProcessingConfiguration;
+      ip0.exposure = L.exposure; ip0.contrast = Math.min(L.contrast, 1.15);
+      return;
+    }
     const D = 1.5;
     const pool = L.pool ?? 0.62;
     this.keyDir = L.keyDir.clone();
@@ -536,8 +554,9 @@ export class ChessView {
     this.sun.position = target.subtract(L.keyDir.scale(D));
     this.sun.direction = L.keyDir.clone();
     // Cone wider than the pool: the edge of the light is a long soft falloff, never a hard circle.
-    this.sun.angle = 2 * Math.atan(pool / D) * 1.35;
-    this.sun.exponent = 1.4;
+    const spot = this.sun as SpotLight;
+    spot.angle = 2 * Math.atan(pool / D) * 1.35;
+    spot.exponent = 1.4;
     this.sun.diffuse = L.keyColor; this.sun.specular = L.keyColor;
     // Physical falloff: intensity is in candela, so scale by the distance squared.
     this.sun.intensity = L.keyIntensity * D * D;
