@@ -1,7 +1,7 @@
 {
   "name": "arab-chess",
   "private": true,
-  "description": "شطرنج العرب (Arab Chess): realistic 3D over-the-board chess for web and mobile",
+  "description": "شطرنج العرب (Arab Chess): Arab chess platform: own engine, analysis, coaching, 2D/3D play",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -14,7 +14,8 @@
     "test": "npm test --workspaces --if-present",
     "assets:pack": "node tools/assets/build-pack.mjs",
     "engine:wasm": "cargo build --release --lib --target wasm32-unknown-unknown --manifest-path engine/Cargo.toml && node -e \"require('fs').copyFileSync('engine/target/wasm32-unknown-unknown/release/arab_engine.wasm','apps/web/public/arab-engine/arab-engine.wasm')\"",
-    "engine:test": "cargo test --release --manifest-path engine/Cargo.toml"
+    "engine:test": "cargo test --release --manifest-path engine/Cargo.toml",
+    "e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
@@ -22,7 +23,8 @@
     "@gltf-transform/functions": "^4.5.1",
     "meshoptimizer": "^1.3.0",
     "sharp": "^0.35.6",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "playwright": "1.63.0"
   },
   "engines": {
     "node": ">=20"

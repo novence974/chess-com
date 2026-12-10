@@ -3,14 +3,14 @@
  * The single source of truth for game state. No rendering, no DOM, no network.
  * The same package runs in the browser and (later) on the authoritative server.
  */
-import { Chess, DEFAULT_POSITION, validateFen, type Move as ChessJsMove, type Square as ChessJsSquare } from 'chess.js';
+import {
+  START_FEN, fenError, parseFen, toFen, positionKey, legalMoves, makeMove, moveUci, san as sanOf, moveFromSan,
+  inCheck, insufficientMaterial, sqName, sqIndex,
+  type Color, type PieceType, type Square, type Piece, type Position, type Move,
+} from './rules.ts';
 
-export const START_FEN = DEFAULT_POSITION;
-
-export type Color = 'w' | 'b';
-export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
-export type Square = ChessJsSquare;
-export interface Piece { type: PieceType; color: Color }
+export { START_FEN, fenError };
+export type { Color, PieceType, Square, Piece };
 
 export interface MoveResult {
   from: Square;
@@ -42,79 +42,99 @@ export function fileRankOf(sq: Square): { file: number; rank: number } {
   return { file: sq.charCodeAt(0) - 97, rank: Number(sq[1]) - 1 };
 }
 
-function toResult(m: ChessJsMove): MoveResult {
+interface Ply { before: Position; move: Move; san: string; after: Position }
+
+function toResult(p: Ply): MoveResult {
+  const m = p.move;
   const r: MoveResult = {
-    from: m.from, to: m.to, san: m.san, uci: m.lan, color: m.color,
-    piece: m.piece as PieceType, fenAfter: m.after,
+    from: sqName(m.from), to: sqName(m.to), san: p.san, uci: moveUci(m), color: m.color,
+    piece: m.piece, fenAfter: toFen(p.after),
   };
   if (m.captured) {
-    r.captured = m.captured as PieceType;
-    r.captureSquare = m.isEnPassant() ? (`${m.to[0]}${m.from[1]}` as Square) : m.to;
+    r.captured = m.captured;
+    r.captureSquare = m.flag === 'ep' ? sqName(m.color === 'w' ? m.to - 8 : m.to + 8) : sqName(m.to);
   }
-  if (m.promotion) r.promotion = m.promotion as PieceType;
-  if (m.isKingsideCastle() || m.isQueensideCastle()) {
-    const rank = m.from[1];
-    r.castle = m.isKingsideCastle()
+  if (m.promotion) r.promotion = m.promotion;
+  if (m.flag === 'k' || m.flag === 'q') {
+    const rank = sqName(m.from)[1];
+    r.castle = m.flag === 'k'
       ? { rookFrom: `h${rank}` as Square, rookTo: `f${rank}` as Square }
       : { rookFrom: `a${rank}` as Square, rookTo: `d${rank}` as Square };
   }
   return r;
 }
 
+/** A game: the start position, the moves played, and the rules (our own, see rules.ts). */
 export class ChessGame {
-  private c: Chess;
   /** The position the game started from (standard start unless set up from a FEN). */
   readonly startFen: string;
-  constructor(fen?: string) { this.c = fen ? new Chess(fen) : new Chess(); this.startFen = this.c.fen(); }
+  private start: Position;
+  private plies: Ply[] = [];
+  private pos: Position;
+  private legalCache: Move[] | null = null;
+  constructor(fen?: string) {
+    this.start = parseFen(fen ?? START_FEN);
+    this.pos = this.start;
+    this.startFen = toFen(this.start);
+  }
 
-  get fen(): string { return this.c.fen(); }
-  get turn(): Color { return this.c.turn(); }
+  private get legal(): Move[] { return (this.legalCache ??= legalMoves(this.pos)); }
+
+  get fen(): string { return toFen(this.pos); }
+  get turn(): Color { return this.pos.turn; }
   /** PGN of the game so far. Headers (Event, White, Result, ...) are written in order. */
   pgn(headers: Record<string, string> = {}): string {
-    const c = new Chess();
-    c.loadPgn(this.c.pgn());
-    if (this.startFen !== START_FEN) { c.setHeader('SetUp', '1'); c.setHeader('FEN', this.startFen); }
-    for (const [k, v] of Object.entries(headers)) c.setHeader(k, v);
-    return c.pgn();
+    return writePgn({ headers, startFen: this.startFen, sans: this.history() });
   }
-  history(): string[] { return this.c.history(); }
+  history(): string[] { return this.plies.map((p) => p.san); }
   /** Moves played so far as UCI strings ("e2e4", "e7e8q"). */
-  historyUci(): string[] { return this.c.history({ verbose: true }).map((m) => m.lan); }
+  historyUci(): string[] { return this.plies.map((p) => moveUci(p.move)); }
   /** Every legal move in the position as UCI strings. */
-  legalMovesUci(): string[] { return this.c.moves({ verbose: true }).map((m) => m.lan); }
+  legalMovesUci(): string[] { return this.legal.map(moveUci); }
   /** Number of half-moves played. */
-  get ply(): number { return this.c.history().length; }
+  get ply(): number { return this.plies.length; }
 
   pieceAt(sq: Square): Piece | null {
-    const p = this.c.get(sq);
-    return p ? { type: p.type as PieceType, color: p.color } : null;
+    const p = this.pos.board[sqIndex(sq)];
+    return p ? { ...p } : null;
   }
 
   /** All pieces on the board keyed by square. */
   pieces(): Map<Square, Piece> {
     const out = new Map<Square, Piece>();
-    for (const row of this.c.board()) for (const p of row) {
-      if (p) out.set(p.square, { type: p.type as PieceType, color: p.color });
+    // Same order as before (rank 8 to 1, file a to h), which some callers rely on for stable output.
+    for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
+      const p = this.pos.board[r * 8 + f];
+      if (p) out.set(sqName(r * 8 + f), { ...p });
     }
     return out;
   }
 
   legalTargets(from: Square): Square[] {
-    return [...new Set(this.c.moves({ square: from, verbose: true }).map((m) => m.to))];
+    const i = sqIndex(from);
+    return [...new Set(this.legal.filter((m) => m.from === i).map((m) => sqName(m.to)))];
   }
 
   isPromotion(from: Square, to: Square): boolean {
-    return this.c.moves({ square: from, verbose: true }).some((m) => m.to === to && !!m.promotion);
+    const a = sqIndex(from), b = sqIndex(to);
+    return this.legal.some((m) => m.from === a && m.to === b && !!m.promotion);
+  }
+
+  private find(from: Square, to: Square, promotion: PieceType = 'q'): Move | null {
+    if (!/^[a-h][1-8]$/.test(from) || !/^[a-h][1-8]$/.test(to)) return null;
+    const a = sqIndex(from), b = sqIndex(to);
+    return this.legal.find((m) => m.from === a && m.to === b && (!m.promotion || m.promotion === promotion)) ?? null;
   }
 
   /** Returns null when illegal. Never throws. */
   move(from: Square, to: Square, promotion: PieceType = 'q'): MoveResult | null {
-    try {
-      const m = this.c.move({ from, to, promotion });
-      return toResult(m);
-    } catch {
-      return null;
-    }
+    const m = this.find(from, to, promotion);
+    if (!m) return null;
+    const ply: Ply = { before: this.pos, move: m, san: sanOf(this.pos, m, this.legal), after: makeMove(this.pos, m) };
+    this.plies.push(ply);
+    this.pos = ply.after;
+    this.legalCache = null;
+    return toResult(ply);
   }
 
   /** Apply a UCI move such as "e2e4" or "e7e8q". */
@@ -125,36 +145,46 @@ export class ChessGame {
     return this.move(from, to, promo);
   }
 
-  undo(): boolean { return this.c.undo() !== null; }
+  undo(): boolean {
+    const last = this.plies.pop();
+    if (!last) return false;
+    this.pos = last.before;
+    this.legalCache = null;
+    return true;
+  }
   /** SAN of a UCI move in the current position, or null when illegal. */
   sanOf(uci: string): string | null {
-    try { const c = new Chess(this.c.fen()); return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }).san; } catch { return null; }
+    const m = this.find(uci.slice(0, 2) as Square, uci.slice(2, 4) as Square, (uci[4] as PieceType | undefined) ?? 'q');
+    return m ? sanOf(this.pos, m, this.legal) : null;
   }
   /** UCI of a SAN move in the current position, or null when illegal. */
   uciOf(san: string): string | null {
-    try { const c = new Chess(this.c.fen()); return c.move(san).lan; } catch { return null; }
+    const m = moveFromSan(this.pos, san, this.legal);
+    return m ? moveUci(m) : null;
   }
-  get inCheck(): boolean { return this.c.inCheck(); }
-  reset(fen?: string): void { this.c = fen ? new Chess(fen) : new Chess(); }
+  get inCheck(): boolean { return inCheck(this.pos); }
+  reset(fen?: string): void { this.start = parseFen(fen ?? START_FEN); this.pos = this.start; this.plies = []; this.legalCache = null; }
 
   status(): GameStatus {
-    const c = this.c;
-    if (c.isCheckmate()) return { kind: 'checkmate', winner: c.turn() === 'w' ? 'b' : 'w' };
-    if (c.isStalemate()) return { kind: 'draw', reason: 'stalemate' };
-    if (c.isThreefoldRepetition()) return { kind: 'draw', reason: 'threefold' };
-    if (c.isInsufficientMaterial()) return { kind: 'draw', reason: 'insufficient-material' };
-    if (c.isDraw()) return { kind: 'draw', reason: 'fifty-move' };
-    return { kind: 'playing', check: c.inCheck() };
+    const p = this.pos;
+    const check = inCheck(p);
+    if (!this.legal.length) return check ? { kind: 'checkmate', winner: p.turn === 'w' ? 'b' : 'w' } : { kind: 'draw', reason: 'stalemate' };
+    if (this.repetitions() >= 3) return { kind: 'draw', reason: 'threefold' };
+    if (insufficientMaterial(p)) return { kind: 'draw', reason: 'insufficient-material' };
+    if (p.halfmove >= 100) return { kind: 'draw', reason: 'fifty-move' };
+    return { kind: 'playing', check };
+  }
+
+  /** How many times the current position has stood on the board (same side to move, rights and en passant). */
+  private repetitions(): number {
+    const key = positionKey(this.pos);
+    let n = positionKey(this.start) === key ? 1 : 0;
+    for (const p of this.plies) if (positionKey(p.after) === key) n++;
+    return n;
   }
 }
 
 // ------------------------------------------------------------------ FEN & PGN
-
-/** Null when the FEN is valid, otherwise a short reason. */
-export function fenError(fen: string): string | null {
-  const v = validateFen(fen.trim());
-  return v.ok ? null : (v.error ?? 'invalid FEN');
-}
 
 export interface ParsedPgn {
   headers: Record<string, string>;
@@ -169,14 +199,48 @@ export interface ParsedPgn {
 
 /** Parse one PGN game (headers, comments, NAGs and variations are tolerated). Throws on illegal moves. */
 export function parsePgn(text: string): ParsedPgn {
-  const c = new Chess();
-  c.loadPgn(text.trim(), { strict: false });
-  const headers = c.getHeaders();
+  const headers: Record<string, string> = {};
+  let body = text.trim().replace(/\r\n?/g, '\n');
+  // Tag pairs: [Name "value"] with \" and \\ escapes.
+  body = body.replace(/^\s*\[\s*([A-Za-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"\s*\]\s*$/gm, (_m, k: string, v: string) => {
+    headers[k] = v.replace(/\\(["\\])/g, '$1');
+    return '';
+  });
   const startFen = headers.FEN && headers.SetUp !== '0' ? headers.FEN : START_FEN;
-  const hist = c.history({ verbose: true });
-  const comments = new Map(c.getComments().map((x) => [x.fen, x.comment]));
-  const clocks = hist.map((m) => parseClk(comments.get(m.after) ?? ''));
-  return { headers, startFen, moves: hist.map((m) => m.lan), sans: hist.map((m) => m.san), clocks, result: headers.Result ?? '*' };
+  let pos = parseFen(startFen);
+  const moves: string[] = [], sans: string[] = [], clocks: (number | null)[] = [];
+  let i = 0, depth = 0;
+  const n = body.length;
+  while (i < n) {
+    const ch = body[i]!;
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '{') {
+      const end = body.indexOf('}', i);
+      const comment = body.slice(i + 1, end < 0 ? n : end);
+      if (depth === 0 && clocks.length) { const c = parseClk(comment); if (c != null) clocks[clocks.length - 1] = c; }
+      i = end < 0 ? n : end + 1; continue;
+    }
+    if (ch === ';') { const end = body.indexOf('\n', i); i = end < 0 ? n : end + 1; continue; }
+    if (ch === '(') { depth++; i++; continue; }
+    if (ch === ')') { depth = Math.max(0, depth - 1); i++; continue; }
+    let j = i;
+    while (j < n && !/[\s{}();]/.test(body[j]!)) j++;
+    const tok = body.slice(i, j);
+    i = j;
+    if (depth > 0) continue;
+    if (/^\$\d+$/.test(tok) || /^\d+\.+$/.test(tok) || /^[!?]+$/.test(tok)) continue;
+    if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(tok)) break;
+    const clean = tok.replace(/^\d+\.+/, '');
+    if (!clean) continue;
+    const legal = legalMoves(pos);
+    const m = moveFromSan(pos, clean, legal);
+    if (!m) throw new Error(`Invalid move in PGN: ${clean}`);
+    sans.push(sanOf(pos, m, legal));
+    moves.push(moveUci(m));
+    clocks.push(null);
+    pos = makeMove(pos, m);
+  }
+  return { headers, startFen, moves, sans, clocks, result: headers.Result ?? '*' };
 }
 
 export function parseClk(comment: string): number | null {
@@ -204,9 +268,9 @@ export function writePgn(o: {
   if (o.startFen && o.startFen !== START_FEN) { h.SetUp = '1'; h.FEN = o.startFen; }
   const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   const tags = [...SEVEN, ...Object.keys(h).filter((k) => !SEVEN.includes(k))].map((k) => `[${k} "${esc(h[k] ?? '')}"]`);
-  const first = o.startFen ? new Chess(o.startFen) : new Chess();
-  let moveNo = first.moveNumber();
-  let black = first.turn() === 'b';
+  const first = parseFen(o.startFen ?? START_FEN);
+  let moveNo = first.fullmove;
+  let black = first.turn === 'b';
   const tokens: string[] = [];
   o.sans.forEach((san, i) => {
     if (!black) tokens.push(`${moveNo}.`);

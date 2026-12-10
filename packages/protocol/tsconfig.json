@@ -11,5 +11,8 @@
     {
       "path": "../chess-core"
     }
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
   ]
 }

@@ -14,11 +14,14 @@ import type { CameraView, GestureHandlers, PieceCode } from './board/types';
 import { t, applyStatic } from './i18n';
 import { LearnPanel, type Activity, type LearnCtx } from './learn/ctx';
 import { PuzzleTrainer, PUZZLE_CATS, type PuzzleCat } from './learn/puzzles';
+import { dueCards } from '@arab-chess/coach';
+import { loadCards, recordAnswer } from './coach/memory-store';
 import { OpeningsHub, classify } from './learn/openings';
 import { Analysis } from './learn/analysis';
 import { newId, saveRecord, getRecord, playerKey, type GameRecord } from './profile/archive';
 import { reviewGame } from './profile/review';
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
+import { ArabServerClient, tcFromId, tcId, type ServerMessage, type ServerConn } from './online/arab-server';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const isMobile = () => matchMedia('(pointer: coarse)').matches;
@@ -53,6 +56,7 @@ const prefs = {
   coords: store.get('coords', true),
   premove: store.get('premove', true),
   anim2d: store.get('anim2d', true),
+  quickTc: store.get('quickTc', '10+0'),
   setup: store.get<GameSetup & { colorChoice: 'w' | 'b' | 'r' }>('setup2', { mode: 'ai', humanColor: 'w', level: 3, tc: 'none', manualClock: false, colorChoice: 'w' }),
 };
 
@@ -80,6 +84,8 @@ let openingName = '';
 interface PlayerInfo { name: string; title?: string; rating?: number }
 
 let online: {
+  /** Which service runs the game: our own server or Lichess. */
+  via: 'arab' | 'lichess';
   id: string; color: Color; abort: AbortController; names: { w: string; b: string };
   /** Name parts for the plates: a Latin handle is shown in its own LTR box, the rating apart. */
   info: { w: PlayerInfo; b: PlayerInfo };
@@ -250,7 +256,7 @@ function updateButtons() {
   const s = session;
   $<HTMLButtonElement>('undoBtn').disabled = !s || s.undoPlies() === 0 || busy && !(engineState === 'thinking');
   $<HTMLButtonElement>('undoBtn').hidden = !!s && s.setup.mode === 'online';
-  $<HTMLButtonElement>('chatBtn').hidden = !s || s.setup.mode !== 'online';
+  $<HTMLButtonElement>('chatBtn').hidden = !s || s.setup.mode !== 'online' || online?.via !== 'lichess';
   $<HTMLButtonElement>('resignBtn').disabled = !s || s.over;
   const resignLabel = $('resignBtn').querySelector('span')!;
   resignLabel.textContent = isOnline() && s && s.moves.length < 2 ? t('on.abort') : 'استسلام';
@@ -466,6 +472,7 @@ function enterGame() {
   screen = 'game';
   document.body.classList.remove('on-home', 'in-learn');
   document.body.classList.add('in-game');
+  setNavActive('play');
   host.setShowcase(false);
   session?.clock.resume();
   layoutSoon();
@@ -494,6 +501,7 @@ function goHome() {
   host.clearSelection();
   host.setArrows([]);
   host.setShowcase(true);
+  setNavActive('play');
   updateHome();
   layoutSoon();
 }
@@ -764,34 +772,44 @@ function startPieces(): Map<string, PieceCode> {
 
 // ---------------------------------------------------------------- layout
 
-/** Size the 2D board to the free space between the top and bottom chrome (and the side panel on desktop). */
+/**
+ * Size the 2D board to the free space between the chrome. On wide screens the site navigation takes the right edge,
+ * the panel (play panel, moves and tools, or the lesson) the left, and in a 2D game the two clocks sit on the board's
+ * top and bottom edges, so their room is reserved here and their place is handed to CSS as --bx, --by and --bs.
+ */
 function layout() {
-  const top = screen === 'learn' ? $('learnTop') : screen === 'game' ? $('topBar') : null;
-  const bottom = screen === 'learn' ? $('learnPanel') : screen === 'game' ? $('bottomBar') : null;
   const wide = innerWidth >= 900 && innerWidth / innerHeight > 1.2;
   document.body.classList.toggle('wide', wide);
+  const navW = wide ? $('sidenav').getBoundingClientRect().width : 0;
+  const plates2d = wide && screen === 'game' && !host.is3d;
+  const top = screen === 'learn' ? $('learnTop') : screen === 'game' && !plates2d ? $('topBar') : null;
+  const bottom = screen === 'learn' ? $('learnPanel') : screen === 'game' && !plates2d ? $('bottomBar') : null;
   let tH = top ? top.getBoundingClientRect().bottom : 0;
   let bH = bottom && !(wide && screen === 'learn') ? innerHeight - bottom.getBoundingClientRect().top : 0;
   if (screen === 'game' && !wide) bH += 34; // the move strip sits above the bar
-  let sideW = wide && (screen === 'learn' || screen === 'game') ? Math.min(420, innerWidth * 0.32) : 0;
+  if (plates2d) { tH = 52; bH = 52; }
+  let sideW = wide && (screen === 'learn' || screen === 'game') ? Math.min(420, innerWidth * 0.3) : 0;
   if (screen === 'home') {
-    // The board rests behind the home card: above it on phones, beside it on wide screens.
+    // The board rests beside the play panel on wide screens, and above it on phones.
     const card = document.querySelector('.home-card')!.getBoundingClientRect();
-    if (wide) { sideW = innerWidth - card.left + 40; tH = 0; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
+    if (wide) { sideW = card.right + 8; tH = 0; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
   }
   const evalW = screen === 'learn' && !$('evalBar').hidden ? 22 : 0;
   const pad = wide ? 18 : 6;
-  const availW = innerWidth - sideW - pad * 2 - evalW;
+  const availW = innerWidth - sideW - navW - pad * 2 - evalW;
   const availH = innerHeight - tH - bH - pad * 2;
   const size = Math.max(160, Math.floor(Math.min(availW, availH) / 8) * 8);
   const wrap = $('board2d');
   wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
-  const left = wide ? pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2;
-  wrap.style.left = `${Math.round(left)}px`;
-  wrap.style.top = `${Math.round(tH + pad + (availH - size) / 2)}px`;
+  const left = Math.round(wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
+  const topPx = Math.round(tH + pad + (availH - size) / 2);
+  wrap.style.left = `${left}px`;
+  wrap.style.top = `${topPx}px`;
   const ev = $('evalBar');
   ev.style.left = `${Math.round(left - evalW)}px`; ev.style.top = wrap.style.top; ev.style.height = `${size}px`;
-  document.documentElement.style.setProperty('--side-w', `${sideW}px`);
+  const root = document.documentElement.style;
+  root.setProperty('--side-w', `${sideW}px`);
+  root.setProperty('--bx', `${left}px`); root.setProperty('--by', `${topPx}px`); root.setProperty('--bs', `${size}px`);
 }
 let layoutRaf = 0;
 function layoutSoon() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnimationFrame(() => { layout(); layoutRaf = requestAnimationFrame(layout); }); }
@@ -799,8 +817,9 @@ function layoutSoon() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnim
 // ---------------------------------------------------------------- sheets
 
 const SHEETS = ['setupSheet', 'gallerySheet', 'settingsSheet', 'moreSheet', 'movesSheet', 'promoSheet', 'confirmSheet', 'resultSheet',
-  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet'];
+  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet', 'navSheet'];
 function openSheet(id: string) {
+  closeFlyouts();
   for (const s of SHEETS) $(s).hidden = s !== id;
   $('scrim').hidden = false;
   if (id === 'onlineSheet') renderOnline();
@@ -834,8 +853,9 @@ function seg(id: string, value: string, onPick: (v: string) => void) {
   };
 }
 
-function buildSetup() {
+function buildSetup(mode?: 'ai' | 'local') {
   const draft = { ...prefs.setup };
+  if (mode) draft.mode = mode;
   const refreshFields = () => {
     $('colorField').hidden = draft.mode === 'local';
     $('levelField').hidden = draft.mode === 'local';
@@ -1040,6 +1060,7 @@ function onlineErr(e: unknown) {
 }
 
 function renderOnline() {
+  renderArab();
   const box = $('onlineBody');
   const logged = lichess.loggedIn;
   $('onlineLogin').hidden = logged;
@@ -1131,7 +1152,7 @@ async function startOnline(gameId: string) {
       const color: Color = g.white.id === me ? 'w' : 'b';
       const nm = (p: GameFull['white']) => p.aiLevel ? `Stockfish ${p.aiLevel}` : `${p.title ? `${p.title} ` : ''}${p.name ?? '?'}${p.rating ? ` (${p.rating})` : ''}`;
       const inf = (p: GameFull['white']): PlayerInfo => p.aiLevel ? { name: `Stockfish ${p.aiLevel}` } : { name: p.name ?? '?', title: p.title ?? undefined, rating: p.rating ?? undefined };
-      online = { id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, info: { w: inf(g.white), b: inf(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
+      online = { via: 'lichess', id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, info: { w: inf(g.white), b: inf(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
       const tc = g.clock ? `${g.clock.initial / 60000}+${g.clock.increment / 1000}` : 'none';
       const fen = g.initialFen && g.initialFen !== 'startpos' ? g.initialFen : undefined;
       const moves = g.state.moves ? g.state.moves.split(' ') : [];
@@ -1203,8 +1224,151 @@ async function rebuildOnline() {
 
 async function sendOnlineMove(uci: string) {
   const o = online; if (!o) return;
+  if (o.via === 'arab') { arab?.move(o.id, uci, (session?.moves.length ?? 1) - 1); return; }
   try { await lichess.move(o.id, uci); }
   catch (e) { toast(t('on.moveFail'), 2500); onlineErr(e); await rebuildOnline(); }
+}
+
+// ---------------------------------------------------------------- online (our own game server)
+
+/** Our server's address: ?server=wss://… (remembered), else the build's VITE_GAME_SERVER. Empty = not offered. */
+const GAME_SERVER = (() => {
+  const q = new URLSearchParams(location.search).get('server');
+  if (q != null) { if (q) store.set('gameServer', q); else store.del('gameServer'); }
+  return store.get('gameServer', '') || (import.meta.env.VITE_GAME_SERVER as string | undefined) || '';
+})();
+let arab: ArabServerClient | null = null;
+let arabTc = store.get('arabTc', '5+0');
+let arabSeeking = false;
+const CONN_AR: Record<ServerConn, string> = { off: '', connecting: 'نتصل…', online: '● متصل', reconnecting: 'نعيد الاتصال…' };
+
+function arabClient(): ArabServerClient | null {
+  if (!GAME_SERVER) return null;
+  if (!arab) {
+    arab = new ArabServerClient(GAME_SERVER);
+    arab.onMessage = onArabMessage;
+    arab.onConn = (c) => {
+      if (c === 'reconnecting' && online?.via === 'arab' && session && !session.over) setStatus(t('on.reconnecting'), true);
+      renderArab();
+    };
+  }
+  arab.connect(names.me);
+  return arab;
+}
+
+function renderArab() {
+  const box = $('arabOnline');
+  box.hidden = !GAME_SERVER;
+  if (!GAME_SERVER) return;
+  const c = arab?.conn ?? 'off';
+  $('arabConn').textContent = CONN_AR[c];
+  const r = arab?.me?.ratings ?? {};
+  const CAT_AR: Record<string, string> = { bullet: 'رصاصة', blitz: 'خاطف', rapid: 'سريع', classical: 'كلاسيكي' };
+  $('arabRatings').textContent = arab?.me ? [`${arab.me.name}`, ...Object.entries(r).map(([k, v]) => `${CAT_AR[k]} ${v!.rating}${v!.provisional ? '?' : ''}`)].join(' · ') : '';
+  const times = $('arabTimes');
+  if (!times.childElementCount) times.replaceChildren(...QUICK_TCS.map((id) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = id; b.dir = 'ltr'; b.textContent = id;
+    b.onclick = () => { sound.ui(); arabTc = id; store.set('arabTc', id); renderArab(); };
+    return b;
+  }));
+  for (const b of times.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.v === arabTc);
+  $('arabSeek').hidden = arabSeeking; $('arabCancel').hidden = !arabSeeking;
+  $('arabStatus').hidden = !arabSeeking;
+  if (arabSeeking) $('arabStatus').textContent = `نبحث لك عن خصم في ${arabTc}…`;
+}
+
+function bindArab() {
+  $('arabSeek').onclick = () => {
+    sound.ui();
+    const c = arabClient(); if (!c) return;
+    arabSeeking = true; $('arabInviteBox').hidden = true;
+    c.seek(tcFromId(arabTc), $<HTMLInputElement>('arabRated').checked);
+    renderArab();
+  };
+  $('arabCancel').onclick = () => { sound.ui(); arab?.cancelSeek(); arabSeeking = false; renderArab(); };
+  $('arabInvite').onclick = () => { sound.ui(); const c = arabClient(); if (!c) return; arabSeeking = false; c.invite(tcFromId(arabTc), 'random'); renderArab(); };
+  $('arabCopy').onclick = () => void copyText($<HTMLInputElement>('arabInviteLink').value, 'نُسخ رابط الدعوة');
+}
+
+const REASON: Partial<Record<string, GameResult['reason']>> = { aborted: 'agreement' };
+
+function onArabMessage(m: ServerMessage) {
+  switch (m.t) {
+    case 'welcome': renderArab(); return;
+    case 'seeking': arabSeeking = true; renderArab(); return;
+    case 'invite': {
+      const link = new URL(location.href); link.search = `?join=${m.gameId}`; link.hash = '';
+      $<HTMLInputElement>('arabInviteLink').value = link.href;
+      $('arabInviteBox').hidden = false;
+      $('arabStatus').hidden = false; $('arabStatus').textContent = 'أرسل الرابط لصديقك، وتبدأ المباراة حين يفتحه.';
+      return;
+    }
+    case 'game-state': {
+      if (m.status === 'waiting') return;
+      arabSeeking = false; renderArab();
+      const s = session;
+      if (!online || online.via !== 'arab' || online.id !== m.gameId || !s) {
+        if (m.status === 'over' && m.you == null) return;
+        stopOnline();
+        const color: Color = m.you ?? 'w';
+        const label = (p: typeof m.white) => p ? `${p.name} (${p.rating}${p.provisional ? '?' : ''})` : '…';
+        const info = (p: typeof m.white): PlayerInfo => ({ name: p?.name ?? '…', rating: p?.rating });
+        online = { via: 'arab', id: m.gameId, color, abort: new AbortController(), names: { w: label(m.white), b: label(m.black) }, info: { w: info(m.white), b: info(m.black) }, serverMoves: [...m.moves], status: m.status, drawAsked: false, chat: [] };
+        closeSheets();
+        startGame({ mode: 'online', humanColor: color, level: 0, tc: tcId(m.tc), manualClock: false, onlineId: m.gameId }, m.moves);
+      } else {
+        online.serverMoves = [...m.moves];
+        const local = s.game.historyUci();
+        if (local.length !== m.moves.length || local.some((x, i) => x !== m.moves[i])) void rebuildOnline();
+      }
+      arabClocks(m.clocks);
+      if (m.drawOfferBy && m.drawOfferBy !== online!.color) arabDrawOffer();
+      if (m.over) arabOver(m.over);
+      refresh();
+      return;
+    }
+    case 'move-ok': {
+      const o = online, s = session;
+      if (!o || o.via !== 'arab' || o.id !== m.gameId || !s) return;
+      o.serverMoves = [...o.serverMoves.slice(0, m.ply), m.uci];
+      const local = s.game.historyUci();
+      if (local.length === m.ply) { const r = s.playUci(m.uci); if (r) void showMove(r, false); }
+      else if (local[m.ply] !== m.uci) void rebuildOnline();
+      arabClocks(m.clocks);
+      refresh();
+      return;
+    }
+    case 'move-rejected':
+      if (online?.via === 'arab' && online.id === m.gameId) { toast(t('on.moveFail'), 2500); void rebuildOnline(); }
+      return;
+    case 'draw-offered': if (online?.via === 'arab' && m.by !== online.color) arabDrawOffer(); return;
+    case 'draw-declined': toast('رُفض عرض التعادل', 2200); return;
+    case 'game-over': if (online?.via === 'arab' && online.id === m.gameId) { arabOver(m); refresh(); } return;
+    case 'error': if (m.code !== 'no-game') toast(t('on.error', { msg: m.message }), 3500); else toast('لم نجد هذه المباراة. ربما انتهت صلاحية الرابط.', 3500); return;
+    default: return;
+  }
+}
+
+function arabClocks(c: { whiteMs: number; blackMs: number; running: Color | null }) {
+  if (session?.clock.timed) session.clock.set({ w: c.whiteMs, b: c.blackMs, running: c.running });
+}
+function arabDrawOffer() {
+  const o = online; if (!o || o.drawAsked) return;
+  o.drawAsked = true;
+  confirm(t('on.drawOffer'), '', t('on.accept'), t('on.decline'), () => { o.drawAsked = false; arab?.answerDraw(o.id, true); }, () => { o.drawAsked = false; arab?.answerDraw(o.id, false); });
+}
+function arabOver(over: { result: string; reason: string; ratings?: { w: { before: number; after: number }; b: { before: number; after: number } } }) {
+  const s = session; const o = online;
+  if (!s || !o || s.over) return;
+  if (over.reason === 'aborted') { s.finish({ score: '1/2-1/2', winner: null, reason: 'agreement' }); toast('أُلغيت المباراة', 2500); refresh(); return; }
+  const winner: Color | null = over.result === '1-0' ? 'w' : over.result === '0-1' ? 'b' : null;
+  s.finish({ score: over.result as GameResult['score'], winner, reason: REASON[over.reason] ?? (over.reason as GameResult['reason']) });
+  if (over.ratings) {
+    const r = over.ratings[o.color];
+    const d = r.after - r.before;
+    toast(`تصنيفك: ${r.after} (${d >= 0 ? '+' : ''}${d})`, 4500);
+  }
+  void endGame(s.result!);
 }
 
 function renderChat() {
@@ -1263,13 +1427,13 @@ function bindSettings() {
   addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     installEvent = e as typeof installEvent;
-    $('installBtn').hidden = false; $('installBtn2').hidden = false;
+    for (const b of document.querySelectorAll<HTMLElement>('#installBtn, #installBtn2, [data-go=install]')) b.hidden = false;
   });
   const install = async () => {
     if (!installEvent) { if (ios) toast('من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية»', 4000); return; }
     await installEvent.prompt();
     installEvent = null;
-    $('installBtn').hidden = true; $('installBtn2').hidden = true;
+    for (const b of document.querySelectorAll<HTMLElement>('#installBtn, #installBtn2, [data-go=install]')) b.hidden = true;
   };
   $('installBtn').onclick = install; $('installBtn2').onclick = install;
 }
@@ -1285,7 +1449,9 @@ function bindUi() {
   $('newBtn').onclick = () => { sound.ui(); buildSetup(); openSheet('setupSheet'); };
   $('newBtn2').onclick = $('newBtn').onclick;
   $('resultNewBtn').onclick = $('newBtn').onclick;
-  $('quickBtn').onclick = () => { sound.ui(); startGame({ mode: 'ai', humanColor: Math.random() < 0.5 ? 'w' : 'b', level: prefs.setup.level, tc: '10+0', manualClock: false }); };
+  $('quickBtn').onclick = () => { sound.ui(); startGame({ mode: 'ai', humanColor: Math.random() < 0.5 ? 'w' : 'b', level: prefs.setup.level, tc: prefs.quickTc, manualClock: false }); };
+  $('friendBtn').onclick = () => { sound.ui(); buildSetup('local'); openSheet('setupSheet'); };
+  bindNav();
   $('resumeBtn').onclick = () => { sound.ui(); void resumeGame(); };
   $('rematchBtn').onclick = () => {
     if (!session) return;
@@ -1326,6 +1492,11 @@ function bindUi() {
     if (!session || session.over) return;
     if (isOnline()) {
       const o = online!;
+      if (o.via === 'arab') {
+        if (session.moves.length < 2) { arab?.resign(o.id); return; }
+        confirm('الاستسلام؟', 'ستنتهي المباراة وتُحسب خسارة.', 'أستسلم', 'أكمل اللعب', () => { arab?.resign(o.id); });
+        return;
+      }
       if (session.moves.length < 2) { lichess.abort(o.id).catch(onlineErr); return; }
       confirm('الاستسلام؟', 'ستنتهي المباراة على Lichess.', 'أستسلم', 'أكمل اللعب', () => { lichess.resign(o.id).catch(onlineErr); });
       return;
@@ -1338,6 +1509,7 @@ function bindUi() {
   };
   $('offerBtn').onclick = () => {
     if (!session || session.over) return;
+    if (isOnline() && online?.via === 'arab') { arab?.offerDraw(online.id); toast('أُرسل عرض التعادل', 2000); return; }
     if (isOnline()) { lichess.draw(online!.id, true).then(() => toast('أُرسل عرض التعادل', 2000)).catch(onlineErr); return; }
     if (session.setup.mode === 'local') {
       const to = session.game.turn === 'w' ? 'b' : 'w';
@@ -1368,7 +1540,8 @@ function bindUi() {
   $('puzzlesBtn2').onclick = $('puzzlesBtn').onclick;
   $('analysisBtn').onclick = () => { sound.ui(); openImport(); };
   $('importBtn').onclick = () => { closeSheets(); openImport(); };
-  $('onlineBtn').onclick = () => { sound.ui(); openSheet('onlineSheet'); };
+  $('onlineBtn').onclick = () => { sound.ui(); if (GAME_SERVER) arabClient(); openSheet('onlineSheet'); };
+  bindArab();
   $('lichessLogin').onclick = () => { lichess.login().catch(onlineErr); };
   $('lichessLogout').onclick = async () => { await lichess.logout(); eventsStatus = 'off'; renderOnline(); };
   $('seekBtn').onclick = () => void seek();
@@ -1416,7 +1589,8 @@ function bindUi() {
 
 function updateHome() {
   const saved = session && !session.over && session.moves.length > 0 && !isOnline();
-  $('resumeBtn').hidden = !saved;
+  for (const b of document.querySelectorAll<HTMLElement>('#resumeBtn, [data-go=resume]')) b.hidden = !saved;
+  renderQuickTimes();
   if (saved) $('resumeBtn').textContent = `استكمل مباراتك (${Math.ceil(session!.moves.length / 2)} نقلة)`;
   const v = venueById(host.v3?.venueId ?? prefs.venue);
   $('venueNote').textContent = host.is3d ? `${v.name} · ${t('mode.3d')}` : `${t('mode.2d')} · ${t('home.free')}`;
@@ -1507,6 +1681,105 @@ function updateHud() {
   }
 }
 
+// ---------------------------------------------------------------- site navigation
+
+type NavGroup = 'play' | 'puzzles' | 'learn' | 'watch' | 'social' | 'more';
+/** Every menu entry, and the section it belongs to. */
+const GO_GROUP: Record<string, NavGroup> = {
+  quick: 'play', online: 'play', bots: 'play', friend: 'play', resume: 'play',
+  puzzles: 'puzzles', daily: 'puzzles', mistakes: 'puzzles',
+  openings: 'learn', analysis: 'learn', coach: 'learn',
+  players: 'social', gallery: 'more', settings: 'more', install: 'more',
+};
+const QUICK_TCS = ['1+0', '3+2', '5+0', '10+0', '15+10', '30+20'];
+
+function setNavActive(g: NavGroup) {
+  for (const b of document.querySelectorAll<HTMLElement>('.sn-item[data-nav], #tabbar [data-nav]')) b.classList.toggle('on', b.dataset.nav === g);
+}
+function closeFlyouts() { for (const g of document.querySelectorAll('.sn-group.open')) g.classList.remove('open'); }
+
+/** Run a menu entry from any screen: a running game is parked first exactly as the home button does. */
+function go(action: string) {
+  const group = GO_GROUP[action];
+  if (!group) return;
+  closeFlyouts(); closeSheets();
+  const atHome = () => { if (screen !== 'home') goHome(); };
+  switch (action) {
+    case 'quick': atHome(); $('quickBtn').click(); break;
+    case 'online': atHome(); $('onlineBtn').click(); break;
+    case 'bots': atHome(); $('newBtn').click(); break;
+    case 'friend': atHome(); $('friendBtn').click(); break;
+    case 'resume': if (screen !== 'game') $('resumeBtn').click(); break;
+    case 'puzzles': atHome(); $('puzzlesBtn').click(); break;
+    case 'daily': atHome(); $('dailyBtn').click(); break;
+    case 'mistakes': {
+      const key = playerKey(names.me);
+      const due = dueCards(loadCards(key), Date.now());
+      if (due.length) { atHome(); puzzles.startDrill(due, (id, ok) => recordAnswer(key, id, ok)); }
+      else toast('لا توجد أخطاء حان موعد مراجعتها. العب مباراة وحلّلها، وسيحفظ مدربك أخطاءك هنا.', 3600);
+      break;
+    }
+    case 'openings': atHome(); $('openingsBtn').click(); break;
+    case 'analysis': atHome(); $('analysisBtn').click(); break;
+    case 'coach': case 'players': saveGame(); location.href = 'player.html'; return;
+    case 'gallery': $('galleryBtn').click(); break;
+    case 'settings': $('homeSettingsBtn').click(); break;
+    case 'install': $('installBtn').click(); break;
+  }
+  setNavActive(group === 'more' ? (screen === 'home' ? 'play' : group) : group);
+}
+
+function openNavSheet(group: NavGroup) {
+  const fly = document.querySelector<HTMLElement>(`.sn-item[data-nav="${group}"] + .sn-fly`);
+  if (!fly) return;
+  $('navSheetTitle').textContent = fly.querySelector('b')?.textContent ?? '';
+  const list = $('navSheetList');
+  list.className = 'nav-list';
+  list.replaceChildren(...[...fly.querySelectorAll<HTMLElement>('button[data-go], .note')].filter((b) => !b.hidden).map((b) => b.cloneNode(true)));
+  openSheet('navSheet');
+}
+
+function renderQuickTimes() {
+  const box = $('homeTimes');
+  if (!box.childElementCount) {
+    box.replaceChildren(...QUICK_TCS.map((id) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.v = id; b.dir = 'ltr';
+      b.textContent = id;
+      b.onclick = () => { sound.ui(); prefs.quickTc = id; store.set('quickTc', id); renderQuickTimes(); };
+      return b;
+    }));
+  }
+  for (const b of box.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.v === prefs.quickTc);
+  const tc = timeControlById(prefs.quickTc);
+  $('quickBtn').innerHTML = '';
+  $('quickBtn').append('ابدأ اللعب ', Object.assign(document.createElement('small'), { textContent: `(${Math.round(tc.initialMs / 60000)} د)` }));
+  const q = document.querySelector<HTMLElement>('[data-go=quick]');
+  if (q) q.textContent = `لعب سريع ${tc.name}`;
+}
+
+function bindNav() {
+  document.addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    const goBtn = el.closest<HTMLElement>('[data-go]');
+    if (goBtn?.dataset.go) { sound.ui(); go(goBtn.dataset.go); return; }
+    const nav = el.closest<HTMLElement>('[data-nav]');
+    if (nav?.dataset.nav) {
+      const g = nav.dataset.nav as NavGroup | 'home';
+      if (nav.tagName === 'A') e.preventDefault();
+      sound.ui();
+      if (g === 'home' || (g === 'play' && nav.classList.contains('sn-item'))) { closeFlyouts(); if (g === 'play' && screen === 'game') return; goHome(); return; }
+      if (nav.closest('#tabbar')) { openNavSheet(g); return; }
+      const grp = nav.closest('.sn-group');
+      const wasOpen = grp?.classList.contains('open');
+      closeFlyouts();
+      if (grp && !wasOpen) grp.classList.add('open');
+      return;
+    }
+    if (!el.closest('.sn-group')) closeFlyouts();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFlyouts(); });
+}
+
 // ---------------------------------------------------------------- boot
 
 async function boot() {
@@ -1545,6 +1818,21 @@ async function boot() {
     // Resume a running online game after a reload.
     lichess.ongoing().then((g) => { const live = g.find((x) => x.speed !== 'correspondence'); if (live && screen === 'home') void startOnline(live.gameId); }).catch(() => undefined);
   }
+  // Links from the personal coach on the player page.
+  const train = params.get('train');
+  if (train && (PUZZLE_CATS as readonly string[]).includes(train)) void puzzles.start(train as PuzzleCat);
+  const drill = params.get('drill');
+  if (drill) {
+    const due = dueCards(loadCards(drill), Date.now());
+    if (due.length) puzzles.startDrill(due, (id, ok) => recordAnswer(drill, id, ok));
+    else toast('لا توجد أخطاء حان موعد مراجعتها اليوم.', 3200);
+  }
+  // An invitation link from a friend, or a game still running on our server after a reload.
+  const join = params.get('join');
+  if (join && GAME_SERVER) { arabClient()?.join(join); history.replaceState(null, '', location.pathname); }
+  else if (GAME_SERVER && localStorage.getItem('arab-chess:server-token')) arabClient();
+  const goTo = params.get('go');
+  if (goTo && goTo in GO_GROUP) go(goTo);
   if (params.has('play')) startGame({ mode: 'ai', humanColor: 'w', level: 3, tc: params.get('tc') ?? 'none', manualClock: false });
   (window as unknown as { __arabChess: unknown }).__arabChess = {
     host, get view() { return host.v3; }, get session() { return session; }, get engineState() { return engineState; },

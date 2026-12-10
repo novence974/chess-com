@@ -1,3 +1,4 @@
+@import '../shell.css';
 :root {
   --bg: #0b0907; --ink: #f3ead8; --muted: #b9ad97; --faint: #8d826f; --brass: #c9a24a; --brass-2: #e2c27a;
   --panel: #16110c; --line: rgba(201, 162, 74, .28); --bad: #e04b3a; --mis: #e07a2e; --ina: #d2a92a; --good: #2fa865;
@@ -46,6 +47,7 @@ th { color: var(--muted); font-weight: 500; }
 .q { display: inline-block; min-width: 28px; text-align: center; border-radius: 6px; font-weight: 700; padding: 0 4px; color: #fff; direction: ltr; }
 .q-brilliant { background: #1ba1a1; } .q-best { background: var(--good); } .q-good { background: #5f8f5c; }
 .q-inaccuracy { background: var(--ina); } .q-mistake { background: var(--mis); } .q-blunder { background: var(--bad); }
+.q-great { background: #3f7fbf; } .q-excellent { background: #6fa86b; } .q-book { background: #9c7f52; } .q-forced { background: #77736c; }
 dl.info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
 dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
 .fix { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
@@ -61,3 +63,6 @@ dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
   .bar-row { grid-template-columns: 110px 1fr 30px; }
   .games th:nth-child(6), .games td:nth-child(6), .games th:nth-child(3), .games td:nth-child(3) { display: none; }
 }
+.coach .plan { padding-inline-start: 1.2em; display: grid; gap: 10px; }
+.coach .plan li { line-height: 1.7; }
+.coach .plan .button { font-size: 14px; padding: 4px 12px; }

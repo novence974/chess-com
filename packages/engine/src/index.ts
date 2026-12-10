@@ -27,6 +27,8 @@ export interface SearchResult {
 
 export interface ChessEngine {
   readonly name: string;
+  /** What the engine reports about itself (UCI "id name"), e.g. "Arab Engine 0.2.0". Recorded with every analysis. */
+  readonly id?: string;
   init(): Promise<void>;
   /** Search the position (FEN). Cancels any running search. */
   search(fen: string, opts: SearchOptions, onInfo?: (i: SearchInfo) => void): Promise<SearchResult>;
@@ -45,6 +47,7 @@ export interface UciWorkerOptions {
 /** A UCI engine (WASM) running in a Web Worker. */
 export class UciWorkerEngine implements ChessEngine {
   readonly name: string;
+  id = '';
   private w: Worker | null = null;
   private listeners = new Set<(line: string) => void>();
   private searching: Promise<SearchResult> | null = null;
@@ -62,10 +65,12 @@ export class UciWorkerEngine implements ChessEngine {
     const failed = new Promise<never>((_, rej) => {
       w.onerror = (ev) => rej(new Error(`engine worker error: ${ev.message || 'load failed'}`));
     });
+    const idFn = (l: string) => { if (l.startsWith('id name ')) this.id = l.slice(8).trim(); };
+    this.listeners.add(idFn);
     await Promise.race([
       this.waitFor((l) => l === 'uciok', () => this.send('uci'), this.o.initTimeoutMs ?? 20000),
       failed,
-    ]);
+    ]).finally(() => this.listeners.delete(idFn));
     this.send(`setoption name Hash value ${this.o.hashMb ?? 16}`);
     await this.waitFor((l) => l === 'readyok', () => this.send('isready'), 20000);
   }

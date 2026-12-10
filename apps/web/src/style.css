@@ -275,6 +275,7 @@ body.wide .an-moves { max-height: 38dvh; }
 .an-moves .mv.on { background: rgba(201,162,74,.22); border-color: var(--line); }
 .badge { font-size: 10.5px; font-weight: 700; margin-inline-start: 2px; padding: 0 3px; border-radius: 4px; }
 .badge.brilliant { color: #26c2a3; } .badge.best { color: #8fd18b; } .badge.inaccuracy { color: #e6c84f; } .badge.mistake { color: #f0a23a; } .badge.blunder { color: #ff6a55; }
+.badge.great { color: #5b9bd5; } .badge.book { color: #c2a477; } .badge.forced { color: #9a948a; } .badge.excellent { color: #8fd18b; }
 .mv.blunder { color: #ffb3a3 !important; } .mv.brilliant { color: #7fe6d0 !important; }
 .an-sum { display: grid; gap: 4px; }
 .an-side { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }

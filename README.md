@@ -4,7 +4,9 @@
 
 Realistic 3D over-the-board chess for desktop and mobile browsers (Babylon.js + TypeScript), later wrapped for Android/iOS with Capacitor.
 
-**الحالة:** المرحلة 1.5، منصة هجينة: لوحة بطولات ثنائية الأبعاد سريعة، وطاولة ثلاثية الأبعاد تُحمَّل عند الطلب، ومركز تعلّم مجاني، ولعب أونلاين عبر Lichess.
+**الحالة:** التحول إلى منصة «شطرنج العرب 2.0» بسبعة مسارات وفق الوثيقة التأسيسية المعتمدة. المعمارية في [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)، وسجل الإنجاز لكل مسار في [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+الجديد في 2.0 حتى الآن: نظام تحليل خاص بعشر درجات للنقلات وكشف الأنماط التكتيكية وتقارير بإصدار، مدرب شخصي بذاكرة أخطاء وتكرار متباعد وخطة تدريب، وخادم مباريات خاص بساعة الخادم ومطابقة وتصنيف Glicko-2 (لم يُنشر بعد).
 
 ما تضيفه المرحلة 1.5:
 - **لوحة 2D للبطولات** بقطع Staunton متجهية أصلية وأربعة ألوان، نقر وسحب ونقلة مسبقة وأسهم بالزر الأيمن، والتبديل إلى 3D وسط المباراة دون فقد الوقت أو السجل. الطاولة ثلاثية الأبعاد ملف منفصل لا يُحمَّل إلا عند طلبها.
@@ -22,15 +24,20 @@ Realistic 3D over-the-board chess for desktop and mobile browsers (Babylon.js + 
 | المسار | الدور |
 | --- | --- |
 | `packages/chess-core` | نواة الشطرنج: القوانين والحالة وFEN/PGN. بلا رسوميات، وتعمل لاحقاً على الخادم أيضاً |
-| `packages/protocol` | رسائل الشبكة بين العميل والخادم (مُصممة الآن، والخادم يأتي بعد المرحلة 1) |
+| `packages/protocol` | رسائل الشبكة بين العميل والخادم (الإصدار 2) مع التحقق من كل رسالة |
 | `packages/game-controller` | جلسة المباراة: الساعة، التراجع، الاستسلام، التعادل، الحفظ والاستعادة، PGN |
 | `packages/engine` | واجهة `ChessEngine` موحدة، وتشغيل «محرك العرب» داخل Web Worker، ومستويات الذكاء البشرية (`levels.ts`) |
 | `engine` | «محرك العرب»: محركنا الخاص بلغة Rust، يُبنى إلى WebAssembly. انظر `engine/README.md` |
+| `packages/analysis` | المسار 2: النتيجة المتوقعة، تصنيف النقلات العشري، الأنماط التكتيكية، التفسير العربي، تقارير المباريات بإصدار |
+| `packages/coach` | المسار 5: ملف اللاعب، ذاكرة الأخطاء بالتكرار المتباعد، خطة التدريب، قياس التقدم |
+| `packages/rating` | المسار 3.4: تصنيف Glicko-2 لكل فئة وقت |
+| `apps/server` | المساران 3 و6: خادم المباريات (Node + WebSocket)، المطابقة، الدعوات، ساعة الخادم، مخطط Postgres في `db/schema.sql` |
+| `tests/e2e` | اختبارات المتصفح (Playwright) |
 | `packages/render` | المشهد ثلاثي الأبعاد: Babylon.js، حزم الأصول عند الطلب، الإضاءة، الظلال، السحب والإفلات، مقياس الأداء |
 | `apps/web` | تطبيق المتصفح (Vite): `board/` اللوحتان، `learn/` مركز التعلّم، `online/` عميل Lichess، `i18n/` النصوص |
 | `tools/data` | بناء بيانات الافتتاحيات والألغاز المفتوحة |
 | `tools/assets` | خط إنتاج الأصول: ضغط المجسمات والخامات إلى حزم خفيفة |
-| `docs` | القرارات المعتمدة |
+| `docs` | القرارات المعتمدة، المعمارية، سجل الإنجاز |
 
 ## التشغيل
 
@@ -38,8 +45,10 @@ Realistic 3D over-the-board chess for desktop and mobile browsers (Babylon.js + 
 npm install
 npm run dev        # http://localhost:5173 (and on your LAN for phone testing)
 npm run build      # apps/web/dist, a static site
-npm test           # chess-core, engine levels, game-controller tests
+npm test           # كل الحزم والخادم
 npm run typecheck
+npm run e2e        # اختبارات المتصفح بعد npm run build
+npm start -w @arab-chess/server   # خادم المباريات على :8787
 ```
 
 `?gl=webgl2` في الرابط يفرض WebGL2 بدل WebGPU، و`?model=full|lite` يختار نموذج القطع الكامل أو الخفيف.

@@ -1,0 +1,26 @@
+{
+  "name": "@arab-chess/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tracks 3 and 6: the authoritative game server. Accounts (guest now, Supabase Auth next), live games over WebSocket with server-owned clocks, matchmaking, invitations, Glicko-2 ratings, and storage behind an interface (memory now, Postgres/Supabase next).",
+  "scripts": {
+    "start": "node --experimental-strip-types --no-warnings src/main.ts",
+    "dev": "node --experimental-strip-types --no-warnings --watch src/main.ts",
+    "test": "node --experimental-strip-types --no-warnings --test --test-concurrency=1 src/*.test.ts",
+    "migrate": "node --experimental-strip-types --no-warnings src/migrate.ts"
+  },
+  "dependencies": {
+    "@arab-chess/chess-core": "*",
+    "@arab-chess/game-controller": "*",
+    "@arab-chess/protocol": "*",
+    "@arab-chess/rating": "*",
+    "pg": "^8.23.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.5.12"
+  }
+}

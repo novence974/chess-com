@@ -65,6 +65,21 @@ export async function classify(startFen: string, moves: string[]): Promise<{ eco
   return found ? { eco: found[0], name: arabicOpeningName(found[1]) } : null;
 }
 
+/** How many plies from the start stay inside the opening book (known theory). */
+export async function bookDepth(startFen: string, moves: string[]): Promise<number> {
+  if (startFen !== START_FEN) return 0;
+  const b = await loadBook();
+  if (!b) return 0;
+  const g = new ChessGame();
+  let depth = 0;
+  for (let i = 0; i < Math.min(moves.length, 40); i++) {
+    if (!g.moveUci(moves[i]!)) break;
+    if (b.byEpd.has(epdOf(g.fen))) depth = i + 1;
+    else if (i - depth >= 2) break;
+  }
+  return depth;
+}
+
 // ------------------------------------------------------------ hub UI (sheets)
 
 export class OpeningsHub {

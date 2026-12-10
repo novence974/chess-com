@@ -1,0 +1,11 @@
+{
+  "name": "@arab-chess/rating",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track 3.4 (Rating System): Glicko-2 ratings per time-control category, written for the project.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "node --experimental-strip-types --no-warnings --test src/*.test.ts" }
+}

@@ -25,6 +25,12 @@
     },
     {
       "path": "../../packages/game-controller"
+    },
+    {
+      "path": "../../packages/analysis"
+    },
+    {
+      "path": "../../packages/coach"
     }
   ]
 }

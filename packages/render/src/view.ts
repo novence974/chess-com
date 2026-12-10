@@ -759,8 +759,11 @@ export class ChessView {
       // Wall-clock timing: the move takes the same time on a slow phone as on a desktop.
       const t = Math.min(1, (performance.now() - start) / ms);
       const e = easeInOut(t);
+      // Target first, keeping alpha/beta/radius: without the last flag Babylon rebuilds the
+      // angles from the camera's previous position and undoes the turn (the 3D board then
+      // stayed on White's side after a switch while playing Black).
+      c.setTarget(Vector3.Lerp(t0, target, e), false, true, true);
       c.alpha = a0 + da * e; c.beta = b0 + (beta - b0) * e; c.radius = r0 + (radius - r0) * e;
-      c.setTarget(Vector3.Lerp(t0, target, e), false, true);
       if (t >= 1) { this.scene.onBeforeRenderObservable.remove(obs); this.camAnim = false; }
     });
   }
@@ -770,7 +773,7 @@ export class ChessView {
     const beta = v === 'top' ? 0.06 : v === 'eye' ? 1.2 : portrait ? 0.72 : 0.9;
     const alpha = this.baseAlpha();
     const radius = v === 'eye' ? this.fitRadius(beta) * 0.8 : this.fitRadius(beta);
-    if (!animate) { Object.assign(this.camera, { alpha, beta, radius }); this.camera.setTarget(this.center.clone()); this.requestRender(100); return; }
+    if (!animate) { this.camera.setTarget(this.center.clone(), false, true, true); Object.assign(this.camera, { alpha, beta, radius }); this.requestRender(100); return; }
     this.animateCamera(alpha, beta, radius, 750);
   }
 

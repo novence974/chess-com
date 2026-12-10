@@ -1,0 +1,141 @@
+/*
+SITE SHELL. The site is organised like the big chess sites: one navigation that is the same on every screen
+(a sidebar on wide screens, a tab bar on phones), a play page with the board in the middle and the play panel
+beside it, and a game screen with the clocks attached to the board and the moves and tools in a side panel.
+The look stays ours: walnut, brass and ivory, Reem Kufi, and the board itself is the brightest thing on screen.
+In RTL the navigation sits on the right (the reading start) and the panels on the left.
+*/
+:root { --nav-w: 0px; --tab-h: 0px; --bx: 0px; --by: 0px; --bs: 320px;
+  --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom); --safe-l: env(safe-area-inset-left); --safe-r: env(safe-area-inset-right); }
+
+/* ---------------- sidebar (wide screens) */
+.sidenav { display: none; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  :root { --nav-w: 76px; }
+  .sidenav { position: fixed; z-index: 4; top: 0; bottom: 0; right: 0; width: var(--nav-w); display: flex; flex-direction: column; gap: 4px;
+    padding: max(12px, var(--safe-t)) 8px 12px; background: #0f0b08f2; border-left: 1px solid #ffffff10; }
+}
+@media (min-width: 1200px) and (min-aspect-ratio: 6/5) { :root { --nav-w: 172px; } }
+
+.sn-brand { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 4px 14px; color: var(--ink); text-decoration: none; }
+.sn-brand .mark { font-size: 30px; line-height: 1; }
+.sn-brand b { display: none; font: 700 19px/1.1 'Reem Kufi', sans-serif; white-space: nowrap; }
+.sn-items { display: grid; gap: 2px; }
+.sn-group { position: relative; }
+.sn-item { width: 100%; min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 6px 2px;
+  background: transparent; border: 0; border-radius: 10px; color: var(--muted); font-size: 11.5px; text-decoration: none; cursor: pointer; }
+.sn-item i { font-style: normal; font-size: 22px; line-height: 1; color: var(--ink); }
+.sn-item:hover, .sn-group.open > .sn-item, .sn-group:focus-within > .sn-item { background: #ffffff0d; color: var(--ink); }
+.sn-item.on { color: var(--brass-2); }
+.sn-item.on i { color: var(--brass-2); }
+.sn-foot { margin-top: auto; display: grid; gap: 6px; }
+.sn-foot .mode-toggle { min-height: 42px; border: 1px solid var(--line); color: var(--ink); font-weight: 600; font-size: 13px; }
+
+@media (min-width: 1200px) and (min-aspect-ratio: 6/5) {
+  .sn-brand { justify-content: flex-start; padding-inline: 10px; }
+  .sn-brand b { display: inline; }
+  .sn-item { grid-auto-flow: column; justify-content: start; justify-items: start; align-items: center; gap: 12px; padding: 8px 12px; font-size: 15px; font-weight: 600; min-height: 46px; }
+  .sn-item i { width: 24px; text-align: center; }
+  .sn-foot .mode-toggle { justify-content: center; }
+}
+
+/* flyout menus: open on hover or focus, and stay open after a click on touch screens */
+.sn-fly { display: none; position: absolute; top: 0; right: calc(100% + 8px); width: 236px; z-index: 6; padding: 10px; gap: 2px;
+  background: rgba(21, 16, 11, .98); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px #000a; }
+.sn-fly::before { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 12px; } /* hover bridge */
+.sn-fly b { font: 700 16px 'Reem Kufi', sans-serif; padding: 2px 8px 6px; color: var(--brass-2); }
+.sn-fly .note { margin: 0; padding: 4px 8px; color: var(--muted); font-size: 13px; }
+.sn-fly button, .sn-fly a, .nav-list button { min-height: 42px; text-align: start; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; font-size: 14.5px; }
+.sn-fly a { display: block; color: var(--ink); text-decoration: none; }
+.sn-fly button:hover, .sn-fly a:hover, .nav-list button:hover { background: #ffffff10; }
+@media (hover: hover) { .sn-group:hover > .sn-fly { display: grid; } }
+.sn-group.open > .sn-fly { display: grid; }
+
+/* ---------------- tab bar (phones, on the play page) */
+.tabbar { display: none; }
+@media not all and (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  body.on-home { --tab-h: calc(60px + var(--safe-b)); }
+  body.site-page { --tab-h: calc(60px + var(--safe-b)); padding-bottom: var(--tab-h); }
+  body.on-home .tabbar, body.site-page .tabbar { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--tab-h); display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 0 max(4px, var(--safe-r)) var(--safe-b) max(4px, var(--safe-l)); background: #0f0b08f5; border-top: 1px solid #ffffff12; }
+}
+.tabbar a { text-decoration: none; }
+.tabbar button, .tabbar a { min-height: 0; border: 0; border-radius: 0; background: transparent; display: grid; justify-items: center; align-content: center; gap: 1px;
+  padding: 4px 0; color: var(--muted); font-size: 11.5px; }
+.tabbar a i, .tabbar button i { font-style: normal; font-size: 21px; line-height: 1.1; color: var(--ink); }
+.tabbar .on, .tabbar .on i { color: var(--brass-2); }
+.nav-list { display: grid; gap: 2px; }
+.nav-list .note { margin: 0; color: var(--muted); }
+
+/* ---------------- play panel */
+.pp-title { margin: 0; font: 700 24px 'Reem Kufi', sans-serif; }
+.pp-quick { display: grid; gap: 8px; }
+.pp-times { grid-template-columns: repeat(6, 1fr); }
+.pp-times button { min-height: 40px; padding: 4px 2px; font: 600 14px 'IBM Plex Sans', system-ui, sans-serif; }
+button.big { min-height: 58px; font-size: 20px; font-weight: 700; }
+.pp-options { display: grid; gap: 8px; }
+.pp-opt { display: flex; align-items: center; gap: 12px; text-align: start; padding: 10px 14px; min-height: 60px; }
+.pp-opt > i { font-style: normal; font-size: 28px; line-height: 1; color: var(--brass-2); width: 32px; text-align: center; flex: none; }
+.pp-opt > span { display: grid; line-height: 1.3; }
+.pp-opt b { font-size: 16px; }
+.pp-opt small { color: var(--muted); font-size: 12.5px; }
+.venue-note { margin: 0; color: var(--faint); font-size: 12.5px; }
+
+/* phones: a compact panel above the tab bar, the rest lives in the tabs */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  body.on-home .home { padding-bottom: calc(var(--tab-h) + 12px); }
+  .play-panel { gap: 10px; }
+  .play-panel .logo .mark { font-size: 30px; }
+  .play-panel .logo h1 { font-size: 30px; }
+  .pp-title, .pp-more #playersBtn, .pp-legacy, .play-panel #installBtn, .venue-note { display: none; }
+  .pp-options { grid-template-columns: repeat(3, 1fr); }
+  .pp-opt { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px; min-height: 66px; text-align: center; }
+  .pp-opt > i { font-size: 22px; }
+  .pp-opt small { display: none; }
+  .pp-opt b { font-size: 13.5px; }
+  .pp-more .row3 button { min-height: 54px; }
+  #segBoardMode button { min-height: 40px; }
+}
+@media (max-height: 760px) and (max-width: 899px) { .play-panel .logo { display: none; } .pp-more { display: none; } }
+
+/* wide: the panel stands to the left of the board like a page column */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  .home { right: var(--nav-w); padding: 0; background: none !important; display: block; }
+  .play-panel { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); width: min(400px, 34vw); max-height: calc(100dvh - 40px); overflow: auto;
+    padding: 20px; text-align: start; background: rgba(16, 12, 9, .9); border: 1px solid #ffffff12; border-radius: 18px; box-shadow: 0 20px 60px #0008; backdrop-filter: blur(8px); }
+  .play-panel .logo { display: none; }
+  body.site-page { padding-right: var(--nav-w); }
+  .sn-brand, .sn-item { font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; line-height: 1.5; }
+  .play-panel .logo .mark { font-size: 32px; }
+  .play-panel .logo h1 { font-size: 28px; }
+  body.on-home .board2d-wrap { opacity: 1; }
+  .top, .bottom, .learn-top { right: var(--nav-w); }
+  .status { right: var(--nav-w); }
+}
+
+/* ---------------- game screen, wide 2D: clocks on the board, moves and tools in the panel */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  body.in-game .top .mode-toggle, body.in-game #menuBtn { display: none; }
+  body.in-game.mode-2d .top { background: none; }
+  body.in-game.mode-2d #movesBtn, body.in-game.mode-2d .strip { display: none; }
+  body.in-game.mode-2d #plateTop, body.in-game.mode-2d #plateBottom { position: fixed; left: var(--bx); width: var(--bs); min-height: 44px; flex: none;
+    background: rgba(16, 12, 9, .7); }
+  body.in-game.mode-2d #plateTop { top: calc(var(--by) - 50px); }
+  body.in-game.mode-2d #plateBottom { top: calc(var(--by) + var(--bs) + 6px); }
+  body.in-game.mode-2d .bottom { left: 18px; right: auto; bottom: 18px; width: calc(var(--side-w) - 30px); padding: 0; background: none; }
+  body.in-game.mode-2d .bar { flex-wrap: wrap; justify-content: stretch; }
+  body.in-game.mode-2d .bar button { max-width: none; min-width: 0; }
+  body.in-game.mode-2d.calm .top, body.in-game.mode-2d.calm .bottom { opacity: 1; }
+  body.in-game.mode-2d .status { right: auto; left: calc(var(--bx) + var(--bs) / 2); top: calc(var(--by) + 10px); translate: -50% 0; }
+  body.wide.in-game .side-moves { left: 18px; right: auto; top: 18px; bottom: 92px; }
+  .sp-title { margin: 0; font: 700 17px 'Reem Kufi', sans-serif; }
+  body.wide.in-learn .learn-panel { left: 0; right: auto; top: 0; border-left: 0; border-right: 1px solid var(--line); }
+  [dir=rtl] body.wide.in-learn .learn-panel { left: 0; right: auto; }
+  body.wide.in-learn .learn-top { left: var(--side-w); }
+}
+.sp-title { display: none; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) { .side-moves .sp-title { display: block; } }
+
+/* ---------------- online: our own servers first, Lichess below */
+.arab-online { display: grid; gap: 12px; }
+.online-sub { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid #ffffff14; font: 700 15px 'Reem Kufi', sans-serif; color: var(--muted); }

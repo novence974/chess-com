@@ -14,6 +14,10 @@ export type PuzzleCat = typeof PUZZLE_CATS[number];
 type Raw = [id: string, fen: string, moves: string, rating: number, themes: string];
 interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; daily?: boolean }
 
+/** A position from the player's own games (mistake memory) drilled like a puzzle. */
+export interface DrillCard { id: string; fen: string; moves: string[]; why?: string; fix?: string }
+interface Drill { cards: DrillCard[]; i: number; answered: boolean; onAnswer(id: string, correct: boolean): void }
+
 interface Stats { rating: number; streak: number; best: number; solved: string[]; played: number }
 
 const cache = new Map<string, Raw[]>();
@@ -40,6 +44,7 @@ export class PuzzleTrainer implements Activity {
   private side: Color = 'w';
   private timer = 0;
   private stats: Stats;
+  private drill: Drill | null = null;
 
   constructor(private ctx: LearnCtx) {
     this.stats = ctx.store.get<Stats>('puzzles', { rating: 1200, streak: 0, best: 0, solved: [], played: 0 });
@@ -56,12 +61,47 @@ export class PuzzleTrainer implements Activity {
   };
 
   async start(cat: PuzzleCat): Promise<void> {
+    this.drill = null;
     this.cat = cat;
     this.ctx.panel.setTitle(t('pz.title'), t(`pz.cat.${cat}` as Key));
     this.ctx.panel.setText(t('pz.loading'));
     this.ctx.panel.setActions([]);
     this.ctx.enter(this, 'w');
     try { await this.next(); } catch { this.ctx.panel.setText(t('on.network'), 'bad'); }
+  }
+
+  /** Mistake memory: replay the player's own errors until they find the right move. */
+  startDrill(cards: DrillCard[], onAnswer: (id: string, correct: boolean) => void): void {
+    this.drill = { cards, i: 0, answered: false, onAnswer };
+    this.ctx.panel.setTitle('مراجعة أخطائي', `${cards.length} موقف من مبارياتك`);
+    this.ctx.enter(this, 'w');
+    this.loadDrill();
+  }
+
+  private loadDrill(): void {
+    const d = this.drill!;
+    const c = d.cards[d.i];
+    if (!c) {
+      this.pz = null; this.done = true;
+      this.ctx.panel.setText('انتهت المراجعة. المواقف التي أخطأت فيها ستعود غداً، والتي حللتها تعود بعد أيام أطول.', 'good');
+      this.ctx.panel.setExtra([]);
+      this.ctx.panel.setActions([{ label: t('pz.next'), primary: true, onClick: () => void this.start('mix') }]);
+      return;
+    }
+    d.answered = false;
+    this.ctx.panel.setSub(`${d.i + 1} / ${d.cards.length}`);
+    // One-move cards (the error was the game's first move) have no opponent move to show first.
+    if (c.moves.length === 1) {
+      const g = new ChessGame(c.fen);
+      this.load({ id: c.id, fen: c.fen, moves: c.moves, rating: 0, themes: [], daily: true }, g.turn);
+    } else this.load({ id: c.id, fen: c.fen, moves: c.moves, rating: 0, themes: [], daily: true });
+  }
+
+  private drillAnswer(correct: boolean): void {
+    const d = this.drill;
+    if (!d || d.answered || !d.cards[d.i]) return;
+    d.answered = true;
+    d.onAnswer(d.cards[d.i]!.id, correct);
   }
 
   async daily(): Promise<void> {
@@ -83,6 +123,7 @@ export class PuzzleTrainer implements Activity {
   }
 
   private async next(): Promise<void> {
+    if (this.drill) { this.drillAnswer(false); this.drill.i++; this.loadDrill(); return; }
     const list = await loadCat(this.cat);
     const solved = new Set(this.stats.solved);
     const r = this.stats.rating;
@@ -95,11 +136,11 @@ export class PuzzleTrainer implements Activity {
     this.load({ id: p[0], fen: p[1], moves: p[2].split(' '), rating: p[3], themes: p[4].split(' ') });
   }
 
-  private load(p: Puzzle): void {
+  private load(p: Puzzle, solver?: Color): void {
     this.pz = p; this.step = 0; this.failed = false; this.hints = 0; this.done = false; this.last = null;
     this.game = new ChessGame(p.fen);
-    // The first move is the opponent's: the solver plays the other colour.
-    this.side = this.game.turn === 'w' ? 'b' : 'w';
+    // The first move is the opponent's: the solver plays the other colour (unless told otherwise).
+    this.side = solver ?? (this.game.turn === 'w' ? 'b' : 'w');
     this.ctx.host.setArrows([]);
     this.ctx.host.setOrientation(this.side);
     void showGame(this.ctx.host, this.game, null);
@@ -107,7 +148,8 @@ export class PuzzleTrainer implements Activity {
     this.renderInfo();
     this.renderActions();
     clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => void this.autoplay(), 650);
+    if (this.game.turn !== this.side) this.timer = window.setTimeout(() => void this.autoplay(), 650);
+    else this.ctx.panel.setText(t('pz.yourMove', { side: this.side === 'w' ? t('white') : t('black') }));
   }
 
   /** Play the opponent's move (the first move, and each reply). */
@@ -170,6 +212,7 @@ export class PuzzleTrainer implements Activity {
   private fail(): void {
     if (this.failed || !this.pz) return;
     this.failed = true;
+    this.drillAnswer(false);
     if (!this.pz.daily) this.updateRating(false);
   }
 
@@ -179,7 +222,9 @@ export class PuzzleTrainer implements Activity {
     if (!this.failed && this.hints === 0 && !pz.daily) this.updateRating(true);
     if (!this.stats.solved.includes(pz.id)) { this.stats.solved.push(pz.id); if (this.stats.solved.length > 4000) this.stats.solved.splice(0, 500); }
     this.save();
-    this.ctx.panel.setText(this.failed || this.hints ? t('pz.solved') : `${t('pz.solved')} ✓`, 'good');
+    this.drillAnswer(!this.failed && this.hints === 0);
+    const fix = this.drill?.cards[this.drill.i]?.fix;
+    this.ctx.panel.setText(`${this.failed || this.hints ? t('pz.solved') : `${t('pz.solved')} ✓`}${fix ? ` ${fix}` : ''}`, 'good');
     this.ctx.sound.gameEnd('win');
     this.renderInfo();
     this.renderActions();
@@ -201,6 +246,11 @@ export class PuzzleTrainer implements Activity {
 
   private renderInfo(): void {
     const pz = this.pz;
+    if (this.drill) {
+      const c = this.drill.cards[this.drill.i];
+      this.ctx.panel.setExtra(c?.why ? [el('p', 'note', `في مباراتك: ${c.why}`)] : []);
+      return;
+    }
     const chips = [t('pz.rating', { r: this.stats.rating }), t('pz.streak', { n: this.stats.streak })];
     if (pz) chips.push(t('pz.puzzleRating', { r: pz.rating }));
     const wrap = el('div', 'chips-row');

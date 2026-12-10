@@ -1,0 +1,12 @@
+{
+  "name": "@arab-chess/coach",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track 5 (Adaptive Learning & Personal Coach): player intelligence profile, mistake memory with spaced repetition, weakness diagnosis, adaptive training plan and learning measurement. Consumes analysis reports; never calls the engine.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "node --experimental-strip-types --no-warnings --test src/*.test.ts" },
+  "dependencies": { "@arab-chess/analysis": "*" }
+}

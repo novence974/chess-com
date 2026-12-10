@@ -6,45 +6,16 @@
  */
 import { ChessGame, winChance, type Color, type Square } from '@arab-chess/chess-core';
 import type { ChessEngine, SearchInfo } from '@arab-chess/engine';
-import { t, type Key } from '../i18n';
+import { t } from '../i18n';
 import { el, figurine, showGame, type Activity, type LearnCtx } from './ctx';
-import { classify } from './openings';
+import { bookDepth, classify } from './openings';
+import { accuracy, classifyMove, GRADE_AR, GRADE_BADGE, whiteCp, type Grade } from '@arab-chess/analysis';
 
-export type Quality = 'brilliant' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
-const BADGE: Record<Quality, string> = { brilliant: '!!', best: '★', good: '✓', inaccuracy: '?!', mistake: '?', blunder: '??' };
+export type Quality = Grade;
+const BADGE = GRADE_BADGE;
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-
-/** White-POV centipawns from an engine line (side-to-move POV). Mates map to ±(2000..1900). */
-export function whiteCp(info: { scoreCp?: number; mate?: number } | undefined, turn: Color): number | null {
-  if (!info) return null;
-  let v: number;
-  if (info.mate != null) v = info.mate > 0 ? 2000 - info.mate * 5 : info.mate < 0 ? -2000 - info.mate * 5 : -2000;
-  else if (info.scoreCp != null) v = info.scoreCp;
-  else return null;
-  return turn === 'w' ? v : -v;
-}
-
-/** Classify one move from the evaluations before and after it (both white POV). */
-export function classifyMove(o: { mover: Color; before: number; after: number; played: string; best: string; sacrifice: boolean }): { q: Quality; loss: number } {
-  const s = o.mover === 'w' ? 1 : -1;
-  const wb = winChance(s * o.before), wa = winChance(s * o.after);
-  const loss = Math.max(0, wb - wa);
-  if (o.played === o.best || loss < 0.02) {
-    if (o.played === o.best && o.sacrifice && wb < 0.95 && wa > 0.3) return { q: 'brilliant', loss };
-    return { q: 'best', loss };
-  }
-  if (loss < 0.05) return { q: 'good', loss };
-  if (loss < 0.10) return { q: 'inaccuracy', loss };
-  if (loss < 0.15) return { q: 'mistake', loss };
-  return { q: 'blunder', loss };
-}
-
-/** Lichess-style accuracy from the average win-chance loss of a side's moves. */
-export function accuracy(losses: number[]): number | null {
-  if (!losses.length) return null;
-  const acc = losses.map((l) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * l * 100) - 3.1669)));
-  return Math.round((acc.reduce((a, b) => a + b, 0) / acc.length) * 10) / 10;
-}
+export { whiteCp, accuracy };
+const GOOD = new Set<Quality>(['brilliant', 'great', 'best', 'book', 'forced']);
 
 interface Node { fen: string; san?: string; uci?: string; mover?: Color; eval?: number | null; best?: string; depth?: number; mate?: number; q?: Quality; loss?: number }
 
@@ -63,6 +34,8 @@ export class Analysis implements Activity {
   private names = { w: t('white'), b: t('black') };
   private opening = '';
   private startFen = '';
+  /** Plies at the start that follow opening theory (graded as book). */
+  private bookPlies = 0;
 
   constructor(private ctx: LearnCtx) {}
 
@@ -95,6 +68,8 @@ export class Analysis implements Activity {
     this.ctx.panel.setTitle(t('an.title'), `${this.names.w} – ${this.names.b}`);
     this.ctx.enter(this, this.side);
     await this.show(false);
+    this.bookPlies = 0;
+    bookDepth(o.startFen, o.moves).then((d) => { this.bookPlies = d; for (let i = 1; i <= d; i++) this.grade(i); this.renderMoves(); }).catch(() => undefined);
     classify(o.startFen, o.moves).then((c) => { if (c) { this.opening = `${c.eco} · ${c.name}`; this.ctx.panel.setSub(this.opening); } }).catch(() => undefined);
     this.engine = await this.ctx.engine();
     if (!this.engine) { this.ctx.panel.setText(t('on.network'), 'bad'); return; }
@@ -148,8 +123,9 @@ export class Analysis implements Activity {
     // A sacrifice: a real piece left where the opponent can take it for less.
     const attacked = g.legalMovesUci().some((m) => m.slice(2, 4) === n.uci!.slice(2, 4));
     const sac = !!piece && VALUE[piece.type]! >= 3 && attacked && (VALUE[cap?.type ?? ''] ?? 0) + 1 < VALUE[piece.type]! && g.turn === opp;
-    const r = classifyMove({ mover: n.mover, before: prev.eval, after: n.eval, played: n.uci, best: prev.best ?? '', sacrifice: sac });
-    n.q = r.q; n.loss = r.loss;
+    const legalMoves = new ChessGame(prev.fen).legalMovesUci().length;
+    const r = classifyMove({ mover: n.mover, before: prev.eval, after: n.eval, played: n.uci, best: prev.best ?? '', sacrifice: sac, legalMoves, book: i <= this.bookPlies });
+    n.q = r.grade; n.loss = r.loss;
   }
 
   /** Live, deeper analysis of the position on screen. */
@@ -297,12 +273,12 @@ export class Analysis implements Activity {
     const prev = this.nodes[this.cursor - 1]!;
     const no = `${Math.ceil(this.cursor / 2)}${n.mover === 'w' ? '.' : '...'}`;
     const parts = [`${no} ${figurine(n.san)}`];
-    if (n.q) parts.push(`— ${t(`an.q.${n.q}` as Key)}`);
-    if (n.q && n.q !== 'best' && n.q !== 'brilliant' && prev.best) {
+    if (n.q) parts.push(`— ${GRADE_AR[n.q]}`);
+    if (n.q && !GOOD.has(n.q) && prev.best) {
       const bs = new ChessGame(prev.fen).sanOf(prev.best);
       if (bs) parts.push(`· ${t('an.best', { san: figurine(bs) })}`);
     }
-    const tone = n.q === 'blunder' || n.q === 'mistake' ? 'bad' : n.q === 'brilliant' || n.q === 'best' ? 'good' : '';
+    const tone = n.q === 'blunder' || n.q === 'mistake' ? 'bad' : n.q === 'brilliant' || n.q === 'great' || n.q === 'best' ? 'good' : '';
     this.ctx.panel.setText(parts.join(' '), tone);
   }
 
@@ -314,7 +290,7 @@ export class Analysis implements Activity {
       if (n.mover === 'w' || i === 1) list.append(el('span', 'no', `${Math.ceil(i / 2)}.${n.mover === 'b' && i === 1 ? '..' : ''}`));
       const b = el('button', `mv ${n.q ?? ''} ${i === this.cursor && !this.variation ? 'on' : ''}`); b.type = 'button';
       b.append(document.createTextNode(figurine(n.san ?? '')));
-      if (n.q && n.q !== 'good') { const s = el('sup', `badge ${n.q}`, BADGE[n.q]); s.title = t(`an.q.${n.q}` as Key); b.append(s); }
+      if (n.q && n.q !== 'good' && n.q !== 'excellent') { const s = el('sup', `badge ${n.q}`, BADGE[n.q]); s.title = GRADE_AR[n.q]; b.append(s); }
       b.onclick = () => void this.goto(i);
       list.append(b);
     }
@@ -334,10 +310,10 @@ export class Analysis implements Activity {
     svg.innerHTML = `<rect width="${W}" height="${H}" fill="#2b2724"/><polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="#efe9dc"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#c9a24a55" stroke-width="1"/>`;
     for (let i = 1; i < n; i++) {
       const q = this.nodes[i]!.q;
-      if (q === 'blunder' || q === 'mistake' || q === 'brilliant') {
+      if (q === 'blunder' || q === 'mistake' || q === 'brilliant' || q === 'great') {
         const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         c.setAttribute('cx', String((i / (n - 1)) * W)); c.setAttribute('cy', String(H - winChance(this.nodes[i]!.eval ?? 0) * H)); c.setAttribute('r', '3.2');
-        c.setAttribute('fill', q === 'brilliant' ? '#26c2a3' : q === 'blunder' ? '#e0473a' : '#f0a23a');
+        c.setAttribute('fill', q === 'brilliant' ? '#26c2a3' : q === 'great' ? '#5b9bd5' : q === 'blunder' ? '#e0473a' : '#f0a23a');
         svg.append(c);
       }
     }
@@ -362,9 +338,9 @@ export class Analysis implements Activity {
       const dot = el('span', `dot ${c}`);
       row.append(dot, el('b', '', c === 'w' ? this.names.w : this.names.b), el('span', 'acc', acc == null ? '–' : `${t('an.accuracy')} ${acc}%`));
       const counts = el('span', 'counts');
-      for (const q of ['brilliant', 'inaccuracy', 'mistake', 'blunder'] as Quality[]) {
+      for (const q of ['brilliant', 'great', 'inaccuracy', 'mistake', 'blunder'] as Quality[]) {
         const k = mine.filter((n) => n.q === q).length;
-        if (k) { const s = el('span', `badge ${q}`, `${k}${BADGE[q]}`); s.title = t(`an.q.${q}` as Key); counts.append(s); }
+        if (k) { const s = el('span', `badge ${q}`, `${k}${BADGE[q]}`); s.title = GRADE_AR[q]; counts.append(s); }
       }
       row.append(counts);
       box.append(row);

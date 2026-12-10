@@ -16,7 +16,9 @@
     "@arab-chess/protocol": "*",
     "@arab-chess/render": "*",
     "@arab-chess/game-controller": "*",
-    "meshoptimizer": "^1.3.0"
+    "meshoptimizer": "^1.3.0",
+    "@arab-chess/analysis": "*",
+    "@arab-chess/coach": "*"
   },
   "devDependencies": {
     "vite": "8.4.1"

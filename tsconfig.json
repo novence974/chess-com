@@ -14,10 +14,22 @@
       "path": "packages/engine"
     },
     {
+      "path": "packages/analysis"
+    },
+    {
+      "path": "packages/coach"
+    },
+    {
       "path": "packages/render"
     },
     {
       "path": "apps/web"
+    },
+    {
+      "path": "packages/rating"
+    },
+    {
+      "path": "apps/server"
     }
   ]
 }

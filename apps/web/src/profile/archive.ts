@@ -4,13 +4,14 @@
  * Shared by the game app (writes a record after each game) and the player page (reads, reviews).
  */
 import type { Color } from '@arab-chess/chess-core';
+import type { Grade, GameReport, MistakeKind, Motif, Phase } from '@arab-chess/analysis';
 
-export type Quality = 'brilliant' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
-export type Phase = 'opening' | 'middlegame' | 'endgame';
-
-/** Why a move was a mistake, used for Arabic explanations and for the player's weakness stats. */
-export type MistakeKind =
-  | 'missed-mate' | 'allowed-mate' | 'hung-piece' | 'missed-capture' | 'bad-trade' | 'king-safety' | 'positional';
+/**
+ * Move grade. Records reviewed before analyzer 2.0 hold only six of the ten grades
+ * (brilliant, best, good, inaccuracy, mistake, blunder), all of which are still valid grades.
+ */
+export type Quality = Grade;
+export type { MistakeKind, Phase };
 
 export interface MoveReview {
   ply: number;
@@ -41,6 +42,9 @@ export interface MoveReview {
   fix?: string;
   /** Thinking time for the move, ms (when known). */
   spentMs?: number;
+  /** Tactics the move creates, and tactics in the punishment or missed move (analyzer 2.0+). */
+  motifs?: Motif[];
+  errorMotifs?: Motif[];
 }
 
 export interface SideSummary {
@@ -69,35 +73,41 @@ export interface GameRecord {
   tcName: string;
   spentMs?: number[];
   opening?: string;
-  /** Filled by the review. */
-  review?: { at: number; engine: string; moves: MoveReview[]; sides: { w: SideSummary; b: SideSummary } };
+  /**
+   * Compact projection of the latest analysis, for the player page. The full versioned report
+   * (derived data, doc 6.2) lives in the separate "reports" store, keyed by game id.
+   */
+  review?: { at: number; engine: string; analyzer?: string; moves: MoveReview[]; sides: { w: SideSummary; b: SideSummary } };
   /** pending → reviewing → done (or failed). */
   status: 'pending' | 'done' | 'failed';
 }
 
 const DB = 'arab-chess-players';
 const STORE = 'games';
+/** Derived data, kept apart from the games themselves: one versioned analysis report per game. */
+const REPORTS = 'reports';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    const req = indexedDB.open(DB, 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) {
         const s = db.createObjectStore(STORE, { keyPath: 'id' });
         s.createIndex('endedAt', 'endedAt');
       }
+      if (!db.objectStoreNames.contains(REPORTS)) db.createObjectStore(REPORTS, { keyPath: 'gameId' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>, store = STORE): Promise<T> {
   const db = await open();
   return new Promise<T>((resolve, reject) => {
-    const t = db.transaction(STORE, mode);
-    const r = fn(t.objectStore(STORE));
+    const t = db.transaction(store, mode);
+    const r = fn(t.objectStore(store));
     t.oncomplete = () => { resolve(r.result); db.close(); };
     t.onerror = () => { reject(t.error); db.close(); };
   });
@@ -105,7 +115,10 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 export const saveRecord = (r: GameRecord) => tx('readwrite', (s) => s.put(r)).then(() => undefined);
 export const getRecord = (id: string) => tx<GameRecord | undefined>('readonly', (s) => s.get(id));
-export const deleteRecord = (id: string) => tx('readwrite', (s) => s.delete(id)).then(() => undefined);
+export const deleteRecord = (id: string) => tx('readwrite', (s) => s.delete(id)).then(() => tx('readwrite', (s) => s.delete(id), REPORTS)).then(() => undefined);
+export const saveReport = (r: GameReport) => tx('readwrite', (s) => s.put(r), REPORTS).then(() => undefined);
+export const getReport = (gameId: string) => tx<GameReport | undefined>('readonly', (s) => s.get(gameId), REPORTS);
+export const allReports = () => tx<GameReport[]>('readonly', (s) => s.getAll(), REPORTS);
 export async function allRecords(): Promise<GameRecord[]> {
   const list = await tx<GameRecord[]>('readonly', (s) => s.getAll());
   return list.sort((a, b) => b.endedAt - a.endedAt);
