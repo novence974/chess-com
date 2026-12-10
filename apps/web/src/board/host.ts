@@ -28,6 +28,12 @@ export class BoardHost {
   state3d: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
   error3d = '';
   private lastErr = '';
+  private stageErrors: string[] = [];
+
+  /** Keep the last graphics start report so it can be read (and copied) from the settings. */
+  private saveDiag(note = ''): void {
+    try { localStorage.setItem('arab-chess:3d-diag', JSON.stringify({ at: new Date().toISOString(), note: note || this.stageErrors.join(' | ') })); } catch { /* storage blocked */ }
+  }
   backend3d = '';
   private loading3d: Promise<ChessView | null> | null = null;
   private handlers?: GestureHandlers;
@@ -72,14 +78,14 @@ export class BoardHost {
         }
         o.onProgress(10, 'engine');
         const labels: Record<string, string> = { hdri: 'hdri', pack: 'pack', venue: 'venue' };
-        const start = async (backend: 'auto' | 'webgl2', canvas: HTMLCanvasElement, cinema = !o.plain) => {
+        const start = async (backend: 'auto' | 'webgl2', canvas: HTMLCanvasElement, cinema = !o.plain, extra: { quality?: 'low' | 'medium' | 'high'; webgl1?: boolean } = {}) => {
           const v = new R.ChessView();
           await v.init({
             canvas,
             packUrl: new URL('packs/staunton-aswf', document.baseURI).href.replace(/\/$/, ''),
             hdrUrl: new URL('env/venice_sunset_1k.hdr', document.baseURI).href,
             meshoptDecoderUrl: new URL('vendor/meshopt_decoder.js', document.baseURI).href,
-            backend, quality: o.quality, lite: R.isMobile() || o.quality === 'low' || o.quality === 'medium',
+            backend, quality: extra.quality ?? o.quality, lite: R.isMobile() || o.quality === 'low' || o.quality === 'medium' || extra.quality === 'low', webgl1: extra.webgl1,
             venue: o.venue as never, board: o.board, finish: o.finish, cinema,
             onProgress(label, loaded, total) {
               const pct = label === 'pack' && total ? 15 + (loaded / total) * 70 : label === 'venue' ? 92 : label === 'pack' ? 40 : 12;
@@ -88,18 +94,36 @@ export class BoardHost {
           });
           return v;
         };
-        let v: ChessView;
-        try {
-          v = await start(o.forceWebgl2 ? 'webgl2' : 'auto', o.canvas);
-        } catch (err) {
-          // WebGPU can fail after reporting support: retry once on WebGL2 with a fresh canvas.
-          console.warn('[arab-chess] 3D start failed, retrying on WebGL2 without cinematic extras', err);
-          this.lastErr = (err as Error)?.message ?? String(err);
-          const cur = document.getElementById(o.canvas.id) as HTMLCanvasElement | null ?? o.canvas;
-          const fresh = cur.cloneNode(false) as HTMLCanvasElement;
-          cur.replaceWith(fresh);
-          v = await start('webgl2', fresh, false);
+        // Staged start. Each stage gets a fresh canvas (a canvas that failed once can stay unusable):
+        //   A  the full cinematic look on the preferred backend,
+        //   B  the plain look on WebGL2,
+        //   C  the plain look at low quality on WebGL1 (last resort for drivers that fail only on WebGL2).
+        // The reason each stage failed is kept, shown in the settings and logged.
+        const stages: { name: string; run: (c: HTMLCanvasElement) => Promise<ChessView> }[] = [];
+        if (!o.plain) stages.push({ name: 'A', run: (c) => start(o.forceWebgl2 ? 'webgl2' : 'auto', c, true) });
+        stages.push({ name: 'B', run: (c) => start('webgl2', c, false) });
+        stages.push({ name: 'C', run: (c) => start('webgl2', c, false, { quality: 'low', webgl1: true }) });
+        let v: ChessView | null = null;
+        let canvas = o.canvas;
+        for (let i = 0; i < stages.length && !v; i++) {
+          const st = stages[i]!;
+          if (i > 0) {
+            const cur = (document.getElementById(canvas.id) as HTMLCanvasElement | null) ?? canvas;
+            const fresh = cur.cloneNode(false) as HTMLCanvasElement;
+            cur.replaceWith(fresh);
+            canvas = fresh;
+          }
+          try {
+            v = await withTimeout(st.run(canvas), 90000, 'timeout');
+          } catch (err) {
+            const msg = `${st.name}: ${(err as Error)?.message ?? String(err)}`.replace(/\s+/g, ' ').slice(0, 160);
+            console.warn('[arab-chess] 3D stage failed', msg, err);
+            this.stageErrors.push(msg);
+            this.saveDiag();
+          }
         }
+        if (!v) throw new Error(this.stageErrors.join(' | ') || 'unknown');
+        if (this.stageErrors.length) this.saveDiag(`started on stage ${stages.find((_, k) => k === this.stageErrors.length)?.name ?? '?'} after: ${this.stageErrors.join(' | ')}`);
         v.setActive(false);
         v.showHints = this.hints;
         v.onLand = (e) => this.onLand?.(e);
@@ -113,7 +137,8 @@ export class BoardHost {
       } catch (err) {
         console.error('[arab-chess] 3D unavailable', err);
         this.state3d = 'failed';
-        this.error3d = `${(err as Error)?.message ?? String(err)}${this.lastErr ? ` | first: ${this.lastErr}` : ''}`.slice(0, 220);
+        this.error3d = (this.stageErrors.length ? this.stageErrors.join(' | ') : (err as Error)?.message ?? String(err)).slice(0, 400);
+        this.saveDiag();
         this.loading3d = null;
         return null;
       }
@@ -183,4 +208,36 @@ export class BoardHost {
   setCameraView(v: CameraView): void { if (this.is3d) this.v3!.setCameraView(v); }
   get pieceBody(): 'wood' | 'stone' | 'metal' | 'plastic' { return this.is3d ? this.v3!.pieceBody : 'wood'; }
   get boardSound(): 'wood' | 'stone' | 'vinyl' { return this.is3d ? this.v3!.boardSound : 'wood'; }
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(label)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+/** What this device's graphics stack reports, for the settings page and for bug reports. */
+export function gpuReport(): string {
+  const out: string[] = [];
+  try {
+    const cv = document.createElement('canvas');
+    const gl = (cv.getContext('webgl2') ?? cv.getContext('webgl')) as WebGL2RenderingContext | WebGLRenderingContext | null;
+    if (!gl) out.push('WebGL: غير متاح');
+    else {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const g = (k: number) => { try { return String(gl.getParameter(k)); } catch { return '?'; } };
+      out.push(`WebGL: ${typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? '2' : '1'} · ${g(gl.VERSION)}`);
+      if (dbg) out.push(`GPU: ${g(dbg.UNMASKED_VENDOR_WEBGL)} / ${g(dbg.UNMASKED_RENDERER_WEBGL)}`);
+      out.push(`texture: ${g(gl.MAX_TEXTURE_SIZE)} · units: ${g(gl.MAX_TEXTURE_IMAGE_UNITS)} · frag uniforms: ${g(gl.MAX_FRAGMENT_UNIFORM_VECTORS)} · varyings: ${g(gl.MAX_VARYING_VECTORS)}`);
+      out.push(`float: ${gl.getExtension('EXT_color_buffer_float') ? 'color_buffer_float' : '-'} ${gl.getExtension('EXT_color_buffer_half_float') ? 'half_float' : '-'} ${gl.getExtension('OES_texture_float_linear') ? 'float_linear' : '-'}`);
+    }
+  } catch (e) { out.push(`WebGL: ${(e as Error).message}`); }
+  out.push(`WebGPU: ${'gpu' in navigator ? 'نعم' : 'لا'} · DPR ${devicePixelRatio} · ${innerWidth}×${innerHeight}`);
+  out.push(`UA: ${navigator.userAgent}`);
+  try {
+    const d = JSON.parse(localStorage.getItem('arab-chess:3d-diag') ?? 'null') as { at: string; note: string } | null;
+    if (d?.note) out.push(`آخر تشغيل للـ3D (${d.at}): ${d.note}`);
+  } catch { /* ignore */ }
+  return out.join('\n');
 }

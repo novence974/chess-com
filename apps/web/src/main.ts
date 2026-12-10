@@ -8,7 +8,7 @@ import { GameSession, TIME_CONTROLS, timeControlById, type GameSetup, type GameR
 import { UciWorkerEngine, createArabEngine, LEVELS, levelById, chooseHumanMove, thinkDelayMs, type SearchInfo } from '@arab-chess/engine';
 import { VENUES, venueById, formatClock, type VenueId } from '@arab-chess/render/catalog';
 import { Sound } from './sound';
-import { BoardHost, type BoardMode } from './board/host';
+import { gpuReport, BoardHost, type BoardMode } from './board/host';
 import { THEMES_2D } from './board/board2d';
 import type { CameraView, GestureHandlers, PieceCode } from './board/types';
 import { t, applyStatic } from './i18n';
@@ -707,7 +707,7 @@ async function want3d(): Promise<boolean> {
     $('load3d').hidden = true;
     if (!v) {
       prefs.boardMode = '2d'; store.set('boardMode', '2d');
-      toast(`${t('mode.failed3d')} (${host.error3d.slice(0, 90)})`, 9000);
+      toast(`${t('mode.failed3d')} ${t('mode.failed3dHint')}`, 9000);
       console.error('[arab-chess] 3D error:', host.error3d);
       updateModeButtons();
       return false;
@@ -1299,6 +1299,8 @@ function bindUi() {
   $('analyzeBtn').onclick = () => analyseCurrent();
   $('galleryBtn').onclick = () => { sound.ui(); void openGallery(); };
   $('galleryBtn2').onclick = $('galleryBtn').onclick;
+  $('gpuDetails').addEventListener('toggle', () => { if (($('gpuDetails') as HTMLDetailsElement).open) $('gpuDiag').textContent = gpuReport() + (host.error3d ? `\n3D: ${host.error3d}` : ''); });
+  $('gpuCopy').onclick = () => { void copyText($('gpuDiag').textContent ?? '', 'نُسخت التفاصيل'); };
   $('homeSettingsBtn').onclick = () => { sound.ui(); openSheet('settingsSheet'); };
   $('settingsBtn2').onclick = $('homeSettingsBtn').onclick;
   $('menuBtn').onclick = () => { sound.ui(); goHome(); };
