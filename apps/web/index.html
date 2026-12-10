@@ -4,63 +4,288 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>شطرنج العرب</title>
-  <meta name="novence974:search" content="Arab Chess phase 0 technical spike: a realistic 3D chess board with PBR pieces, HDRI lighting and soft shadows. Drag pieces with your finger or mouse, play against Stockfish Lite in a web worker, and watch live FPS and memory numbers. A 3D over-the-board chess simulator prototype for mobile and desktop browsers." />
+  <meta name="description" content="منصة شطرنج عربية هجينة: لوحة تنافسية ثنائية الأبعاد فائقة السرعة وطاولة ثلاثية الأبعاد واقعية، تعلّم مجاني للافتتاحيات والألغاز وتحليل Stockfish، ولعب أونلاين عبر Lichess." />
+  <meta name="novence974:search" content="Arab Chess (شطرنج العرب): a hybrid Arabic chess platform with an instant competitive 2D board, one-tap switch to a realistic over-the-board 3D table, free learning (openings with Arabic coaching, Lichess open puzzles, local Stockfish 18 analysis with move-quality badges) and online play through the Lichess Board API. Also: a realistic over-the-board 3D chess game in Arabic for mobile and desktop browsers. Play against a human-like Stockfish 18 opponent from beginner to full strength, or with a friend on one device. Four rooms (home study, palace majlis, championship hall, library club), five boards and five piece sets, a 3D tournament clock with bullet to classical time controls, procedural sound, take-back, resume, and installable offline app." />
   <meta name="theme-color" content="#0b0907" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="شطرنج العرب" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Reem+Kufi:wght@600&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/style.css" />
 </head>
-<body>
-  <canvas id="c" aria-label="رقعة الشطرنج ثلاثية الأبعاد"></canvas>
+<body class="on-home">
+  <canvas id="c" aria-label="طاولة الشطرنج ثلاثية الأبعاد"></canvas>
+  <div id="board2d" class="board2d-wrap"></div>
+  <div id="evalBar" class="evalbar" hidden><div id="evalFill" class="fill"></div><span id="evalLabel"></span></div>
+  <div id="load3d" class="load3d" role="status" hidden><span id="load3dText"></span><i><span id="load3dBar"></span></i></div>
 
-  <header class="top">
-    <div class="brand"><span class="mark">♞</span> شطرنج العرب <small>تجربة تقنية · المرحلة 0</small></div>
-    <div id="status" class="status" role="status">جارٍ التحميل…</div>
+  <!-- Home -->
+  <section id="home" class="home" aria-label="الشاشة الرئيسية">
+    <div class="home-card">
+      <div class="logo"><span class="mark">♞</span><h1>شطرنج العرب</h1></div>
+      <p class="tagline">العب على لوحة البطولات، أو اجلس إلى الطاولة. وتعلّم مجاناً.</p>
+      <div class="seg mode-seg" id="segBoardMode" aria-label="العرض المفضّل"><button data-v="2d" type="button">2D تنافسي</button><button data-v="3d" type="button">3D طاولة حقيقية</button></div>
+      <div class="home-actions">
+        <button id="resumeBtn" type="button" class="primary" hidden>استكمل مباراتك</button>
+        <div class="row2">
+          <button id="newBtn" type="button" class="primary">مباراة جديدة</button>
+          <button id="quickBtn" type="button">لعب سريع</button>
+        </div>
+        <button id="onlineBtn" type="button" class="online"><b>العب أونلاين</b><small>ضد بشر حقيقيين عبر Lichess</small></button>
+        <div class="row3">
+          <button id="openingsBtn" type="button"><b>♘</b><span>الافتتاحيات</span></button>
+          <button id="puzzlesBtn" type="button"><b>♛</b><span>الألغاز</span></button>
+          <button id="analysisBtn" type="button"><b>≈</b><span>التحليل</span></button>
+        </div>
+        <div class="row2">
+          <button id="galleryBtn" type="button">القاعات والأطقم</button>
+          <button id="homeSettingsBtn" type="button">الإعدادات</button>
+        </div>
+        <button id="installBtn" type="button" class="ghost" hidden>ثبّت التطبيق على جهازك</button>
+      </div>
+      <p class="venue-note" id="venueNote"></p>
+    </div>
+  </section>
+
+  <!-- Learning chrome -->
+  <header class="learn-top" id="learnTop">
+    <button id="learnBack" type="button" class="icon" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="learn-head"><b id="learnTitle"></b><small id="learnSub"></small></div>
+    <button id="learnFlip" type="button" class="icon" aria-label="اقلب الرقعة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button>
+    <button type="button" class="icon mode-toggle">3D</button>
   </header>
+  <section class="learn-panel" id="learnPanel" aria-live="polite">
+    <p id="learnText" class="learn-text"></p>
+    <div id="learnActions" class="learn-actions"></div>
+    <div id="learnExtra" class="learn-extra" hidden></div>
+  </section>
 
-  <section id="hud" class="hud" dir="ltr" aria-label="Performance">
+  <!-- In-game chrome -->
+  <header class="top" id="topBar">
+    <button id="menuBtn" type="button" class="icon" aria-label="القائمة الرئيسية">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="plate" id="plateTop"><span class="dot"></span><span class="pname"></span><span class="ptime" dir="ltr"></span></div>
+    <button type="button" class="icon mode-toggle" aria-label="بدّل بين 2D و3D">3D</button>
+    <button id="movesBtn" type="button" class="icon" aria-label="سجل النقلات">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>
+    </button>
+  </header>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div id="strip" class="strip" dir="ltr" aria-hidden="true"></div>
+  <aside class="side-moves" id="sidePanel" aria-label="سجل النقلات"><p id="openingLabel" class="opening-label"></p><ol id="sideMoves" class="movelist" dir="ltr"></ol></aside>
+
+  <footer class="bottom" id="bottomBar">
+    <div class="plate me" id="plateBottom"><span class="dot"></span><span class="pname"></span><span class="ptime" dir="ltr"></span></div>
+    <nav class="bar" aria-label="أدوات المباراة">
+      <button id="undoBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg><span>تراجع</span></button>
+      <button id="clockBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>الساعة</span></button>
+      <button id="viewBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>المنظر</span></button>
+      <button id="chatBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>محادثة</span></button>
+      <button id="offerBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l3-3 4 4 3-3M4 12l4 4 4-1 4 1 4-4"/></svg><span>تعادل</span></button>
+      <button id="resignBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>استسلام</span></button>
+      <button id="moreBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>المزيد</span></button>
+    </nav>
+  </footer>
+
+  <section id="hud" class="hud" dir="ltr" aria-label="Performance" hidden>
     <div class="row big"><b id="fps">–</b><span>FPS</span><i id="ms"></i></div>
     <div class="grid" id="hudgrid"></div>
   </section>
 
-  <nav class="bar">
-    <button id="new" type="button">لعبة جديدة</button>
-    <button id="view" type="button">المنظر: ثلاثي الأرباع</button>
-    <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settings">الإعدادات</button>
-  </nav>
+  <div id="scrim" class="scrim" hidden></div>
 
-  <section id="settings" class="sheet" hidden>
-    <h2>الإعدادات</h2>
-    <label>نمط اللعب
-      <select id="mode">
-        <option value="ai">ضد الكمبيوتر (أنت الأبيض)</option>
-        <option value="ai-black">ضد الكمبيوتر (أنت الأسود)</option>
-        <option value="local">لاعبان على نفس الجهاز</option>
-      </select>
-    </label>
-    <label>مستوى الكمبيوتر
-      <select id="level"></select>
-    </label>
-    <label>جودة الرسوميات
+  <!-- New game -->
+  <section id="setupSheet" class="sheet wide" role="dialog" aria-labelledby="setupTitle" hidden>
+    <h2 id="setupTitle">مباراة جديدة</h2>
+    <div class="field"><span class="label">الخصم</span>
+      <div class="seg" id="segMode"><button data-v="ai">الكمبيوتر</button><button data-v="local">صديق على نفس الجهاز</button></div>
+    </div>
+    <div class="field" id="colorField"><span class="label">تلعب بـ</span>
+      <div class="seg" id="segColor"><button data-v="w">الأبيض</button><button data-v="r">عشوائي</button><button data-v="b">الأسود</button></div>
+    </div>
+    <div class="field" id="levelField"><span class="label">قوة الخصم</span><div class="chips levels" id="levels"></div></div>
+    <div class="field"><span class="label">الوقت</span><div class="chips times" id="times"></div></div>
+    <div class="field"><span class="label">العرض</span>
+      <div class="seg" id="segBoardMode2"><button data-v="2d" type="button">2D تنافسي</button><button data-v="3d" type="button">3D طاولة حقيقية</button></div>
+    </div>
+    <label class="check"><input id="manualClock" type="checkbox" /> أضغط الساعة بيدي بعد كل نقلة، كما على الطاولة</label>
+    <label class="check"><input id="hintsSetup" type="checkbox" /> أظهر النقلات الممكنة (للتعلّم)</label>
+    <div class="actions"><button id="startBtn" type="button" class="primary">ابدأ المباراة</button><button type="button" data-close>إلغاء</button></div>
+  </section>
+
+  <!-- Gallery -->
+  <section id="gallerySheet" class="sheet wide" role="dialog" aria-labelledby="galleryTitle" hidden>
+    <h2 id="galleryTitle">القاعات والأطقم</h2>
+    <div class="seg tabs" id="galleryTabs"><button data-v="venue">القاعة</button><button data-v="board">الرقعة</button><button data-v="finish">القطع</button></div>
+    <div class="cards" id="cards"></div>
+    <div class="actions"><button type="button" class="primary" data-close>تم</button></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settingsSheet" class="sheet" role="dialog" aria-labelledby="settingsTitle" hidden>
+    <h2 id="settingsTitle">الإعدادات</h2>
+    <label class="field"><span class="label">جودة الرسوميات</span>
       <select id="quality">
         <option value="auto">تلقائي (حسب أداء جهازك)</option>
         <option value="high">عالية</option>
         <option value="medium">متوسطة</option>
-        <option value="low">منخفضة</option>
+        <option value="low">منخفضة (أطول عمراً للبطارية)</option>
       </select>
     </label>
-    <label class="check"><input id="hints" type="checkbox" checked /> إظهار النقلات القانونية</label>
-    <label class="check"><input id="sound" type="checkbox" checked /> الصوت</label>
-    <label class="check"><input id="hudToggle" type="checkbox" checked /> مقياس الأداء</label>
-    <p class="note">لتجربة WebGL2 بدل WebGPU أضف <code>?gl=webgl2</code> إلى الرابط.</p>
+    <div class="audio-row"><label class="check"><input id="sound" type="checkbox" /> أصوات القطع والساعة</label><input id="sfxLevel" type="range" min="0" max="100" aria-label="مستوى أصوات القطع والساعة" /></div>
+    <div class="audio-row"><label class="check"><input id="ambience" type="checkbox" /> أجواء القاعة</label><input id="ambLevel" type="range" min="0" max="100" aria-label="مستوى أجواء القاعة" /></div>
+    <label class="field"><span class="label">ألوان اللوحة ثنائية الأبعاد</span><select id="theme2d"></select></label>
+    <label class="check"><input id="coords" type="checkbox" /> إظهار الإحداثيات على اللوحة</label>
+    <label class="check"><input id="premoveToggle" type="checkbox" /> السماح بالنقلة المسبقة (2D)</label>
+    <label class="check"><input id="anim2d" type="checkbox" /> حركة القطع في 2D</label>
+    <label class="check"><input id="haptics" type="checkbox" /> الاهتزاز</label>
+    <label class="check"><input id="hints" type="checkbox" /> إظهار النقلات الممكنة</label>
+    <label class="check"><input id="autoFlip" type="checkbox" /> قلب الرقعة تلقائياً عند اللعب مع صديق</label>
+    <label class="check"><input id="hudToggle" type="checkbox" /> مقياس الأداء (FPS والمثلثات)</label>
+    <div class="actions"><button id="fullscreenBtn" type="button">ملء الشاشة</button><button id="installBtn2" type="button" hidden>تثبيت التطبيق</button></div>
+    <p class="note" id="iosNote" hidden>للتثبيت على iPhone: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
     <p class="note" id="credits"></p>
-    <button id="closeSettings" type="button">تم</button>
+    <div class="actions"><button type="button" class="primary" data-close>تم</button></div>
   </section>
+
+  <!-- More (in game) -->
+  <section id="moreSheet" class="sheet" role="dialog" aria-label="المزيد" hidden>
+    <div class="list">
+      <button id="analyzeBtn" type="button">حلّل المباراة مجاناً (Stockfish 18)</button>
+      <button id="copyPgnBtn" type="button">نسخ المباراة (PGN)</button>
+      <button id="copyFenBtn" type="button">نسخ الوضع (FEN)</button>
+      <button id="importBtn" type="button">استيراد PGN أو FEN</button>
+      <button id="flipBtn" type="button">اقلب الرقعة</button>
+      <button id="galleryBtn2" type="button">القاعات والأطقم</button>
+      <button id="settingsBtn2" type="button">الإعدادات</button>
+      <button id="newBtn2" type="button">مباراة جديدة</button>
+    </div>
+    <div class="actions"><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <!-- Moves -->
+  <section id="movesSheet" class="sheet" role="dialog" aria-labelledby="movesTitle" hidden>
+    <h2 id="movesTitle">سجل النقلات</h2>
+    <ol id="moveList" class="movelist" dir="ltr"></ol>
+    <div class="actions"><button id="copyPgnBtn2" type="button">نسخ PGN</button><button type="button" class="primary" data-close>إغلاق</button></div>
+  </section>
+
+  <!-- Promotion -->
+  <section id="promoSheet" class="sheet compact" role="dialog" aria-labelledby="promoTitle" hidden>
+    <h2 id="promoTitle">ترقية البيدق</h2>
+    <div class="promo" id="promoChoices">
+      <button data-p="q"><b class="glyph">♛</b>وزير</button>
+      <button data-p="r"><b class="glyph">♜</b>قلعة</button>
+      <button data-p="b"><b class="glyph">♝</b>فيل</button>
+      <button data-p="n"><b class="glyph">♞</b>حصان</button>
+    </div>
+    <div class="actions"><button id="promoCancel" type="button">إلغاء النقلة</button></div>
+  </section>
+
+  <!-- Confirm -->
+  <section id="confirmSheet" class="sheet compact" role="alertdialog" aria-labelledby="confirmTitle" hidden>
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText" class="note"></p>
+    <div class="actions"><button id="confirmYes" type="button" class="primary"></button><button id="confirmNo" type="button"></button></div>
+  </section>
+
+  <!-- Result -->
+  <section id="resultSheet" class="sheet compact result" role="dialog" aria-labelledby="resultTitle" hidden>
+    <div class="result-mark" id="resultMark">♚</div>
+    <h2 id="resultTitle"></h2>
+    <p id="resultText" class="note"></p>
+    <p id="resultStats" class="stats"></p>
+    <div class="actions col">
+      <button id="rematchBtn" type="button" class="primary">مباراة أخرى</button>
+      <button id="resultNewBtn" type="button">إعداد جديد</button>
+      <button id="resultAnalyzeBtn" type="button">حلّل المباراة</button>
+      <div class="row2"><button id="resultPgnBtn" type="button">نسخ PGN</button><button id="reviewBtn" type="button">تأمّل الرقعة</button></div>
+    </div>
+  </section>
+
+  <!-- Learning hub -->
+  <section id="learnSheet" class="sheet" role="dialog" aria-label="تعلّم" hidden>
+    <h2>تعلّم مجاناً</h2>
+    <div class="list">
+      <button id="openingsBtn2" type="button">الافتتاحيات والدفاعات</button>
+      <button id="puzzlesBtn2" type="button">الألغاز التكتيكية</button>
+    </div>
+    <div class="actions"><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <section id="openingsSheet" class="sheet wide" role="dialog" aria-labelledby="openingsTitle" hidden>
+    <h2 id="openingsTitle">الافتتاحيات والدفاعات</h2>
+    <p class="note">شروح عربية أصلية للأفكار والخطط والفخاخ، مع تدريب تفاعلي ولعب الوضع ضد Stockfish. مجاني دائماً.</p>
+    <div id="openingList" class="op-list"></div>
+    <div class="actions"><button id="exploreBtn" type="button">استكشف كل الخطوط (كتاب ECO)</button><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <section id="openingDetailSheet" class="sheet wide" role="dialog" aria-labelledby="openingTitle" hidden>
+    <h2 id="openingTitle"></h2>
+    <div id="openingDetail" class="op-detail"></div>
+    <div class="actions"><button id="drillBtn" type="button" class="primary">تدرّب على هذا الافتتاح</button><button id="drillPlayBtn" type="button">العب الوضع ضد Stockfish</button><button id="drillExploreBtn" type="button">استكشف الخطوط</button><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <section id="puzzleSheet" class="sheet wide" role="dialog" aria-labelledby="puzzleTitle" hidden>
+    <h2 id="puzzleTitle">الألغاز التكتيكية</h2>
+    <p class="note"><span id="puzzleRating"></span> · آلاف الألغاز محفوظة على جهازك، من قاعدة ألغاز Lichess المفتوحة.</p>
+    <button id="dailyBtn" type="button" class="primary">لغز اليوم من Lichess</button>
+    <div id="puzzleCats" class="cats"></div>
+    <div class="actions"><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <section id="importSheet" class="sheet" role="dialog" aria-labelledby="importTitle" hidden>
+    <h2 id="importTitle">تحليل مباراة أو وضع</h2>
+    <p class="note">الصق نص PGN لمباراة كاملة، أو FEN لوضع واحد. التحليل يعمل على جهازك بـ Stockfish 18، مجاناً وبلا حدود.</p>
+    <textarea id="importText" dir="ltr" rows="6" spellcheck="false" placeholder="[Event &quot;...&quot;] 1. e4 e5 2. Nf3 ...  أو  rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"></textarea>
+    <div class="actions"><button id="importAnalyze" type="button" class="primary">حلّل</button><button id="importPlay" type="button">العب من هذا الوضع</button><button id="importPaste" type="button">لصق</button><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <!-- Online -->
+  <section id="onlineSheet" class="sheet wide" role="dialog" aria-labelledby="onlineTitle" hidden>
+    <h2 id="onlineTitle">العب أونلاين عبر Lichess</h2>
+    <div id="onlineBody">
+      <div id="onlineLogin">
+        <p class="note">العب مباريات حقيقية ضد بشر الآن، على لوحتنا ثنائية أو ثلاثية الأبعاد. الدخول آمن عبر Lichess مباشرة، ولا نرى كلمة مرورك أبداً.</p>
+        <button id="lichessLogin" type="button" class="primary">سجّل الدخول بحساب Lichess</button>
+        <p class="note subtle">ليس لديك حساب؟ يمكنك إنشاؤه مجاناً من صفحة الدخول نفسها. اللعب ضد الكمبيوتر ومع صديق يبقى متاحاً دائماً بلا حساب.</p>
+      </div>
+      <div id="onlineLogged" hidden>
+        <p class="online-hello"><b id="onlineHello"></b> <span id="onlineRatings" class="note"></span> <span id="onlineConn" class="note"></span></p>
+        <div class="field"><span class="label">الوقت</span><div class="chips times" id="onlineTimes"></div></div>
+        <p class="note subtle">يدعم Lichess عبر واجهة اللوحات المباريات السريعة والكلاسيكية والمراسلة. الرصاصة والخاطف قادمة على خوادمنا الخاصة في المرحلة الثانية.</p>
+        <label class="check"><input id="onlineRated" type="checkbox" /> مباراة مصنّفة</label>
+        <div class="actions"><button id="seekBtn" type="button" class="primary">ابحث عن خصم</button><button id="seekCancel" type="button" hidden>إلغاء البحث</button></div>
+        <p id="seekStatus" class="note seeking" hidden>نبحث لك عن خصم…</p>
+        <div class="challenge"><input id="challengeUser" type="text" dir="ltr" autocomplete="off" placeholder="اسم المستخدم في Lichess" /><button id="challengeBtn" type="button">تحدَّ لاعباً</button></div>
+        <div id="ongoingWrap" hidden><span class="label">مبارياتك الجارية</span><div id="ongoing" class="list"></div></div>
+        <button id="lichessLogout" type="button" class="ghost">تسجيل الخروج من Lichess</button>
+      </div>
+    </div>
+    <div class="actions"><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <section id="chatSheet" class="sheet compact" role="dialog" aria-label="المحادثة" hidden>
+    <h2>المحادثة</h2>
+    <div id="chatLog" class="chat-log"></div>
+    <div class="challenge"><input id="chatInput" type="text" maxlength="140" autocomplete="off" /><button id="chatSend" type="button">أرسل</button></div>
+    <div class="actions"><button type="button" data-close>إغلاق</button></div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <div id="loading" class="loading">
     <div class="loadbox">
       <div class="mark big">♞</div>
-      <div id="loadText">جارٍ تجهيز الطاولة…</div>
+      <div class="load-title">شطرنج العرب</div>
+      <div id="loadText">نُجهّز اللوحة…</div>
       <div class="meter"><span id="loadBar"></span></div>
     </div>
   </div>

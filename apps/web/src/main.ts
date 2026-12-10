@@ -1,85 +1,363 @@
-import { ChessGame, type Square, type MoveResult } from '@arab-chess/chess-core';
-import { StockfishWorkerEngine, LEVELS, type SearchInfo } from '@arab-chess/engine';
-import { ChessView, type Quality, type CameraView } from '@arab-chess/render';
+/**
+ * «شطرنج العرب» app shell: one game controller, two views (instant 2D board, 3D table on
+ * demand), the free learning hub and Lichess online play. The 3D engine is never part of
+ * the first download: 2D starts at once and works even where 3D graphics cannot.
+ */
+import { premoveTargets, fenError, parsePgn, START_FEN, type Square, type MoveResult, type PieceType, type Color } from '@arab-chess/chess-core';
+import { GameSession, TIME_CONTROLS, timeControlById, type GameSetup, type GameResult } from '@arab-chess/game-controller';
+import { StockfishWorkerEngine, LEVELS, levelById, chooseHumanMove, thinkDelayMs, type SearchInfo } from '@arab-chess/engine';
+import { VENUES, venueById, formatClock, type VenueId } from '@arab-chess/render/catalog';
 import { Sound } from './sound';
+import { BoardHost, type BoardMode } from './board/host';
+import { THEMES_2D } from './board/board2d';
+import type { CameraView, GestureHandlers, PieceCode } from './board/types';
+import { t, applyStatic } from './i18n';
+import { LearnPanel, type Activity, type LearnCtx } from './learn/ctx';
+import { PuzzleTrainer, PUZZLE_CATS, type PuzzleCat } from './learn/puzzles';
+import { OpeningsHub, classify } from './learn/openings';
+import { Analysis } from './learn/analysis';
+import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const statusEl = $('status');
-const loadText = $('loadText');
-const loadBar = $('loadBar');
+const isMobile = () => matchMedia('(pointer: coarse)').matches;
 
-type Mode = 'ai' | 'ai-black' | 'local';
+// ---------------------------------------------------------------- settings
+
 const store = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem(`arab-chess:${k}`); return v == null ? d : (JSON.parse(v) as T); } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem(`arab-chess:${k}`, JSON.stringify(v)); } catch { /* storage may be blocked */ } },
+  del(k: string) { try { localStorage.removeItem(`arab-chess:${k}`); } catch { /* ignore */ } },
+  has(k: string) { try { return localStorage.getItem(`arab-chess:${k}`) != null; } catch { return false; } },
 };
 
-const settings = {
-  mode: store.get<Mode>('mode', 'ai'),
-  level: store.get<number>('level', 3),
+type Quality = 'low' | 'medium' | 'high';
+// Players who already used the 3D table keep it; new players start on the instant 2D board.
+const returning = store.has('venue') || store.has('game') || store.has('setup2');
+const prefs = {
   quality: store.get<'auto' | Quality>('quality', 'auto'),
-  hints: store.get<boolean>('hints', true),
-  sound: store.get<boolean>('sound', true),
-  hud: store.get<boolean>('hud', true),
+  sound: store.get('sound', true),
+  ambience: store.get('ambience', true),
+  sfxLevel: store.get('sfxLevel', 0.85),
+  ambLevel: store.get('ambLevel', 0.45),
+  haptics: store.get('haptics', true),
+  hints: store.get('hints2', false),
+  autoFlip: store.get('autoFlip', true),
+  hud: store.get('showHud', false),
+  venue: store.get<VenueId>('venue', 'study'),
+  board: store.get('board', 'walnut'),
+  finish: store.get('finish', 'boxwood'),
+  boardMode: store.get<BoardMode>('boardMode', returning ? '3d' : '2d'),
+  theme2d: store.get('theme2d', 'green'),
+  coords: store.get('coords', true),
+  premove: store.get('premove', true),
+  anim2d: store.get('anim2d', true),
+  setup: store.get<GameSetup & { colorChoice: 'w' | 'b' | 'r' }>('setup2', { mode: 'ai', humanColor: 'w', level: 3, tc: 'none', manualClock: false, colorChoice: 'w' }),
 };
 
-const game = new ChessGame();
-let view = new ChessView();
+// ---------------------------------------------------------------- state
+
+const host = new BoardHost($('board2d'));
 const sound = new Sound();
+const lichess = new LichessClient();
+const panel = new LearnPanel();
+let session: GameSession | null = null;
 let engine: StockfishWorkerEngine | null = null;
-let engineState: 'loading' | 'ready' | 'thinking' | 'error' | 'idle' = 'idle';
+let engineState: 'idle' | 'loading' | 'ready' | 'thinking' | 'error' = 'idle';
 let engineError = '';
 let lastInfo: SearchInfo | undefined;
 let lastThinkMs = 0;
-let busy = false; // an animation or engine reply is in flight
-let gen = 0; // bumps on new game to drop stale engine replies
+let busy = false;
+let gen = 0;
+let screen: 'home' | 'game' | 'learn' = 'home';
+let activity: Activity | null = null;
+let viewIdx = 0;
+let pendingPromo: { from: Square; to: Square; drag: boolean } | null = null;
+let premove: { from: Square; to: Square } | null = null;
+let zeitnotSecond = -1;
+let openingName = '';
+interface PlayerInfo { name: string; title?: string; rating?: number }
 
-const human = () => (settings.mode === 'ai-black' ? 'b' : 'w');
-const isHumanTurn = () => settings.mode === 'local' || game.turn === human();
+let online: {
+  id: string; color: Color; abort: AbortController; names: { w: string; b: string };
+  /** Name parts for the plates: a Latin handle is shown in its own LTR box, the rating apart. */
+  info: { w: PlayerInfo; b: PlayerInfo };
+  serverMoves: string[]; status: string; drawAsked: boolean; chat: { u: string; text: string }[]; gone?: number;
+} | null = null;
 
-function setStatus(text: string) { statusEl.textContent = text; }
+const VIEWS: [CameraView, string][] = [['three-quarter', 'ثلاثي الأرباع'], ['eye', 'مستوى العين'], ['top', 'من الأعلى']];
+const haptic = (p: number | number[]) => { if (prefs.haptics) navigator.vibrate?.(p); };
 
-function describeStatus(): string {
-  const s = game.status();
-  if (s.kind === 'checkmate') return s.winner === 'w' ? 'كش مات. فاز الأبيض' : 'كش مات. فاز الأسود';
-  if (s.kind === 'draw') {
-    const why = { stalemate: 'لا نقلة قانونية', threefold: 'تكرار ثلاثي', 'fifty-move': 'قاعدة الخمسين نقلة', 'insufficient-material': 'قطع غير كافية' }[s.reason];
-    return `تعادل (${why})`;
-  }
-  const side = game.turn === 'w' ? 'الأبيض' : 'الأسود';
-  if (engineState === 'thinking') return 'الكمبيوتر يفكر…';
-  return `${s.check ? 'كش! ' : ''}دور ${side}${settings.mode !== 'local' && isHumanTurn() ? ' (أنت)' : ''}`;
+// ---------------------------------------------------------------- helpers
+
+const isAi = () => session?.setup.mode === 'ai';
+const isOnline = () => session?.setup.mode === 'online';
+const humanColor = (): Color => session?.setup.humanColor ?? 'w';
+const aiColor = (): Color => (humanColor() === 'w' ? 'b' : 'w');
+const sideName = (c: Color) => (c === 'w' ? t('white') : t('black'));
+
+function playerName(c: Color): string {
+  if (!session) return sideName(c);
+  if (session.setup.mode === 'local') return sideName(c);
+  if (session.setup.mode === 'online') return online?.names[c] ?? sideName(c);
+  if (c === humanColor()) return 'أنت';
+  return `الكمبيوتر · ${levelById(session.setup.level).name}`;
 }
 
-function kingSquare(color: 'w' | 'b'): Square | null {
-  for (const [sq, p] of game.pieces()) if (p.type === 'k' && p.color === color) return sq;
+function piecesMap(): Map<string, PieceCode> {
+  const m = new Map<string, PieceCode>();
+  if (!session) return m;
+  for (const [sq, p] of session.game.pieces()) m.set(sq, `${p.color}${p.type}` as PieceCode);
+  return m;
+}
+
+function kingSquare(color: Color): Square | null {
+  for (const [sq, p] of session!.game.pieces()) if (p.type === 'k' && p.color === color) return sq;
   return null;
 }
 
-function refresh() {
-  const s = game.status();
-  view.setCheck(s.kind === 'playing' && s.check ? kingSquare(game.turn) : s.kind === 'checkmate' ? kingSquare(game.turn) : null);
-  setStatus(describeStatus());
+let toastTimer = 0;
+function toast(text: string, ms = 2400) {
+  const el = $('toast');
+  el.textContent = text; el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { el.hidden = true; }, ms);
 }
 
-async function applyMove(r: MoveResult, fromGesture: boolean) {
+function setStatus(text: string, alert = false) {
+  const s = $('status');
+  s.textContent = text;
+  s.classList.toggle('alert', alert);
+}
+
+const FIG: Record<string, string> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
+const figurine = (san: string) => san.replace(/[KQRBN]/g, (c) => FIG[c] ?? c);
+
+function reasonText(r: GameResult): string {
+  return ({
+    checkmate: 'كش مات', resign: 'بالاستسلام', stalemate: 'لا نقلة قانونية (Pat)', threefold: 'تعادل بالتكرار',
+    'fifty-move': 'قاعدة الخمسين نقلة', 'insufficient-material': 'لا قطع كافية للمات', agreement: 'باتفاق الطرفين',
+    timeout: 'انتهى الوقت', 'timeout-vs-insufficient': 'انتهى الوقت، والخصم لا يملك ما يكفي للمات',
+  } as Record<string, string>)[r.reason] ?? r.reason;
+}
+
+function saveGame() { if (session && !isOnline()) store.set('game', session.save()); }
+
+// ---------------------------------------------------------------- plates, strip, status
+
+function updatePlates() {
+  if (!session) return;
+  const bottomColor: Color = session.setup.mode === 'local' ? viewSide : humanColor();
+  const topColor: Color = bottomColor === 'w' ? 'b' : 'w';
+  const running = session.clock.running;
+  const turn = session.game.turn;
+  for (const [id, c] of [['plateTop', topColor], ['plateBottom', bottomColor]] as const) {
+    const el = $(id);
+    const dot = el.querySelector('.dot')!; dot.className = `dot ${c}`;
+    const nameEl = el.querySelector('.pname')!;
+    const lv = session.setup.mode === 'ai' && c !== humanColor() ? levelById(session.setup.level) : null;
+    nameEl.replaceChildren();
+    const info = session.setup.mode === 'online' ? online?.info[c] : undefined;
+    const label = document.createElement('span'); label.className = 'pn';
+    const extra = document.createElement('small'); extra.className = 'pr';
+    if (info) {
+      // Lichess handles are Latin: isolate them so the RTL bar never reorders or clips the start.
+      label.dir = 'ltr';
+      if (info.title) { const tt = document.createElement('b'); tt.className = 'ptitle'; tt.textContent = info.title; label.append(tt, ' '); }
+      label.append(info.name);
+      label.title = info.name;
+      if (info.rating) { extra.dir = 'ltr'; extra.textContent = String(info.rating); }
+    } else {
+      label.textContent = lv ? `الكمبيوتر · ${lv.name}` : playerName(c);
+      if (lv && lv.id !== 8) extra.textContent = `≈${lv.approxElo}`;
+    }
+    nameEl.append(label);
+    if (extra.textContent) nameEl.append(extra);
+    const ms = session.clock.timeLeft(c);
+    const timeEl = el.querySelector('.ptime') as HTMLElement;
+    timeEl.textContent = session.clock.timed ? formatClock(ms) : '';
+    timeEl.hidden = !session.clock.timed;
+    const low = ms != null && ms < Math.max(10000, session.clock.tc.initialMs * 0.1) && session.clock.timed;
+    el.classList.toggle('turn', !session.over && (running ? running === c : turn === c));
+    el.classList.toggle('low', !!low && !session.over);
+    el.classList.toggle('critical', ms != null && ms < 10000 && running === c && !session.over);
+    el.classList.toggle('thinking', engineState === 'thinking' && isAi() && c === aiColor());
+  }
+  host.setClockFace({ w: session.clock.timeLeft('w'), b: session.clock.timeLeft('b'), running: session.over ? null : running,
+    flagged: session.result?.reason.startsWith('timeout') ? (session.result.winner === 'w' ? 'b' : session.result.winner === 'b' ? 'w' : running) : null });
+}
+
+function updateStrip() {
+  const el = $('strip');
+  el.replaceChildren();
+  if (!session) return;
+  const hist = session.game.history();
+  const offset = session.game.startFen.split(' ')[1] === 'b' ? 1 : 0;
+  const start = Math.max(0, hist.length - 4);
+  for (let i = start; i < hist.length; i++) {
+    const s = document.createElement('span');
+    const k = i + offset;
+    s.textContent = `${k % 2 === 0 ? `${k / 2 + 1}. ` : ''}${figurine(hist[i]!)}`;
+    if (i === hist.length - 1) s.className = 'last';
+    el.append(s);
+  }
+  const list = $('moveList');
+  list.replaceChildren();
+  for (let i = 0; i < hist.length; i += 2) {
+    const li = document.createElement('li');
+    for (const j of [i, i + 1]) {
+      const sp = document.createElement('span');
+      sp.textContent = hist[j] ? figurine(hist[j]!) : '';
+      if (j === hist.length - 1) sp.className = 'last';
+      li.append(sp);
+    }
+    list.append(li);
+  }
+  list.scrollTop = list.scrollHeight;
+  const side = $('sideMoves');
+  side.replaceChildren(...list.cloneNode(true).childNodes);
+  side.scrollTop = side.scrollHeight;
+  $('openingLabel').textContent = openingName;
+}
+
+function updateStatus() {
+  if (!session) return setStatus('');
+  const st = session.game.status();
+  if (session.over) return setStatus(`انتهت المباراة: ${reasonText(session.result!)}`);
+  if (online?.gone != null) return setStatus(t('on.opponentGone', { s: online.gone }), true);
+  if (session.awaitingPress && session.awaitingPress === humanColorForPress()) return setStatus('اضغط الساعة', true);
+  if (st.kind === 'playing' && st.check) return setStatus('كِش!', true);
+  if (premove) return setStatus(t('game.premoveSet', { move: `${premove.from}-${premove.to}` }));
+  if (engineState === 'loading' && isAi()) return setStatus('يتهيأ الخصم…');
+  if (engineState === 'error' && isAi()) return setStatus(`تعذّر تشغيل المحرك: ${engineError}`, true);
+  setStatus('');
+}
+
+function humanColorForPress(): Color | null {
+  if (!session) return null;
+  return session.setup.mode === 'local' ? session.awaitingPress : humanColor();
+}
+
+function updateButtons() {
+  const s = session;
+  $<HTMLButtonElement>('undoBtn').disabled = !s || s.undoPlies() === 0 || busy && !(engineState === 'thinking');
+  $<HTMLButtonElement>('undoBtn').hidden = !!s && s.setup.mode === 'online';
+  $<HTMLButtonElement>('chatBtn').hidden = !s || s.setup.mode !== 'online';
+  $<HTMLButtonElement>('resignBtn').disabled = !s || s.over;
+  const resignLabel = $('resignBtn').querySelector('span')!;
+  resignLabel.textContent = isOnline() && s && s.moves.length < 2 ? t('on.abort') : 'استسلام';
+  $<HTMLButtonElement>('offerBtn').disabled = !s || s.over || s.moves.length < 2;
+  const clockBtn = $<HTMLButtonElement>('clockBtn');
+  clockBtn.hidden = !s || !s.setup.manualClock || !s.clock.timed;
+  clockBtn.classList.toggle('attention', !!s && !!s.awaitingPress && s.awaitingPress === humanColorForPress());
+  $<HTMLButtonElement>('viewBtn').hidden = !host.is3d;
+  $<HTMLButtonElement>('analyzeBtn').hidden = !s || s.moves.length === 0;
+}
+
+function refresh() {
+  if (!session) return;
+  const st = session.game.status();
+  host.setCheck(st.kind === 'playing' && st.check ? kingSquare(session.game.turn) : st.kind === 'checkmate' ? kingSquare(session.game.turn) : null);
+  updatePlates(); updateStrip(); updateStatus(); updateButtons();
+}
+
+function updateOpening() {
+  if (!session) return;
+  const s = session;
+  if (s.moves.length > 30) return;
+  void classify(s.game.startFen, s.game.historyUci()).then((c) => { if (c && session === s) { openingName = t('game.opening', { name: `${c.eco} · ${c.name}` }); $('openingLabel').textContent = openingName; } });
+}
+
+// ---------------------------------------------------------------- moves
+
+let viewSide: Color = 'w';
+
+async function commitMove(from: Square, to: Square, promo: PieceType | undefined, drag: boolean) {
+  if (!session) return;
+  const r = session.play(from, to, promo);
+  if (!r) { await host.setPosition(piecesMap()); return; }
+  if (isOnline()) void sendOnlineMove(r.uci);
+  await showMove(r, drag);
+}
+
+async function showMove(r: MoveResult, fromGesture: boolean) {
   busy = true;
-  const animation = view.animateMove({ ...r, captureSquare: r.captureSquare }, fromGesture);
-  if (!fromGesture) setTimeout(() => sound.place(r.captured ? 1.2 : 0.9, !!r.captured), 400);
-  else if (r.captured) setTimeout(() => sound.capture(), 120);
-  await animation;
+  updateButtons();
+  if (r.captured) {
+    if (fromGesture || !host.is3d) sound.capture(host.pieceBody);
+    else setTimeout(() => sound.capture(host.pieceBody), 330);
+  }
+  host.notePosition(piecesMap());
+  await host.animateMove({ ...r }, fromGesture);
+  // The 2D board does not report landings: give it the placement sound here.
+  if (!host.is3d) sound.place({ piece: r.piece, board: 'wood', body: 'wood', surface: 'board', force: r.captured ? 1.1 : 0.85 });
   busy = false;
+  afterMove(r);
+}
+
+function afterMove(r: MoveResult) {
+  if (!session) return;
+  if (!session.setup.manualClock && session.clock.timed && !session.over) {
+    setTimeout(() => { host.pressClock(r.color); if (host.is3d) sound.clockPress(); }, 140);
+  }
+  if (session.setup.manualClock && isAi() && r.color === aiColor() && !session.over) {
+    setTimeout(() => {
+      if (session?.pressClock(r.color)) { host.pressClock(r.color); sound.clockPress(); refresh(); saveGame(); maybeEngineMove(); }
+    }, 260 + Math.random() * 300);
+  }
+  const st = session.game.status();
+  if (st.kind === 'playing' && st.check) {
+    sound.check();
+    haptic(r.color === humanColor() || session.setup.mode === 'local' ? 12 : [18, 60, 18]);
+  }
+  saveGame();
   refresh();
-  if (settings.mode === 'local' && game.status().kind === 'playing') view.setOrientation(game.turn);
+  if (session.moves.length <= 30) updateOpening();
+  if (session.over) { void endGame(session.result!); return; }
+  if (session.setup.mode === 'local' && prefs.autoFlip && !session.setup.manualClock) flipTo(session.game.turn);
+  // The opponent just moved: play the queued premove at once.
+  if (premove && session.setup.mode !== 'local' && r.color !== humanColor()) { setTimeout(playPremove, 0); return; }
   maybeEngineMove();
+}
+
+function playPremove() {
+  const p = premove;
+  clearPremove(false);
+  if (!p || !session || !session.humanMayMove(humanColor())) return;
+  if (!session.game.legalTargets(p.from).includes(p.to)) { toast(t('game.premoveOff'), 1200); return; }
+  const promo: PieceType | undefined = session.game.isPromotion(p.from, p.to) ? 'q' : undefined;
+  void commitMove(p.from, p.to, promo, false);
+}
+
+function clearPremove(render = true) {
+  premove = null;
+  host.setPremove(null, null);
+  if (render) updateStatus();
+}
+
+function flipTo(c: Color) {
+  viewSide = c;
+  host.setOrientation(c, VIEWS[viewIdx]![0]);
+  updatePlates();
+}
+
+function pressHumanClock() {
+  if (!session || !session.awaitingPress) return;
+  const who = session.awaitingPress;
+  if (isAi() && who !== humanColor()) return;
+  if (session.pressClock(who)) {
+    host.pressClock(who); sound.clockPress(); haptic(10);
+    refresh(); saveGame();
+    if (session.setup.mode === 'local' && prefs.autoFlip) flipTo(session.game.turn);
+    maybeEngineMove();
+  }
 }
 
 // ---------------------------------------------------------------- engine
 
 async function ensureEngine(): Promise<StockfishWorkerEngine | null> {
   if (engine) return engine;
-  if (engineState === 'loading') return null;
-  engineState = 'loading';
+  if (engineState === 'loading') { while (engineState === 'loading') await new Promise((r) => setTimeout(r, 100)); return engine; }
+  engineState = 'loading'; updateStatus();
   const e = new StockfishWorkerEngine({ scriptUrl: new URL('engine/stockfish-18-lite-single.js', document.baseURI).href });
   try {
     await e.init();
@@ -94,217 +372,1111 @@ async function ensureEngine(): Promise<StockfishWorkerEngine | null> {
 }
 
 async function maybeEngineMove() {
-  if (settings.mode === 'local' || isHumanTurn() || game.status().kind !== 'playing' || busy) return;
+  const s = session;
+  if (!s || s.setup.mode !== 'ai' || !s.computerToMove || busy || screen !== 'game') return;
+  if (s.setup.manualClock && s.awaitingPress) return;
   const e = await ensureEngine();
-  if (!e) return;
+  if (!e || session !== s || !s.computerToMove || busy || screen !== 'game') return;
   const my = gen;
   engineState = 'thinking'; refresh();
-  const lv = LEVELS[settings.level - 1] ?? LEVELS[2]!;
+  const lv = levelById(s.setup.level);
   const t0 = performance.now();
+  const left = s.clock.timeLeft(s.game.turn);
+  const inc = s.clock.tc.incrementMs;
+  const budget = left == null ? Infinity : Math.max(60, left / 35 + inc * 0.7);
+  const search = { ...lv.search, movetimeMs: Math.min(lv.search.movetimeMs ?? 1000, budget) };
   try {
-    const res = await e.search(game.fen, lv, (i) => { lastInfo = i; });
+    const legal = s.game.legalMovesUci();
+    const res = await e.search(s.game.fen, search, (i) => { lastInfo = i; });
     lastThinkMs = res.elapsedMs;
-    // Human-feeling pause: never answer in under ~0.6 s.
-    const wait = Math.max(0, 600 - (performance.now() - t0));
+    let move = res.bestMove;
+    if (lv.human) {
+      const cands = res.lines.map((l) => ({ move: l.pv[0] ?? '', scoreCp: l.scoreCp, mate: l.mate })).filter((c) => c.move);
+      move = chooseHumanMove(lv, cands, legal) ?? move;
+    }
+    const last = s.lastMove;
+    let delay = thinkDelayMs(lv, { legalCount: legal.length, ply: s.moves.length, recapture: !!last?.captured && move.slice(2, 4) === last.to });
+    if (left != null) delay = Math.min(delay, Math.max(0, left * 0.04));
+    const wait = Math.max(0, delay - (performance.now() - t0));
     await new Promise((r) => setTimeout(r, wait));
-    if (my !== gen) return;
+    if (my !== gen || session !== s || s.over) return;
     engineState = 'ready';
-    const r = game.moveUci(res.bestMove);
-    if (r) await applyMove(r, false); else refresh();
+    const r = s.playUci(move);
+    if (r) await showMove(r, false); else refresh();
   } catch (err) {
     engineState = 'error'; engineError = (err as Error).message; refresh();
   }
 }
 
-// ---------------------------------------------------------------- gestures
-
-function bindGestures() {
-  view.bindGestures({
-    canPick(sq) {
-      if (busy || game.status().kind !== 'playing' || !isHumanTurn()) return false;
-      const p = game.pieceAt(sq as Square);
-      return !!p && p.color === game.turn;
-    },
-    targets: (sq) => game.legalTargets(sq as Square),
-    onPickUp() { sound.lift(); navigator.vibrate?.(8); },
-    onDrop(speed) { sound.place(Math.min(1.6, 0.6 + speed * 0.04), false); navigator.vibrate?.(14); },
-    onMove(from, to) {
-      const r = game.move(from as Square, to as Square, 'q');
-      if (!r) return;
-      // Drag already put the piece on its square; a tap-to-move still needs the flight.
-      void applyMove(r, view.lastGestureWasDrag);
-    },
-  });
+function stopEngine() {
+  gen++;
+  engine?.stop();
+  if (engineState === 'thinking') engineState = 'ready';
 }
 
-// ---------------------------------------------------------------- HUD
+// ---------------------------------------------------------------- game flow
 
-const hud = $('hud');
-const fpsEl = $('fps');
-const msEl = $('ms');
-const grid = $('hudgrid');
-let autoLowSince = 0;
+function startGame(setup: GameSetup, moves: string[] = []) {
+  stopEngine();
+  leaveActivity();
+  closeSheets();
+  clearPremove(false);
+  busy = false;
+  if (online && setup.mode !== 'online') stopOnline();
+  session = new GameSession(setup);
+  for (const m of moves) if (!session.playUci(m)) break;
+  openingName = '';
+  if (setup.mode !== 'online') store.del('game');
+  host.reset();
+  host.setPlayerNames(playerName('w'), playerName('b'));
+  viewSide = setup.mode === 'local' ? session.game.turn : setup.humanColor;
+  enterGame();
+  void resyncGame();
+  saveGame();
+  updateOpening();
+  setTimeout(() => sound.place({ piece: 'k', board: host.boardSound, body: host.pieceBody, surface: 'board', force: 0.5 }), 200);
+  if (setup.mode === 'ai') void ensureEngine();
+  maybeEngineMove();
+}
+
+/** Redraw the game on whichever view is active (mode switch, resume). Game state is untouched. */
+async function resyncGame() {
+  if (!session) return;
+  host.setOrientation(viewSide, VIEWS[viewIdx]![0]);
+  await host.setPosition(piecesMap(), false);
+  const lm = session.lastMove;
+  host.markLastMove(lm?.from ?? null, lm?.to ?? null);
+  host.setPlayerNames(playerName('w'), playerName('b'));
+  host.notePosition(piecesMap());
+  host.setPremove(premove?.from ?? null, premove?.to ?? null);
+  host.setArrows([]);
+  refresh();
+}
+
+function enterGame() {
+  screen = 'game';
+  document.body.classList.remove('on-home', 'in-learn');
+  document.body.classList.add('in-game');
+  host.setShowcase(false);
+  session?.clock.resume();
+  layoutSoon();
+}
+
+async function resumeGame() {
+  if (!session) return;
+  closeSheets();
+  leaveActivity();
+  viewSide = session.setup.mode === 'local' ? (prefs.autoFlip ? session.game.turn : 'w') : humanColor();
+  enterGame();
+  await resyncGame();
+  updateOpening();
+  if (isAi()) void ensureEngine();
+  maybeEngineMove();
+}
+
+function goHome() {
+  closeSheets();
+  stopEngine();
+  leaveActivity();
+  if (session && !session.over && !isOnline()) { session.clock.pause(); saveGame(); }
+  screen = 'home';
+  document.body.classList.add('on-home');
+  document.body.classList.remove('in-game', 'in-learn');
+  host.clearSelection();
+  host.setArrows([]);
+  host.setShowcase(true);
+  updateHome();
+  layoutSoon();
+}
+
+async function endGame(r: GameResult) {
+  stopEngine();
+  clearPremove(false);
+  saveGame();
+  refresh();
+  const s = session!;
+  const mine = s.setup.mode === 'local' ? null : humanColor();
+  const kind: 'win' | 'loss' | 'draw' = r.winner == null ? 'draw' : mine == null ? 'win' : r.winner === mine ? 'win' : 'loss';
+  haptic(kind === 'loss' ? [40, 80, 40] : kind === 'win' ? [20, 50, 20, 50, 60] : 30);
+  if (r.reason === 'checkmate' || r.reason === 'resign' || r.reason === 'timeout') {
+    const loser: Color = r.winner === 'w' ? 'b' : 'w';
+    setTimeout(() => sound.gameEnd(kind), r.reason === 'checkmate' ? 700 : 300);
+    await new Promise((res) => setTimeout(res, r.reason === 'checkmate' ? 650 : 250));
+    const kSq = kingSquare(loser);
+    if (r.reason === 'checkmate' && kSq) host.focusSquare(kSq);
+    await host.toppleKing(loser);
+  } else {
+    sound.gameEnd('draw');
+  }
+  await new Promise((res) => setTimeout(res, 1100));
+  if (session !== s || screen !== 'game') return;
+  showResult(r, kind);
+}
+
+function showResult(r: GameResult, kind: 'win' | 'loss' | 'draw') {
+  const s = session!;
+  const local = s.setup.mode === 'local';
+  $('resultMark').textContent = kind === 'draw' ? '½' : r.winner === 'w' ? '♔' : '♚';
+  $('resultTitle').textContent = kind === 'draw' ? 'تعادل' : local ? `فاز ${sideName(r.winner!)}` : kind === 'win' ? 'فزت!' : 'خسرت هذه المرة';
+  $('resultText').textContent = reasonText(r);
+  const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
+  $('resultStats').textContent = `${Math.ceil(s.moves.length / 2)} نقلة · نحو ${mins} دقيقة${isAi() ? ` · ${levelById(s.setup.level).name}` : ''}`;
+  $('rematchBtn').hidden = isOnline();
+  openSheet('resultSheet');
+}
+
+async function undo() {
+  if (!session || isOnline()) return;
+  if (engineState === 'thinking') stopEngine();
+  if (busy) return;
+  const removed = session.undo();
+  if (!removed.length) return;
+  clearPremove(false);
+  sound.ui();
+  await host.setPosition(piecesMap());
+  const lm = session.lastMove;
+  host.markLastMove(lm?.from ?? null, lm?.to ?? null);
+  host.notePosition(piecesMap());
+  if (session.setup.mode === 'local' && prefs.autoFlip) flipTo(session.game.turn);
+  saveGame();
+  refresh();
+  maybeEngineMove();
+}
+
+function analyseCurrent() {
+  if (!session) return;
+  const s = session;
+  openAnalysis({ startFen: s.game.startFen, moves: s.game.historyUci(), names: { w: playerName('w'), b: playerName('b') }, orientation: s.setup.mode === 'local' ? 'w' : humanColor() });
+}
+
+// ---------------------------------------------------------------- gestures
+
+const gameGestures: GestureHandlers = {
+  canPick(sq) {
+    if (!session || busy || screen !== 'game') return false;
+    const p = session.game.pieceAt(sq as Square);
+    if (!p || !session.humanMayMove(p.color)) return false;
+    if (session.setup.manualClock && session.awaitingPress) { toast('اضغط الساعة أولاً'); return false; }
+    if (premove) clearPremove();
+    return true;
+  },
+  targets: (sq) => session?.game.legalTargets(sq as Square) ?? [],
+  onPickUp(sq) {
+    const p = session?.game.pieceAt(sq as Square);
+    sound.lift(p?.type ?? 'p'); haptic(6);
+    document.body.classList.remove('calm');
+  },
+  onDrop(speed) { haptic(Math.min(22, 8 + Math.round(speed * 0.4))); },
+  onMove(from, to) {
+    if (!session) return;
+    const drag = host.lastGestureWasDrag;
+    if (session.game.isPromotion(from as Square, to as Square)) {
+      pendingPromo = { from: from as Square, to: to as Square, drag };
+      openSheet('promoSheet');
+      return;
+    }
+    void commitMove(from as Square, to as Square, undefined, drag);
+  },
+  onClockTap() { pressHumanClock(); },
+  canPremove(sq) {
+    if (!prefs.premove || !session || session.over || session.setup.mode === 'local' || screen !== 'game') return false;
+    const p = session.game.pieceAt(sq as Square);
+    return !!p && p.color === humanColor() && session.game.turn !== humanColor();
+  },
+  premoveTargets: (sq) => (session ? premoveTargets(session.game.pieces(), sq as Square) : []),
+  onPremove(from, to) {
+    premove = { from: from as Square, to: to as Square };
+    host.setPremove(from, to);
+    haptic(6);
+    updateStatus();
+    // The reply may already have arrived while the piece was in the hand.
+    if (session && session.humanMayMove(humanColor()) && !busy) playPremove();
+  },
+  onPremoveCancel() { clearPremove(); },
+};
+
+function bindGestures() {
+  // One dispatcher: the active learning activity, otherwise the game.
+  const route = <K extends keyof GestureHandlers>(k: K) => ((...a: unknown[]) => {
+    const h = (screen === 'learn' && activity ? activity.gestures : gameGestures) as GestureHandlers;
+    const fn = h[k] as ((...x: unknown[]) => unknown) | undefined;
+    return fn?.(...a);
+  }) as NonNullable<GestureHandlers[K]>;
+  host.bindGestures({
+    canPick: (sq) => !!route('canPick')(sq),
+    targets: (sq) => (route('targets')(sq) as string[] | undefined) ?? [],
+    onMove: route('onMove'), onPickUp: route('onPickUp'), onDrop: route('onDrop'), onClockTap: route('onClockTap'),
+    canPremove: (sq) => !!route('canPremove')(sq),
+    premoveTargets: (sq) => (route('premoveTargets')(sq) as string[] | undefined) ?? [],
+    onPremove: route('onPremove'), onPremoveCancel: route('onPremoveCancel'),
+  });
+  host.onLand = (e) => {
+    if (e.topple) { sound.topple(host.boardSound); return; }
+    sound.place({ piece: e.code[1]!, board: host.boardSound, body: host.pieceBody, surface: e.surface, force: e.force });
+  };
+}
+
+// ---------------------------------------------------------------- 2D / 3D
+
+let loading3dToast = false;
+function show3dProgress(pct: number) {
+  const pill = $('load3d');
+  pill.hidden = pct >= 100;
+  $('load3dText').textContent = t('mode.loading3d', { pct: Math.round(pct) });
+  $<HTMLSpanElement>('load3dBar').style.width = `${pct}%`;
+}
+
+/** Load 3D (once) and switch to it. Game state and clocks keep running meanwhile. */
+async function want3d(): Promise<boolean> {
+  if (host.state3d === 'failed') { toast(t('mode.failed3d'), 4200); return false; }
+  if (!host.v3) {
+    show3dProgress(2);
+    const forceGl2 = new URLSearchParams(location.search).get('gl') === 'webgl2';
+    const v = await host.load3d({
+      canvas: $<HTMLCanvasElement>('c'), onProgress: (p) => show3dProgress(p),
+      quality: prefs.quality === 'auto' ? undefined : prefs.quality,
+      venue: prefs.venue, board: prefs.board, finish: prefs.finish, forceWebgl2: forceGl2, plain: new URLSearchParams(location.search).get('plain') === '1',
+    });
+    $('load3d').hidden = true;
+    if (!v) {
+      prefs.boardMode = '2d'; store.set('boardMode', '2d');
+      toast(`${t('mode.failed3d')} (${host.error3d.slice(0, 90)})`, 9000);
+      console.error('[arab-chess] 3D error:', host.error3d);
+      updateModeButtons();
+      return false;
+    }
+    applyVenueSound();
+    if (loading3dToast) toast(t('mode.ready3d'), 1400);
+  }
+  if (prefs.boardMode !== '3d') return false; // the player changed their mind while it loaded
+  host.setMode('3d');
+  return true;
+}
+
+async function setBoardMode(mode: BoardMode, remember = true) {
+  prefs.boardMode = mode;
+  if (remember) store.set('boardMode', mode);
+  updateModeButtons();
+  if (mode === '3d') { loading3dToast = true; await want3d(); }
+  else host.setMode('2d');
+  updateModeButtons();
+  layoutSoon();
+}
+
+function updateModeButtons() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.mode-toggle')) {
+    b.textContent = host.mode === '3d' ? '2D' : '3D';
+    b.title = t('mode.toggle');
+    b.classList.toggle('busy', host.state3d === 'loading');
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#segBoardMode button, #segBoardMode2 button')) b.classList.toggle('on', b.dataset.v === prefs.boardMode);
+  updateButtons();
+}
+
+function onHostSwitch() {
+  host.setShowcase(screen === 'home');
+  if (screen === 'game') void resyncGame();
+  else if (screen === 'learn' && activity) void activity.resync();
+  else { void host.syncAll(session ? piecesMap() : startPieces()); host.setShowcase(true); }
+  host.showHints = prefs.hints || screen === 'learn';
+  applyVenueSound();
+  updateHome();
+  layoutSoon();
+}
+
+function startPieces(): Map<string, PieceCode> {
+  const m = new Map<string, PieceCode>();
+  const back = 'rnbqkbnr';
+  for (let f = 0; f < 8; f++) {
+    const file = 'abcdefgh'[f]!;
+    m.set(`${file}1`, `w${back[f]}` as PieceCode); m.set(`${file}2`, 'wp');
+    m.set(`${file}8`, `b${back[f]}` as PieceCode); m.set(`${file}7`, 'bp');
+  }
+  return m;
+}
+
+// ---------------------------------------------------------------- layout
+
+/** Size the 2D board to the free space between the top and bottom chrome (and the side panel on desktop). */
+function layout() {
+  const top = screen === 'learn' ? $('learnTop') : screen === 'game' ? $('topBar') : null;
+  const bottom = screen === 'learn' ? $('learnPanel') : screen === 'game' ? $('bottomBar') : null;
+  const wide = innerWidth >= 900 && innerWidth / innerHeight > 1.2;
+  document.body.classList.toggle('wide', wide);
+  let tH = top ? top.getBoundingClientRect().bottom : 0;
+  let bH = bottom && !(wide && screen === 'learn') ? innerHeight - bottom.getBoundingClientRect().top : 0;
+  if (screen === 'game' && !wide) bH += 34; // the move strip sits above the bar
+  let sideW = wide && (screen === 'learn' || screen === 'game') ? Math.min(420, innerWidth * 0.32) : 0;
+  if (screen === 'home') {
+    // The board rests behind the home card: above it on phones, beside it on wide screens.
+    const card = document.querySelector('.home-card')!.getBoundingClientRect();
+    if (wide) { sideW = innerWidth - card.left + 40; tH = 0; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
+  }
+  const evalW = screen === 'learn' && !$('evalBar').hidden ? 22 : 0;
+  const pad = wide ? 18 : 6;
+  const availW = innerWidth - sideW - pad * 2 - evalW;
+  const availH = innerHeight - tH - bH - pad * 2;
+  const size = Math.max(160, Math.floor(Math.min(availW, availH) / 8) * 8);
+  const wrap = $('board2d');
+  wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
+  const left = wide ? pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2;
+  wrap.style.left = `${Math.round(left)}px`;
+  wrap.style.top = `${Math.round(tH + pad + (availH - size) / 2)}px`;
+  const ev = $('evalBar');
+  ev.style.left = `${Math.round(left - evalW)}px`; ev.style.top = wrap.style.top; ev.style.height = `${size}px`;
+  document.documentElement.style.setProperty('--side-w', `${sideW}px`);
+}
+let layoutRaf = 0;
+function layoutSoon() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnimationFrame(() => { layout(); layoutRaf = requestAnimationFrame(layout); }); }
+
+// ---------------------------------------------------------------- sheets
+
+const SHEETS = ['setupSheet', 'gallerySheet', 'settingsSheet', 'moreSheet', 'movesSheet', 'promoSheet', 'confirmSheet', 'resultSheet',
+  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet'];
+function openSheet(id: string) {
+  for (const s of SHEETS) $(s).hidden = s !== id;
+  $('scrim').hidden = false;
+  if (id === 'onlineSheet') renderOnline();
+}
+function closeSheets() {
+  for (const s of SHEETS) $(s).hidden = true;
+  $('scrim').hidden = true;
+  if (pendingPromo) {
+    pendingPromo = null;
+    void host.setPosition(piecesMap());
+  }
+}
+
+let confirmCb: (() => void) | null = null;
+let confirmNoCb: (() => void) | null = null;
+function confirm(title: string, text: string, yes: string, no: string, cb: () => void, onNo?: () => void) {
+  $('confirmTitle').textContent = title; $('confirmText').textContent = text;
+  $('confirmYes').textContent = yes; $('confirmNo').textContent = no;
+  confirmCb = cb; confirmNoCb = onNo ?? null;
+  openSheet('confirmSheet');
+}
+
+function seg(id: string, value: string, onPick: (v: string) => void) {
+  const el = $(id);
+  const set = (v: string) => { for (const b of el.querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
+  set(value);
+  el.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b?.dataset.v) return;
+    sound.ui(); set(b.dataset.v); onPick(b.dataset.v);
+  };
+}
+
+function buildSetup() {
+  const draft = { ...prefs.setup };
+  const refreshFields = () => {
+    $('colorField').hidden = draft.mode === 'local';
+    $('levelField').hidden = draft.mode === 'local';
+  };
+  seg('segMode', draft.mode === 'online' ? 'ai' : draft.mode, (v) => { draft.mode = v as 'ai' | 'local'; refreshFields(); });
+  seg('segColor', draft.colorChoice, (v) => { draft.colorChoice = v as 'w' | 'b' | 'r'; });
+  seg('segBoardMode2', prefs.boardMode, (v) => { void setBoardMode(v as BoardMode); });
+  const levels = $('levels');
+  levels.replaceChildren(...LEVELS.map((l) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<span></span><small></small>`;
+    b.querySelector('span')!.textContent = l.name;
+    b.querySelector('small')!.textContent = l.id === 8 ? 'Stockfish كامل' : `≈ ${l.approxElo}`;
+    b.classList.toggle('on', l.id === draft.level);
+    b.onclick = () => { sound.ui(); draft.level = l.id; for (const x of levels.children) x.classList.toggle('on', x === b); };
+    return b;
+  }));
+  const times = $('times');
+  const cat: Record<string, string> = { untimed: 'تأمّل بلا ساعة', bullet: 'رصاصة', blitz: 'خاطف', rapid: 'سريع', classical: 'كلاسيكي' };
+  times.replaceChildren(...TIME_CONTROLS.map((tc) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<span dir="ltr"></span><small></small>`;
+    b.querySelector('span')!.textContent = tc.id === 'none' ? '∞' : tc.name;
+    b.querySelector('small')!.textContent = cat[tc.category]!;
+    b.classList.toggle('on', tc.id === (draft.tc ?? 'none'));
+    b.onclick = () => { sound.ui(); draft.tc = tc.id; for (const x of times.children) x.classList.toggle('on', x === b); };
+    return b;
+  }));
+  const manual = $<HTMLInputElement>('manualClock');
+  manual.checked = !!draft.manualClock;
+  manual.onchange = () => { draft.manualClock = manual.checked; };
+  const hints = $<HTMLInputElement>('hintsSetup');
+  hints.checked = prefs.hints;
+  hints.onchange = () => { prefs.hints = hints.checked; host.showHints = hints.checked; store.set('hints2', prefs.hints); $<HTMLInputElement>('hints').checked = hints.checked; };
+  refreshFields();
+  $('startBtn').onclick = () => {
+    const hc: Color = draft.colorChoice === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : draft.colorChoice;
+    prefs.setup = { ...draft };
+    store.set('setup2', prefs.setup);
+    startGame({ mode: draft.mode === 'online' ? 'ai' : draft.mode, humanColor: hc, level: draft.level, tc: draft.tc ?? 'none', manualClock: !!draft.manualClock && timeControlById(draft.tc).initialMs > 0 });
+  };
+}
+
+let galleryTab: 'venue' | 'board' | 'finish' = 'venue';
+async function openGallery() {
+  if (!host.v3) {
+    if (!(await setBoardMode('3d').then(() => host.is3d))) return;
+  } else if (!host.is3d) await setBoardMode('3d');
+  const R = await import('@arab-chess/render');
+  seg('galleryTabs', galleryTab, (v) => { galleryTab = v as typeof galleryTab; renderCards(R); });
+  renderCards(R);
+  openSheet('gallerySheet');
+}
+function renderCards(R: typeof import('@arab-chess/render')) {
+  const v3 = host.v3!;
+  const cards = $('cards');
+  const items = galleryTab === 'venue' ? VENUES.map((v) => ({ id: v.id, name: v.name, desc: v.description, sw: v.swatch as string[] }))
+    : galleryTab === 'board' ? R.BOARDS.map((b) => ({ id: b.id, name: b.name, desc: b.description, sw: b.swatch as string[] }))
+    : R.FINISHES.map((f) => ({ id: f.id, name: f.name, desc: f.description, sw: f.swatch as string[] }));
+  const current = galleryTab === 'venue' ? v3.venueId : galleryTab === 'board' ? v3.boardId : v3.finishId;
+  cards.replaceChildren(...items.map((it) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'card';
+    b.classList.toggle('on', it.id === current);
+    const sw = document.createElement('div'); sw.className = 'sw';
+    for (const c of it.sw) { const i = document.createElement('i'); i.style.background = c; sw.append(i); }
+    const name = document.createElement('b'); name.textContent = it.name;
+    const desc = document.createElement('span'); desc.textContent = it.desc;
+    b.append(sw, name, desc);
+    b.onclick = () => {
+      sound.ui();
+      if (galleryTab === 'venue') { v3.setVenue(it.id as VenueId); prefs.venue = it.id as VenueId; store.set('venue', prefs.venue); applyVenueSound(); }
+      else if (galleryTab === 'board') { v3.setBoard(it.id); prefs.board = it.id; store.set('board', it.id); }
+      else { v3.setFinish(it.id); prefs.finish = it.id; store.set('finish', it.id); }
+      if (session) host.notePosition(piecesMap());
+      updateHome();
+      renderCards(R);
+    };
+    return b;
+  }));
+}
+
+function applyVenueSound() {
+  const v = venueById(host.v3?.venueId ?? prefs.venue);
+  sound.setVenue(v.reverb, v.ambience);
+}
+
+// ---------------------------------------------------------------- learning hub
+
+let analysis: Analysis | null = null;
+const learnCtx: LearnCtx = {
+  host, sound, panel, lichess, toast, haptic,
+  engine: () => ensureEngine(),
+  enter(a, side) {
+    stopEngine();
+    if (session && !session.over && !isOnline()) { session.clock.pause(); saveGame(); }
+    if (activity && activity !== a) activity.leave();
+    activity = a;
+    closeSheets();
+    screen = 'learn';
+    document.body.classList.remove('on-home', 'in-game');
+    document.body.classList.add('in-learn');
+    clearPremove(false);
+    host.showHints = true;
+    host.setShowcase(false);
+    host.setOrientation(side, 'three-quarter');
+    panel.setEval(null);
+    panel.setExtra(null);
+    layoutSoon();
+  },
+  exit() { goHome(); },
+  startGame: (setup, moves) => startGame(setup, moves),
+  openAnalysis: (o) => openAnalysis(o),
+  openSheet, closeSheets,
+  store,
+  isMobile: isMobile(),
+};
+
+function leaveActivity() {
+  if (!activity) return;
+  activity.leave();
+  activity = null;
+  host.showHints = prefs.hints;
+  panel.setEval(null);
+}
+
+function openAnalysis(o: { startFen: string; moves: string[]; names?: { w: string; b: string }; orientation?: Color; focusPly?: number }) {
+  closeSheets();
+  analysis = new Analysis(learnCtx);
+  void analysis.start(o);
+}
+
+const openings = new OpeningsHub(learnCtx);
+const puzzles = new PuzzleTrainer(learnCtx);
+
+function openPuzzleMenu() {
+  const list = $('puzzleCats');
+  list.replaceChildren(...PUZZLE_CATS.map((c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat';
+    b.textContent = t(`pz.cat.${c}` as never);
+    b.onclick = () => { sound.ui(); closeSheets(); void puzzles.start(c as PuzzleCat); };
+    return b;
+  }));
+  $('puzzleRating').textContent = t('pz.rating', { r: puzzles.rating });
+  $('dailyBtn').onclick = () => { closeSheets(); void puzzles.daily(); };
+  openSheet('puzzleSheet');
+}
+
+function openImport() {
+  const ta = $<HTMLTextAreaElement>('importText');
+  const parse = (): { startFen: string; moves: string[]; names?: { w: string; b: string } } | null => {
+    const txt = ta.value.trim();
+    if (!txt) return null;
+    if (!fenError(txt)) return { startFen: txt, moves: [] };
+    try {
+      const p = parsePgn(txt);
+      return { startFen: p.startFen, moves: p.moves, names: { w: p.headers.White ?? t('white'), b: p.headers.Black ?? t('black') } };
+    } catch { return null; }
+  };
+  $('importAnalyze').onclick = () => {
+    const p = parse(); if (!p) { toast(t('game.importBad'), 3000); return; }
+    openAnalysis({ ...p, focusPly: p.moves.length });
+  };
+  $('importPlay').onclick = () => {
+    const p = parse(); if (!p) { toast(t('game.importBad'), 3000); return; }
+    const turnAfter = (p.moves.length % 2 === 0) === (p.startFen.split(' ')[1] === 'w') ? 'w' : 'b';
+    startGame({ mode: 'ai', humanColor: turnAfter, level: 4, tc: 'none', manualClock: false, ...(p.startFen !== START_FEN ? { fen: p.startFen } : {}) }, p.moves);
+  };
+  $('importPaste').onclick = async () => { try { ta.value = await navigator.clipboard.readText(); } catch { ta.focus(); } };
+  openSheet('importSheet');
+}
+
+// ---------------------------------------------------------------- online (Lichess)
+
+const ONLINE_TC: { label: string; minutes?: number; increment?: number; days?: number }[] = [
+  { label: '10+0', minutes: 10, increment: 0 }, { label: '10+5', minutes: 10, increment: 5 }, { label: '15+10', minutes: 15, increment: 10 },
+  { label: '30+0', minutes: 30, increment: 0 }, { label: '30+20', minutes: 30, increment: 20 },
+  { label: '1', days: 1 }, { label: '3', days: 3 }, { label: '7', days: 7 },
+];
+let onlineTc = store.get('onlineTc', 1);
+let onlineRated = store.get('onlineRated', false);
+let seeking: AbortController | null = null;
+let eventsStatus: 'connected' | 'reconnecting' | 'stopped' | 'auth' | 'off' = 'off';
+
+function onlineErr(e: unknown) {
+  if (e instanceof LichessError) {
+    if (e.kind === 'auth') { toast(t('on.expired'), 4200); renderOnline(); return; }
+    if (e.kind === 'rate') { toast(t('on.rate'), 4200); return; }
+    if (e.kind === 'network') { toast(t('on.network'), 4200); return; }
+    toast(t('on.error', { msg: e.message }), 4200); return;
+  }
+  if ((e as Error)?.name === 'AbortError') return;
+  toast(t('on.network'), 4200);
+}
+
+function renderOnline() {
+  const box = $('onlineBody');
+  const logged = lichess.loggedIn;
+  $('onlineLogin').hidden = logged;
+  $('onlineLogged').hidden = !logged;
+  if (!logged) return;
+  $('onlineHello').textContent = t('on.hello', { name: lichess.user?.username ?? '…' });
+  const r = lichess.user?.perfs;
+  $('onlineRatings').textContent = r ? ['rapid', 'classical', 'correspondence'].filter((k) => r[k]).map((k) => `${({ rapid: 'سريع', classical: 'كلاسيكي', correspondence: 'مراسلة' } as Record<string, string>)[k]} ${r[k]!.rating}`).join(' · ') : '';
+  $('onlineConn').textContent = eventsStatus === 'reconnecting' ? t('on.reconnecting') : eventsStatus === 'connected' ? t('on.connected') : '';
+  const tcs = $('onlineTimes');
+  tcs.replaceChildren(...ONLINE_TC.map((tc, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<span dir="ltr"></span><small></small>`;
+    b.querySelector('span')!.textContent = tc.days ? `${tc.days}d` : tc.label;
+    b.querySelector('small')!.textContent = tc.days ? t('on.days', { n: tc.days }) : (tc.minutes! + 40 * tc.increment! / 60) >= 25 ? 'كلاسيكي' : 'سريع';
+    b.classList.toggle('on', i === onlineTc);
+    b.onclick = () => { onlineTc = i; store.set('onlineTc', i); renderOnline(); };
+    return b;
+  }));
+  const rated = $<HTMLInputElement>('onlineRated');
+  rated.checked = onlineRated; rated.onchange = () => { onlineRated = rated.checked; store.set('onlineRated', onlineRated); };
+  $('seekBtn').hidden = !!seeking; $('seekCancel').hidden = !seeking; $('seekStatus').hidden = !seeking;
+  void box;
+  void lichess.ongoing().then((games) => {
+    const list = $('ongoing');
+    list.replaceChildren(...games.map((g) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.textContent = `${g.opponent?.username ?? '?'} · ${g.speed ?? ''}`;
+      b.onclick = () => { closeSheets(); void startOnline(g.gameId); };
+      return b;
+    }));
+    $('ongoingWrap').hidden = games.length === 0;
+  }).catch(() => { $('ongoingWrap').hidden = true; });
+}
+
+async function seek() {
+  const tc = ONLINE_TC[onlineTc]!;
+  seeking = new AbortController();
+  renderOnline();
+  try {
+    await lichess.seek({ minutes: tc.minutes, increment: tc.increment, days: tc.days, rated: onlineRated, color: 'random' }, seeking.signal);
+    if (tc.days) toast(t('on.seeking'), 3000);
+  } catch (e) { onlineErr(e); }
+  seeking = null;
+  if (!$('onlineSheet').hidden) renderOnline();
+}
+
+async function challenge() {
+  const name = $<HTMLInputElement>('challengeUser').value.trim();
+  if (!name) return;
+  const tc = ONLINE_TC[onlineTc]!;
+  try { await lichess.challenge(name, { minutes: tc.minutes, increment: tc.increment, days: tc.days, rated: onlineRated, color: 'random' }); toast(t('on.challengeSent'), 3500); }
+  catch (e) { onlineErr(e); }
+}
+
+function startEvents() {
+  if (!lichess.loggedIn) return;
+  lichess.startEvents(onAccountEvent, (s) => { eventsStatus = s; if (s === 'auth') { toast(t('on.expired'), 4200); } if (!$('onlineSheet').hidden) renderOnline(); });
+}
+
+function onAccountEvent(e: AccountEvent) {
+  if (e.type === 'gameStart' && e.game) {
+    seeking?.abort(); seeking = null;
+    if (online?.id === e.game.gameId) return;
+    closeSheets();
+    toast(t('on.gameStart', { name: e.game.opponent?.username ?? '' }), 2500);
+    void startOnline(e.game.gameId);
+  } else if (e.type === 'challenge' && e.challenge && e.challenge.destUser?.name?.toLowerCase() === lichess.user?.username.toLowerCase()) {
+    const c = e.challenge;
+    const tcText = c.timeControl?.show ?? (c.timeControl?.daysPerTurn ? t('on.days', { n: c.timeControl.daysPerTurn }) : '');
+    confirm(t('on.challengeIn', { name: c.challenger?.name ?? '?', tc: tcText }), c.rated ? t('on.rated') : '', t('on.accept'), t('on.decline'),
+      () => { lichess.acceptChallenge(c.id).catch(onlineErr); }, () => { lichess.declineChallenge(c.id).catch(onlineErr); });
+  }
+}
+
+function stopOnline() {
+  online?.abort.abort();
+  online = null;
+}
+
+async function startOnline(gameId: string) {
+  stopOnline();
+  const abort = new AbortController();
+  const me = lichess.user?.id;
+  let started = false;
+  const handle = (ev: GameFull | GameState | { type: string; [k: string]: unknown }) => {
+    if (ev.type === 'gameFull') {
+      const g = ev as GameFull;
+      const color: Color = g.white.id === me ? 'w' : 'b';
+      const nm = (p: GameFull['white']) => p.aiLevel ? `Stockfish ${p.aiLevel}` : `${p.title ? `${p.title} ` : ''}${p.name ?? '?'}${p.rating ? ` (${p.rating})` : ''}`;
+      const inf = (p: GameFull['white']): PlayerInfo => p.aiLevel ? { name: `Stockfish ${p.aiLevel}` } : { name: p.name ?? '?', title: p.title ?? undefined, rating: p.rating ?? undefined };
+      online = { id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, info: { w: inf(g.white), b: inf(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
+      const tc = g.clock ? `${g.clock.initial / 60000}+${g.clock.increment / 1000}` : 'none';
+      const fen = g.initialFen && g.initialFen !== 'startpos' ? g.initialFen : undefined;
+      const moves = g.state.moves ? g.state.moves.split(' ') : [];
+      startGame({ mode: 'online', humanColor: color, level: 0, tc, manualClock: false, onlineId: g.id, ...(fen ? { fen } : {}) }, moves);
+      online!.serverMoves = moves;
+      started = true;
+      applyState(g.state);
+    } else if (ev.type === 'gameState' && started) applyState(ev as GameState);
+    else if (ev.type === 'chatLine' && online) {
+      const c = ev as unknown as { username: string; text: string; room: string };
+      online.chat.push({ u: c.username, text: c.text });
+      if (c.username.toLowerCase() !== lichess.user?.username.toLowerCase() && c.username !== 'lichess') toast(`${c.username}: ${c.text}`, 3500);
+      renderChat();
+    } else if (ev.type === 'opponentGone' && online) {
+      const o = ev as unknown as { gone: boolean; claimWinInSeconds?: number };
+      online.gone = o.gone ? o.claimWinInSeconds ?? 0 : undefined;
+      updateStatus();
+      if (o.gone && o.claimWinInSeconds === 0) confirm(t('on.claim'), t('on.opponentGone', { s: 0 }), t('on.claim'), t('close'), () => { lichess.claimVictory(online!.id).catch(onlineErr); });
+    }
+  };
+  try {
+    await lichess.streamGame(gameId, handle as never, abort.signal, (s) => { if (s === 'reconnecting' && online) setStatus(t('on.reconnecting'), true); });
+  } catch (e) { onlineErr(e); }
+}
+
+function applyState(st: GameState) {
+  const s = session; const o = online;
+  if (!s || !o) return;
+  const moves = st.moves ? st.moves.split(' ') : [];
+  o.serverMoves = moves;
+  o.status = st.status;
+  const local = s.game.historyUci();
+  const same = local.length <= moves.length && local.every((m, i) => m === moves[i]);
+  if (!same) { void rebuildOnline(); }
+  else if (moves.length > local.length) {
+    // New moves from the server (normally the opponent's reply).
+    for (const m of moves.slice(local.length)) {
+      const r = s.playUci(m);
+      if (r) void showMove(r, false);
+    }
+  }
+  const turn: Color = moves.length % 2 === 0 ? (s.game.startFen.split(' ')[1] as Color) : (s.game.startFen.split(' ')[1] === 'w' ? 'b' : 'w');
+  if (s.clock.timed) s.clock.set({ w: st.wtime, b: st.btime, running: st.status === 'started' && moves.length >= 2 ? turn : null });
+  const oppDraw = o.color === 'w' ? st.bdraw : st.wdraw;
+  if (oppDraw && !o.drawAsked && st.status === 'started') {
+    o.drawAsked = true;
+    confirm(t('on.drawOffer'), '', t('on.accept'), t('on.decline'), () => { lichess.draw(o.id, true).catch(onlineErr); }, () => { lichess.draw(o.id, false).catch(onlineErr); });
+  }
+  if (!oppDraw) o.drawAsked = false;
+  if (st.status !== 'started' && st.status !== 'created' && !s.over) {
+    const winner: Color | null = st.winner === 'white' ? 'w' : st.winner === 'black' ? 'b' : null;
+    const reason = ({ mate: 'checkmate', resign: 'resign', outoftime: 'timeout', timeout: 'resign', draw: 'agreement', stalemate: 'stalemate', aborted: 'agreement' } as Record<string, GameResult['reason']>)[st.status] ?? (winner ? 'resign' : 'agreement');
+    s.finish({ score: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', winner, reason });
+    if (st.status === 'aborted') { toast('أُلغيت المباراة', 2500); refresh(); return; }
+    void endGame(s.result!);
+  }
+  refresh();
+}
+
+async function rebuildOnline() {
+  const o = online; const s = session;
+  if (!o || !s) return;
+  const fresh = new GameSession({ ...s.setup });
+  for (const m of o.serverMoves) if (!fresh.playUci(m)) break;
+  session = fresh;
+  clearPremove(false);
+  await resyncGame();
+}
+
+async function sendOnlineMove(uci: string) {
+  const o = online; if (!o) return;
+  try { await lichess.move(o.id, uci); }
+  catch (e) { toast(t('on.moveFail'), 2500); onlineErr(e); await rebuildOnline(); }
+}
+
+function renderChat() {
+  const log = $('chatLog');
+  log.replaceChildren(...(online?.chat ?? []).slice(-40).map((c) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = `${c.u}: `; p.append(b, c.text); return p; }));
+  log.scrollTop = log.scrollHeight;
+}
+
+// ---------------------------------------------------------------- settings & PWA
+
+let installEvent: (Event & { prompt(): Promise<void> }) | null = null;
 let lastAutoChange = 0;
 
-function fmt(n: number, d = 0) { return n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }); }
+function bindSettings() {
+  const quality = $<HTMLSelectElement>('quality');
+  quality.value = prefs.quality;
+  quality.onchange = () => {
+    prefs.quality = quality.value as typeof prefs.quality; store.set('quality', prefs.quality);
+    if (prefs.quality !== 'auto') host.v3?.setQuality(prefs.quality);
+    lastAutoChange = performance.now();
+  };
+  const bindCheck = (id: string, key: 'sound' | 'ambience' | 'haptics' | 'hints' | 'autoFlip' | 'hud' | 'coords' | 'premove' | 'anim2d', storeKey: string, apply: (v: boolean) => void) => {
+    const el = $<HTMLInputElement>(id);
+    el.checked = prefs[key]; apply(prefs[key]);
+    el.onchange = () => { prefs[key] = el.checked; store.set(storeKey, el.checked); apply(el.checked); };
+  };
+  bindCheck('sound', 'sound', 'sound', (v) => { sound.enabled = v; });
+  bindCheck('ambience', 'ambience', 'ambience', (v) => sound.setAmbience(v));
+  bindCheck('haptics', 'haptics', 'haptics', () => undefined);
+  bindCheck('hints', 'hints', 'hints2', (v) => { if (screen !== 'learn') host.showHints = v; });
+  bindCheck('autoFlip', 'autoFlip', 'autoFlip', () => undefined);
+  bindCheck('hudToggle', 'hud', 'showHud', (v) => { $('hud').hidden = !v; });
+  bindCheck('coords', 'coords', 'coords', (v) => host.b2.setCoordinates(v));
+  bindCheck('premoveToggle', 'premove', 'premove', (v) => { if (!v) clearPremove(); });
+  bindCheck('anim2d', 'anim2d', 'anim2d', (v) => { host.b2.animations = v; });
+  const slider = (id: string, key: 'sfxLevel' | 'ambLevel', apply: (v: number) => void) => {
+    const el = $<HTMLInputElement>(id);
+    el.value = String(Math.round(prefs[key] * 100)); apply(prefs[key]);
+    el.oninput = () => { prefs[key] = Number(el.value) / 100; store.set(key, prefs[key]); apply(prefs[key]); };
+  };
+  slider('sfxLevel', 'sfxLevel', (v) => sound.setSfxLevel(v));
+  slider('ambLevel', 'ambLevel', (v) => sound.setAmbienceLevel(v));
+  const theme = $<HTMLSelectElement>('theme2d');
+  theme.replaceChildren(...THEMES_2D.map((th) => { const o = document.createElement('option'); o.value = th.id; o.textContent = th.name; return o; }));
+  theme.value = prefs.theme2d; host.b2.setTheme(prefs.theme2d);
+  theme.onchange = () => { prefs.theme2d = theme.value; store.set('theme2d', theme.value); host.b2.setTheme(theme.value); };
+  seg('segBoardMode', prefs.boardMode, (v) => { void setBoardMode(v as BoardMode); });
+
+  $('fullscreenBtn').onclick = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => toast('ملء الشاشة غير متاح في هذا المتصفح'));
+  };
+  $('credits').textContent = 'القطع ثنائية الأبعاد: تصميم أصلي لـ«شطرنج العرب». القطع ثلاثية الأبعاد: طقم Staunton (ASWF، CC BY 4.0). الإضاءة: Venice Sunset من Poly Haven (CC0). المحرك: Stockfish 18 Lite (GPL-3.0). الألغاز: قاعدة ألغاز Lichess (CC0). أسماء الافتتاحيات: lichess-org/chess-openings (CC0). القاعات والرقع والأصوات مولّدة بالكود.';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator as unknown as { standalone?: boolean }).standalone;
+  $('iosNote').hidden = !ios;
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvent = e as typeof installEvent;
+    $('installBtn').hidden = false; $('installBtn2').hidden = false;
+  });
+  const install = async () => {
+    if (!installEvent) { if (ios) toast('من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية»', 4000); return; }
+    await installEvent.prompt();
+    installEvent = null;
+    $('installBtn').hidden = true; $('installBtn2').hidden = true;
+  };
+  $('installBtn').onclick = install; $('installBtn2').onclick = install;
+}
+
+async function copyText(text: string, ok: string) {
+  try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast('تعذّر النسخ في هذا المتصفح'); }
+}
+const copyPgn = () => session && copyText(session.pgn({ w: playerName('w'), b: playerName('b') }), 'نُسخت المباراة بصيغة PGN');
+
+function bindUi() {
+  $('scrim').onclick = () => { if ($('resultSheet').hidden && $('promoSheet').hidden) closeSheets(); };
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-close]')) b.onclick = () => { sound.ui(); closeSheets(); };
+  $('newBtn').onclick = () => { sound.ui(); buildSetup(); openSheet('setupSheet'); };
+  $('newBtn2').onclick = $('newBtn').onclick;
+  $('resultNewBtn').onclick = $('newBtn').onclick;
+  $('quickBtn').onclick = () => { sound.ui(); startGame({ mode: 'ai', humanColor: Math.random() < 0.5 ? 'w' : 'b', level: prefs.setup.level, tc: '10+0', manualClock: false }); };
+  $('resumeBtn').onclick = () => { sound.ui(); void resumeGame(); };
+  $('rematchBtn').onclick = () => {
+    if (!session) return;
+    const s = session.setup;
+    startGame({ ...s, humanColor: s.mode === 'ai' ? (s.humanColor === 'w' ? 'b' : 'w') : s.humanColor });
+  };
+  $('reviewBtn').onclick = () => { closeSheets(); host.setCameraView(VIEWS[viewIdx]![0]); };
+  $('resultAnalyzeBtn').onclick = () => analyseCurrent();
+  $('analyzeBtn').onclick = () => analyseCurrent();
+  $('galleryBtn').onclick = () => { sound.ui(); void openGallery(); };
+  $('galleryBtn2').onclick = $('galleryBtn').onclick;
+  $('homeSettingsBtn').onclick = () => { sound.ui(); openSheet('settingsSheet'); };
+  $('settingsBtn2').onclick = $('homeSettingsBtn').onclick;
+  $('menuBtn').onclick = () => { sound.ui(); goHome(); };
+  $('learnBack').onclick = () => { sound.ui(); goHome(); };
+  $('learnFlip').onclick = () => { if (activity instanceof Analysis) activity.flip(); else { host.setOrientation(host.b2.orientation === 'w' ? 'b' : 'w'); void activity?.resync(); } };
+  $('moreBtn').onclick = () => { sound.ui(); openSheet('moreSheet'); };
+  $('movesBtn').onclick = () => { sound.ui(); updateStrip(); openSheet('movesSheet'); };
+  $('copyPgnBtn').onclick = () => { void copyPgn(); closeSheets(); };
+  $('copyFenBtn').onclick = () => { if (session) void copyText(session.game.fen, t('game.fenCopied')); closeSheets(); };
+  $('copyPgnBtn2').onclick = () => void copyPgn();
+  $('resultPgnBtn').onclick = () => void copyPgn();
+  $('flipBtn').onclick = () => { closeSheets(); flipTo(viewSide === 'w' ? 'b' : 'w'); };
+  $('viewBtn').onclick = () => {
+    sound.ui();
+    viewIdx = (viewIdx + 1) % VIEWS.length;
+    host.setCameraView(VIEWS[viewIdx]![0]);
+    toast(`المنظر: ${VIEWS[viewIdx]![1]}`, 1200);
+  };
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.mode-toggle')) b.onclick = () => { sound.ui(); void setBoardMode(host.mode === '3d' ? '2d' : '3d'); };
+  $('undoBtn').onclick = () => void undo();
+  $('clockBtn').onclick = () => pressHumanClock();
+  $('resignBtn').onclick = () => {
+    if (!session || session.over) return;
+    if (isOnline()) {
+      const o = online!;
+      if (session.moves.length < 2) { lichess.abort(o.id).catch(onlineErr); return; }
+      confirm('الاستسلام؟', 'ستنتهي المباراة على Lichess.', 'أستسلم', 'أكمل اللعب', () => { lichess.resign(o.id).catch(onlineErr); });
+      return;
+    }
+    const who = session.setup.mode === 'local' ? session.game.turn : humanColor();
+    confirm('الاستسلام؟', session.setup.mode === 'local' ? `يستسلم ${sideName(who)} ويُطرح ملكه على الرقعة.` : 'سيُطرح ملكك على الرقعة وتنتهي المباراة.', 'أستسلم', 'أكمل اللعب', () => {
+      const r = session!.resign(who);
+      if (r) { saveGame(); void endGame(r); }
+    });
+  };
+  $('offerBtn').onclick = () => {
+    if (!session || session.over) return;
+    if (isOnline()) { lichess.draw(online!.id, true).then(() => toast('أُرسل عرض التعادل', 2000)).catch(onlineErr); return; }
+    if (session.setup.mode === 'local') {
+      const to = session.game.turn === 'w' ? 'b' : 'w';
+      confirm('عرض تعادل', `هل يقبل ${sideName(to)} التعادل؟`, 'نقبل التعادل', 'نكمل', () => { const r = session!.agreeDraw(); if (r) void endGame(r); });
+      return;
+    }
+    const cp = lastInfo ? (lastInfo.mate != null ? (lastInfo.mate > 0 ? 9999 : -9999) : lastInfo.scoreCp ?? 0) : 0;
+    const fromAi = session.game.turn === aiColor() ? cp : -cp;
+    const accept = session.moves.length >= 30 && (Math.abs(fromAi) < 35 || fromAi < -180);
+    if (accept) { toast('قبل الكمبيوتر التعادل'); const r = session.agreeDraw(); if (r) void endGame(r); }
+    else toast(session.moves.length < 30 ? 'الكمبيوتر يفضّل أن يلعب أكثر قبل التعادل' : 'رفض الكمبيوتر التعادل', 2600);
+  };
+  $('confirmYes').onclick = () => { const cb = confirmCb; confirmCb = null; confirmNoCb = null; closeSheets(); cb?.(); };
+  $('confirmNo').onclick = () => { const cb = confirmNoCb; confirmCb = null; confirmNoCb = null; closeSheets(); cb?.(); };
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#promoChoices button')) {
+    b.onclick = () => {
+      const p = pendingPromo; pendingPromo = null;
+      closeSheets();
+      if (p) void commitMove(p.from, p.to, b.dataset.p as PieceType, p.drag);
+    };
+  }
+  $('promoCancel').onclick = () => closeSheets();
+
+  // Learning hub & online
+  $('openingsBtn').onclick = () => { sound.ui(); openings.openList(); };
+  $('openingsBtn2').onclick = $('openingsBtn').onclick;
+  $('puzzlesBtn').onclick = () => { sound.ui(); openPuzzleMenu(); };
+  $('puzzlesBtn2').onclick = $('puzzlesBtn').onclick;
+  $('analysisBtn').onclick = () => { sound.ui(); openImport(); };
+  $('importBtn').onclick = () => { closeSheets(); openImport(); };
+  $('onlineBtn').onclick = () => { sound.ui(); openSheet('onlineSheet'); };
+  $('lichessLogin').onclick = () => { lichess.login().catch(onlineErr); };
+  $('lichessLogout').onclick = async () => { await lichess.logout(); eventsStatus = 'off'; renderOnline(); };
+  $('seekBtn').onclick = () => void seek();
+  $('seekCancel').onclick = () => { seeking?.abort(); seeking = null; renderOnline(); };
+  $('challengeBtn').onclick = () => void challenge();
+  $('chatBtn').onclick = () => { renderChat(); openSheet('chatSheet'); };
+  $('chatSend').onclick = () => {
+    const inp = $<HTMLInputElement>('chatInput');
+    const text = inp.value.trim();
+    if (!text || !online) return;
+    inp.value = '';
+    lichess.chat(online.id, text).catch(onlineErr);
+  };
+
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+    if (e.key === 'Escape') { closeSheets(); return; }
+    if (!$('scrim').hidden || screen !== 'game') return;
+    if (e.code === 'Space') { e.preventDefault(); pressHumanClock(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); void undo(); }
+    else if (e.key.toLowerCase() === 'f') flipTo(viewSide === 'w' ? 'b' : 'w');
+    else if (e.key.toLowerCase() === 'v') $('viewBtn').click();
+    else if (e.key.toLowerCase() === 'd') void setBoardMode(host.mode === '3d' ? '2d' : '3d');
+  });
+
+  const unlock = () => { sound.unlock(); applyVenueSound(); sound.setAmbience(prefs.ambience); sound.setSfxLevel(prefs.sfxLevel); sound.setAmbienceLevel(prefs.ambLevel); };
+  addEventListener('pointerdown', unlock, { once: true });
+  addEventListener('keydown', unlock, { once: true });
+
+  document.addEventListener('visibilitychange', () => {
+    const hidden = document.visibilityState === 'hidden';
+    sound.suspend(hidden);
+    if (!session || session.over || isOnline()) return;
+    if (hidden) { session.clock.pause(); saveGame(); }
+    else if (screen === 'game') session.clock.resume();
+  });
+  addEventListener('pagehide', () => saveGame());
+  addEventListener('resize', layoutSoon);
+
+  let calmTimer = 0;
+  const wakeChrome = () => { document.body.classList.remove('calm'); clearTimeout(calmTimer); calmTimer = window.setTimeout(() => document.body.classList.add('calm'), 8000); };
+  addEventListener('pointerdown', wakeChrome); addEventListener('pointermove', wakeChrome, { passive: true });
+  wakeChrome();
+}
+
+function updateHome() {
+  const saved = session && !session.over && session.moves.length > 0 && !isOnline();
+  $('resumeBtn').hidden = !saved;
+  if (saved) $('resumeBtn').textContent = `استكمل مباراتك (${Math.ceil(session!.moves.length / 2)} نقلة)`;
+  const v = venueById(host.v3?.venueId ?? prefs.venue);
+  $('venueNote').textContent = host.is3d ? `${v.name} · ${t('mode.3d')}` : `${t('mode.2d')} · ${t('home.free')}`;
+}
+
+// ---------------------------------------------------------------- loop (clock, zeitnot, HUD)
+
+let autoLowSince = 0;
+
+function gameTick() {
+  const s = session;
+  if (!s || screen !== 'game') return;
+  if (!s.over && !isOnline()) {
+    const flag = s.checkFlag();
+    if (flag) { haptic([60, 40, 60]); void endGame(flag); return; }
+  }
+  if (online?.gone && online.gone > 0) { online.gone = Math.max(0, online.gone - 0.1); }
+  updatePlates();
+  const running = s.clock.running;
+  const mineRunning = running && !s.over && (s.setup.mode === 'local' || running === humanColor());
+  const left = running ? s.clock.timeLeft(running) : null;
+  if (mineRunning && left != null && left < 10000) {
+    const sec = Math.ceil(left / 1000);
+    if (sec !== zeitnotSecond) {
+      zeitnotSecond = sec;
+      sound.tick(1 - left / 10000);
+      if (sec <= 5) haptic(8);
+    }
+  } else zeitnotSecond = -1;
+}
+
+const fpsEl = $('fps'), msEl = $('ms'), grid = $('hudgrid');
+const fmt = (n: number, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+let raf2d = { frames: 0, since: performance.now(), fps: 0, worst: 0, last: performance.now() };
+function count2d() {
+  if ($('hud').hidden || host.is3d) return;
+  const now = performance.now();
+  raf2d.frames++; raf2d.worst = Math.max(raf2d.worst, now - raf2d.last); raf2d.last = now;
+  if (now - raf2d.since > 1000) { raf2d.fps = raf2d.frames * 1000 / (now - raf2d.since); raf2d.frames = 0; raf2d.since = now; }
+  requestAnimationFrame(count2d);
+}
 
 function updateHud() {
-  const s = view.stats();
-  fpsEl.textContent = fmt(s.fps);
-  fpsEl.className = s.fps >= 55 ? 'good' : s.fps >= 40 ? 'warn' : 'bad';
-  msEl.textContent = `${fmt(s.frameMs, 1)} ms (max ${fmt(s.worstMs, 0)})`;
-  const eng = engineState === 'error' ? `error: ${engineError}`
-    : engineState === 'loading' ? 'loading 7 MB…'
-    : engineState === 'thinking' ? `thinking d${lastInfo?.depth ?? 0}`
-    : engine ? 'ready' : 'idle (loads on demand)';
-  const evalTxt = lastInfo ? (lastInfo.mate != null ? `M${lastInfo.mate}` : `${((lastInfo.scoreCp ?? 0) / 100).toFixed(2)}`) : '–';
-  const rows: [string, string][] = [
-    ['backend', fallbackNote ? `${s.backend} (fallback)` : s.backend],
-    ['quality', `${s.quality}${settings.quality === 'auto' ? ' (auto)' : ''}`],
-    ['render', `${s.renderWidth}×${s.renderHeight}`],
-    ['draws', fmt(s.drawCalls)],
-    ['tris', fmt(s.triangles)],
-    ['textures', fmt(s.textures)],
-    ['JS heap', s.jsHeapMb != null ? `${fmt(s.jsHeapMb)} / ${fmt(s.jsHeapLimitMb ?? 0)} MB` : 'n/a on this browser'],
-    ['engine', eng],
-    ['last search', lastInfo ? `d${lastInfo.depth} ${evalTxt} ${fmt(lastThinkMs)}ms` : '–'],
-    ['nps', lastInfo?.nps ? fmt(lastInfo.nps) : '–'],
-  ];
-  grid.replaceChildren(...rows.flatMap(([k, v]) => {
-    const a = document.createElement('span'); a.textContent = k;
-    const b = document.createElement('span'); b.textContent = v; b.title = v;
-    return [a, b];
-  }));
-
-  // Adaptive quality: drop one tier after 4 s under 45 fps; never climbs back by itself.
+  const hudOn = !$('hud').hidden;
+  const v3 = host.is3d ? host.v3 : null;
+  if (hudOn) {
+    const mem = (performance as unknown as { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    const eng = engineState === 'error' ? `error: ${engineError}` : engineState === 'loading' ? 'loading 7 MB…'
+      : engineState === 'thinking' ? `thinking d${lastInfo?.depth ?? 0}` : engine ? 'ready' : 'idle';
+    let rows: [string, string][];
+    if (v3) {
+      const s = v3.stats();
+      fpsEl.textContent = s.idle ? 'idle' : fmt(s.fps);
+      fpsEl.className = s.idle ? 'good' : s.fps >= 55 ? 'good' : s.fps >= 40 ? 'warn' : 'bad';
+      msEl.textContent = `${fmt(s.frameMs, 1)} ms (max ${fmt(s.worstMs, 0)})`;
+      rows = [
+        ['view', '3D'], ['backend', s.backend], ['quality', `${s.quality}${prefs.quality === 'auto' ? ' (auto)' : ''}${v3.lite ? ' · lite' : ''}`],
+        ['render', `${s.renderWidth}×${s.renderHeight}`], ['draws', fmt(s.drawCalls)], ['tris (frame)', fmt(s.triangles)], ['tris (pieces)', fmt(s.pieceTris)],
+        ['textures', fmt(s.textures)], ['JS heap', s.jsHeapMb != null ? `${fmt(s.jsHeapMb)} / ${fmt(s.jsHeapLimitMb ?? 0)} MB` : 'n/a'],
+      ];
+    } else {
+      if (raf2d.frames === 0 && performance.now() - raf2d.last > 600) { raf2d = { frames: 0, since: performance.now(), fps: 0, worst: 0, last: performance.now() }; requestAnimationFrame(count2d); }
+      fpsEl.textContent = fmt(raf2d.fps); fpsEl.className = raf2d.fps >= 55 ? 'good' : 'warn';
+      msEl.textContent = `max ${fmt(raf2d.worst, 0)} ms`;
+      raf2d.worst = 0;
+      rows = [['view', '2D (DOM)'], ['3D engine', host.state3d], ['JS heap', mem ? `${fmt(mem.usedJSHeapSize / 1e6)} MB` : 'n/a']];
+    }
+    rows.push(['engine', eng]);
+    const evalTxt = lastInfo ? (lastInfo.mate != null ? `M${lastInfo.mate}` : `${((lastInfo.scoreCp ?? 0) / 100).toFixed(2)}`) : '–';
+    rows.push(['last search', lastInfo ? `d${lastInfo.depth} ${evalTxt} ${fmt(lastThinkMs)}ms` : '–']);
+    grid.replaceChildren(...rows.flatMap(([k, v]) => {
+      const a = document.createElement('span'); a.textContent = k;
+      const b = document.createElement('span'); b.textContent = v; b.title = v;
+      return [a, b];
+    }));
+  }
+  if (!v3) return;
+  const s = v3.stats();
   const now = performance.now();
-  if (settings.quality === 'auto' && s.fps > 0 && now - lastAutoChange > 6000) {
-    if (s.fps < 45) {
+  if (prefs.quality === 'auto' && !s.idle && s.fps > 0 && now - lastAutoChange > 6000) {
+    if (s.fps < 42) {
       autoLowSince ||= now;
-      if (now - autoLowSince > 4000 && view.quality !== 'low') {
-        view.setQuality(view.quality === 'high' ? 'medium' : 'low');
+      if (now - autoLowSince > 4000 && v3.quality !== 'low') {
+        v3.setQuality(v3.quality === 'high' ? 'medium' : 'low');
         lastAutoChange = now; autoLowSince = 0;
       }
     } else autoLowSince = 0;
   }
 }
 
-// ---------------------------------------------------------------- UI
-
-function bindUi() {
-  const views: [CameraView, string][] = [['three-quarter', 'ثلاثي الأرباع'], ['eye', 'مستوى العين'], ['top', 'علوي']];
-  let vi = 0;
-  $('view').addEventListener('click', () => {
-    vi = (vi + 1) % views.length;
-    view.setCameraView(views[vi]![0]);
-    $('view').textContent = `المنظر: ${views[vi]![1]}`;
-  });
-  $('new').addEventListener('click', newGame);
-
-  const sheet = $('settings');
-  const btn = $('settingsBtn');
-  const toggle = (open: boolean) => { sheet.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
-  btn.addEventListener('click', () => toggle(sheet.hidden));
-  $('closeSettings').addEventListener('click', () => toggle(false));
-
-  const level = $<HTMLSelectElement>('level');
-  level.innerHTML = LEVELS.map((l, i) => `<option value="${i + 1}">المستوى ${l.label}${i === 0 ? ' (مبتدئ)' : i === LEVELS.length - 1 ? ' (الأقوى)' : ''}</option>`).join('');
-  level.value = String(settings.level);
-  level.addEventListener('change', () => { settings.level = Number(level.value); store.set('level', settings.level); });
-
-  const mode = $<HTMLSelectElement>('mode');
-  mode.value = settings.mode;
-  mode.addEventListener('change', () => { settings.mode = mode.value as Mode; store.set('mode', settings.mode); newGame(); });
-
-  const quality = $<HTMLSelectElement>('quality');
-  quality.value = settings.quality;
-  quality.addEventListener('change', () => {
-    settings.quality = quality.value as typeof settings.quality; store.set('quality', settings.quality);
-    if (settings.quality !== 'auto') view.setQuality(settings.quality);
-    lastAutoChange = performance.now();
-  });
-
-  const hints = $<HTMLInputElement>('hints');
-  hints.checked = settings.hints; view.showHints = settings.hints;
-  hints.addEventListener('change', () => { settings.hints = hints.checked; view.showHints = hints.checked; store.set('hints', hints.checked); });
-
-  const snd = $<HTMLInputElement>('sound');
-  snd.checked = settings.sound; sound.enabled = settings.sound;
-  snd.addEventListener('change', () => { settings.sound = snd.checked; sound.enabled = snd.checked; store.set('sound', snd.checked); });
-
-  const hudT = $<HTMLInputElement>('hudToggle');
-  hudT.checked = settings.hud; hud.hidden = !settings.hud;
-  hudT.addEventListener('change', () => { settings.hud = hudT.checked; hud.hidden = !hudT.checked; store.set('hud', hudT.checked); });
-
-  const lic = view.manifest.license;
-  $('credits').textContent = `القطع والرقعة: ${lic.attribution} (${lic.name}). الإضاءة: Venice Sunset من Poly Haven (CC0). محرك الشطرنج: Stockfish 18 Lite (GPL-3.0).`;
-
-  // Unlock audio on the first touch (mobile browsers require a gesture).
-  addEventListener('pointerdown', () => sound.unlock(), { once: true });
-}
-
-function newGame() {
-  gen++;
-  engine?.stop();
-  if (engineState === 'thinking') engineState = 'ready';
-  busy = false;
-  game.reset();
-  view.reset();
-  lastInfo = undefined;
-  view.setOrientation(settings.mode === 'ai-black' ? 'b' : 'w');
-  refresh();
-  maybeEngineMove();
-}
-
 // ---------------------------------------------------------------- boot
 
-let fallbackNote = '';
-function fail(err: unknown) {
-  loadText.textContent = `تعذّر تشغيل الرسوميات: ${(err as Error).message}`;
-  console.error(err);
+async function boot() {
+  applyStatic();
+  const params = new URLSearchParams(location.search);
+  host.onSwitch = onHostSwitch;
+  host.b2.setTheme(prefs.theme2d);
+  host.b2.setCoordinates(prefs.coords);
+  host.b2.animations = prefs.anim2d;
+  host.showHints = prefs.hints;
+  document.body.classList.add('mode-2d');
+  bindGestures();
+  bindSettings();
+  bindUi();
+  const saved = GameSession.restore(store.get('game', null));
+  if (saved) session = saved;
+  await host.setPosition(session ? piecesMap() : startPieces(), false);
+  if (session) { const lm = session.lastMove; host.markLastMove(lm?.from ?? null, lm?.to ?? null); }
+  updateHome();
+  updateModeButtons();
+  layout();
+  // 2D is ready: no waiting for any 3D download.
+  $('loadBar').style.width = '100%';
+  $('loading').classList.add('done');
+  setInterval(gameTick, 100);
+  setInterval(updateHud, 500);
+  if (prefs.boardMode === '3d' && params.get('mode') !== '2d') void want3d().then(() => { updateModeButtons(); onHostSwitch(); });
+  setTimeout(() => { if (prefs.setup.mode !== 'local') void ensureEngine(); }, 2500);
+
+  const auth = await lichess.handleRedirect();
+  if (auth === 'ok') { toast(t('on.loginOk'), 2500); openSheet('onlineSheet'); }
+  else if (auth === 'denied' || auth === 'error') toast(t('on.loginFail'), 3500);
+  if (lichess.loggedIn) {
+    if (!lichess.user) lichess.fetchAccount().catch(() => undefined);
+    startEvents();
+    // Resume a running online game after a reload.
+    lichess.ongoing().then((g) => { const live = g.find((x) => x.speed !== 'correspondence'); if (live && screen === 'home') void startOnline(live.gameId); }).catch(() => undefined);
+  }
+  if (params.has('play')) startGame({ mode: 'ai', humanColor: 'w', level: 3, tc: params.get('tc') ?? 'none', manualClock: false });
+  (window as unknown as { __arabChess: unknown }).__arabChess = {
+    host, get view() { return host.v3; }, get session() { return session; }, get engineState() { return engineState; },
+    startGame, undo, goHome, setBoardMode, openAnalysis, puzzles, openings,
+    move: (f: Square, t2: Square, p?: PieceType) => commitMove(f, t2, p, false),
+    setVenue: (id: VenueId) => { host.v3?.setVenue(id); applyVenueSound(); },
+    get premove() { return premove; },
+  };
 }
 
-async function boot() {
-  const params = new URLSearchParams(location.search);
-  const backend = params.get('gl') === 'webgl2' ? 'webgl2' : 'auto';
-  const labels: Record<string, string> = { hdri: 'الإضاءة الواقعية (HDRI)…', pack: 'طقم القطع والرقعة…' };
-  const start = (b: 'auto' | 'webgl2') => view.init({
-    canvas: $<HTMLCanvasElement>('c'),
-    packUrl: new URL('packs/staunton-aswf', document.baseURI).href.replace(/\/$/, ''),
-    hdrUrl: new URL('env/venice_sunset_1k.hdr', document.baseURI).href,
-    backend: b,
-    quality: settings.quality === 'auto' ? undefined : settings.quality,
-    onProgress(label, loaded, total) {
-      loadText.textContent = labels[label] ?? '…';
-      const pct = label === 'pack' && total ? 15 + (loaded / total) * 80 : label === 'pack' ? 40 : 10;
-      loadBar.style.width = `${Math.min(95, pct)}%`;
-      if (label === 'pack' && total) loadText.textContent = `${labels.pack} ${(loaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
-    },
-  });
-  try {
-    await start(backend);
-  } catch (err) {
-    // Guaranteed fallback: if anything fails on WebGPU, rebuild on a fresh canvas with WebGL2.
-    if (view.backend === 'WebGPU') {
-      console.warn('[arab-chess] WebGPU failed, retrying on WebGL2', err);
-      try { view.engine?.dispose(); } catch { /* already lost */ }
-      const old = $<HTMLCanvasElement>('c');
-      const fresh = old.cloneNode(false) as HTMLCanvasElement;
-      old.replaceWith(fresh);
-      view = new ChessView();
-      fallbackNote = 'WebGPU failed here, running on WebGL2';
-      try { await start('webgl2'); } catch (err2) { return fail(err2); }
-    } else return fail(err);
-  }
-  loadBar.style.width = '100%';
-  $('loading').classList.add('done');
-  bindGestures();
-  bindUi();
-  newGame();
-  setInterval(updateHud, 500);
-  // Warm the engine in the background so the first reply is quick.
-  setTimeout(() => { if (settings.mode !== 'local') void ensureEngine(); }, 1500);
-  (window as unknown as { __arabChess: unknown }).__arabChess = { view, game, get engineState() { return engineState; } };
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js').catch(() => undefined); });
 }
 
 void boot();

@@ -7,8 +7,9 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 4000,
     assetsInlineLimit: 0,
-    // One JS file: fewer requests on mobile networks and simpler static hosting.
-    rollupOptions: { output: { inlineDynamicImports: true } },
+    // The 3D engine (Babylon) is a separate chunk loaded only when the player opens 3D:
+    // the first download is the 2D board, the game core and the UI.
+    modulePreload: { polyfill: false, resolveDependencies: () => [] },
   },
   server: { port: 5173 },
 });
