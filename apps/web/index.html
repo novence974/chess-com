@@ -43,6 +43,7 @@
           <button id="puzzlesBtn" type="button"><b>♛</b><span>الألغاز</span></button>
           <button id="analysisBtn" type="button"><b>≈</b><span>التحليل</span></button>
         </div>
+        <button id="playersBtn" type="button"><b>سجل اللاعبين</b> <small>أخطاء كل لاعب وتصحيحها بعد كل مباراة</small></button>
         <div class="row2">
           <button id="galleryBtn" type="button">القاعات والأطقم</button>
           <button id="homeSettingsBtn" type="button">الإعدادات</button>
@@ -109,6 +110,9 @@
     </div>
     <div class="field" id="colorField"><span class="label">تلعب بـ</span>
       <div class="seg" id="segColor"><button data-v="w">الأبيض</button><button data-v="r">عشوائي</button><button data-v="b">الأسود</button></div>
+    </div>
+    <div class="field" id="namesField"><span class="label">الأسماء (لكل لاعب صفحته: أخطاؤه وتصحيحها)</span>
+      <div class="names"><input id="nameMe" type="text" maxlength="24" placeholder="اسمك" aria-label="اسمك" /><input id="nameW" type="text" maxlength="24" placeholder="اسم لاعب الأبيض" aria-label="اسم لاعب الأبيض" /><input id="nameB" type="text" maxlength="24" placeholder="اسم لاعب الأسود" aria-label="اسم لاعب الأسود" /></div>
     </div>
     <div class="field" id="levelField"><span class="label">قوة الخصم</span><div class="chips levels" id="levels"></div></div>
     <div class="field"><span class="label">الوقت</span><div class="chips times" id="times"></div></div>
@@ -205,6 +209,7 @@
     <div class="actions col">
       <button id="rematchBtn" type="button" class="primary">مباراة أخرى</button>
       <button id="resultNewBtn" type="button">إعداد جديد</button>
+      <button id="playerPageBtn" type="button" class="primary" hidden>أخطاؤك وتصحيحها (صفحة اللاعب)</button>
       <button id="resultAnalyzeBtn" type="button">حلّل المباراة</button>
       <div class="row2"><button id="resultPgnBtn" type="button">نسخ PGN</button><button id="reviewBtn" type="button">تأمّل الرقعة</button></div>
     </div>

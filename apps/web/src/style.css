@@ -337,3 +337,9 @@ body.mode-2d.in-game .bottom { background: linear-gradient(#0b090700, #0b0907f0 
   .plate .pname small { font-size: 11px; }
   .plate .ptime { font-size: 18px; padding: 3px 6px; }
 }
+
+/* Player names in the setup sheet */
+.names { display: flex; gap: 8px; flex-wrap: wrap; }
+.names input { flex: 1 1 160px; font: inherit; color: var(--ink); background: #00000050; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px; }
+.names input[hidden] { display: none; }
+#playersBtn small { color: var(--muted); }
