@@ -15,7 +15,6 @@
     "@arab-chess/engine": "*",
     "@arab-chess/protocol": "*",
     "@arab-chess/render": "*",
-    "stockfish": "18.0.8",
     "@arab-chess/game-controller": "*",
     "meshoptimizer": "^1.3.0"
   },

@@ -1,0 +1,308 @@
+/**
+ * Player page (player.html): a separate page for every player on this device.
+ *  - ?            all players
+ *  - ?p=KEY       one player: totals, accuracy trend, weaknesses, games
+ *  - ?p=KEY&g=ID  one game: every value of the game, every move graded, and for each mistake
+ *                 the explanation, the correction, and a picture of each.
+ * Games still waiting for their review are analysed here with محرك العرب.
+ */
+import type { Color } from '@arab-chess/chess-core';
+import { createArabEngine, type ChessEngine } from '@arab-chess/engine';
+import { allRecords, getRecord, groupPlayers, playerKey, saveRecord, sideOf, deleteRecord, type GameRecord, type MistakeKind, type MoveReview, type PlayerEntry, type Quality } from './archive';
+import { reviewGame, fmtEval, isMistake, KIND_AR, PHASE_AR, QUALITY_AR } from './review';
+import { correctionImage, mistakeImage, moveLabel } from './images';
+import { canvasToPngUrl } from './diagram';
+import { figurine } from '../learn/ctx';
+
+const root = document.getElementById('app')!;
+const params = new URLSearchParams(location.search);
+
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string | null | undefined | false)[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else e.setAttribute(k, v); }
+  for (const k of kids) if (k != null && k !== false) e.append(k);
+  return e;
+}
+const link = (href: string, text: string, cls = '') => h('a', { href, class: cls }, text);
+const url = (q: Record<string, string>) => `player.html?${new URLSearchParams(q).toString()}`;
+const fmtDate = (t: number) => new Date(t).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
+const fmtDur = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? 'أقل من دقيقة' : m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? `${m} دقائق` : `${m} دقيقة`; };
+const pct = (v: number | null | undefined) => (v == null ? '–' : `${v.toFixed(1)}%`);
+const QB: Record<Quality, string> = { brilliant: '!!', best: '★', good: '✓', inaccuracy: '?!', mistake: '?', blunder: '??' };
+
+function outcome(r: GameRecord, side: Color): 'win' | 'loss' | 'draw' {
+  return r.result.winner == null ? 'draw' : r.result.winner === side ? 'win' : 'loss';
+}
+const OUT_AR = { win: 'فوز', loss: 'خسارة', draw: 'تعادل' } as const;
+const SIDE_AR: Record<Color, string> = { w: 'الأبيض', b: 'الأسود' };
+
+// ------------------------------------------------------------------ background reviews
+
+let engine: ChessEngine | null = null;
+const status = h('div', { class: 'review-status', hidden: '' });
+
+async function reviewPending(records: GameRecord[], rerender: () => void): Promise<void> {
+  const pending = records.filter((r) => r.status === 'pending');
+  if (!pending.length) return;
+  status.hidden = false;
+  try {
+    if (!engine) { engine = createArabEngine(document.baseURI); await engine.init(); }
+    for (const [i, r] of pending.entries()) {
+      const fresh = await getRecord(r.id);
+      if (!fresh || fresh.status !== 'pending') continue;
+      await reviewGame(fresh, engine, {
+        movetimeMs: matchMedia('(max-width: 700px)').matches ? 200 : 320,
+        onProgress: (d, t) => { status.textContent = `محرك العرب يحلّل المباراة ${i + 1} من ${pending.length}… ${Math.round((d / t) * 100)}%`; },
+      });
+      await saveRecord(fresh);
+      Object.assign(r, fresh);
+      rerender();
+    }
+    status.hidden = true;
+  } catch (err) {
+    status.textContent = `تعذّر التحليل: ${(err as Error).message}`;
+  }
+}
+
+// ------------------------------------------------------------------ views
+
+function header(title: string, back?: { href: string; text: string }): HTMLElement {
+  return h('header', { class: 'top' },
+    h('a', { href: './', class: 'brand' }, h('span', { class: 'mark' }, '♞'), 'شطرنج العرب'),
+    h('h1', {}, title),
+    back ? link(back.href, back.text, 'back') : link('./', 'العودة للعب', 'back'),
+  );
+}
+
+function tile(label: string, value: string, note = ''): HTMLElement {
+  return h('div', { class: 'tile' }, h('b', {}, value), h('span', {}, label), note ? h('small', {}, note) : null);
+}
+
+function playersView(players: PlayerEntry[]): void {
+  root.replaceChildren(header('سجل اللاعبين'), status);
+  if (!players.length) {
+    root.append(h('section', { class: 'empty' },
+      h('p', {}, 'لا توجد مباريات محفوظة بعد. بعد كل مباراة تُحفظ نتيجتك هنا بكل قيمها، ويحلّلها محرك العرب: أخطاؤك، وتصحيح كل خطأ، وصورة للخطأ وأخرى لتصحيحه.'),
+      link('./', 'العب مباراة الآن', 'button primary')));
+    return;
+  }
+  const list = h('section', { class: 'players' });
+  for (const p of players) {
+    const w = p.games.filter((g) => outcome(g, sideOf(g, p.key)!) === 'win').length;
+    const d = p.games.filter((g) => outcome(g, sideOf(g, p.key)!) === 'draw').length;
+    const accs = p.games.map((g) => g.review?.sides[sideOf(g, p.key)!].accuracy).filter((x): x is number => x != null);
+    const avg = accs.length ? accs.reduce((a, b) => a + b, 0) / accs.length : null;
+    list.append(h('a', { class: 'player-card', href: url({ p: p.key }) },
+      h('b', {}, p.name),
+      h('span', {}, `${p.games.length} مباراة · ${w} فوز · ${d} تعادل · ${p.games.length - w - d} خسارة`),
+      h('span', {}, `متوسط الدقة ${pct(avg)}`),
+      h('small', {}, `آخر مباراة: ${fmtDate(p.games[0]!.endedAt)}`)));
+  }
+  root.append(list);
+}
+
+function sparkline(values: number[]): SVGElement {
+  const W = 320, H = 70;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'spark');
+  if (values.length < 2) return svg;
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * (W - 8) + 4},${H - 4 - (v / 100) * (H - 8)}`).join(' ');
+  svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>`;
+  return svg;
+}
+
+const ADVICE: Record<MistakeKind, string> = {
+  'hung-piece': 'قبل كل نقلة اسأل: هل القطعة اللي حركتها، أو اللي كانت تحميها، صارت بلا حماية؟ عدّ المهاجمين والمدافعين على كل قطعة.',
+  'missed-capture': 'ابحث كل نقلة عن قطع الخصم غير المحمية: الكش، الأسر، والتهديد بالترتيب.',
+  'missed-mate': 'إذا كان ملك الخصم مكشوفاً، جرّب كل الكشات أولاً. حل ألغاز «كش مات في 2 و3» يقوّي هذا.',
+  'allowed-mate': 'انتبه للصف الأخير وللمربعات حول ملكك. خلّ للملك مربع هروب (مثل h3 أو g3).',
+  'bad-trade': 'قبل الأسر احسب التبادل حتى النهاية: من ياخذ آخر قطعة على المربع؟',
+  'king-safety': 'بيّت مبكراً وخلّ الملك بعيداً عن الوسط حتى تتبادل القطع الكبيرة.',
+  positional: 'ركّز على تطوير القطع، السيطرة على الوسط، وعدم إضعاف بيادقك بدون سبب.',
+};
+
+function playerView(p: PlayerEntry): void {
+  root.replaceChildren(header(`صفحة ${p.name}`, { href: 'player.html', text: 'كل اللاعبين' }), status);
+  const games = p.games;
+  const sides = games.map((g) => sideOf(g, p.key)!);
+  const outs = games.map((g, i) => outcome(g, sides[i]!));
+  const reviewed = games.filter((g) => g.review);
+  const accs = reviewed.map((g) => g.review!.sides[sideOf(g, p.key)!].accuracy).filter((x): x is number => x != null);
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const counts: Record<Quality, number> = { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+  const kinds = new Map<MistakeKind, number>();
+  const phases = { opening: 0, middlegame: 0, endgame: 0 };
+  const acpls: number[] = [];
+  for (const g of reviewed) {
+    const s = sideOf(g, p.key)!;
+    const sum = g.review!.sides[s];
+    for (const q of Object.keys(counts) as Quality[]) counts[q] += sum.counts[q];
+    acpls.push(sum.acpl);
+    for (const m of g.review!.moves) {
+      if (m.mover !== s || !isMistake(m.quality)) continue;
+      if (m.kind) kinds.set(m.kind, (kinds.get(m.kind) ?? 0) + 1);
+      phases[m.phase]++;
+    }
+  }
+  const n = reviewed.length || 1;
+  root.append(h('section', { class: 'tiles' },
+    tile('مباراة', String(games.length)),
+    tile('فوز / تعادل / خسارة', `${outs.filter((o) => o === 'win').length} / ${outs.filter((o) => o === 'draw').length} / ${outs.filter((o) => o === 'loss').length}`),
+    tile('متوسط الدقة', pct(avg(accs)), accs.length ? `أفضل ${Math.max(...accs).toFixed(1)}%` : ''),
+    tile('متوسط خسارة السنتيبيدق', avg(acpls) == null ? '–' : String(Math.round(avg(acpls)!))),
+    tile('أخطاء فادحة لكل مباراة', (counts.blunder / n).toFixed(1)),
+    tile('أخطاء لكل مباراة', (counts.mistake / n).toFixed(1)),
+    tile('عدم دقة لكل مباراة', (counts.inaccuracy / n).toFixed(1)),
+    tile('أفضل النقلات', String(counts.best + counts.brilliant), counts.brilliant ? `منها ${counts.brilliant} عبقرية` : ''),
+  ));
+  if (accs.length >= 2) root.append(h('section', { class: 'card' }, h('h2', {}, 'تطوّر الدقة'), sparkline(accs.slice(0, 20).reverse())));
+
+  const kindRows = [...kinds.entries()].sort((a, b) => b[1] - a[1]);
+  if (kindRows.length) {
+    const max = kindRows[0]![1];
+    const weak = h('section', { class: 'card' }, h('h2', {}, 'نقاط الضعف'));
+    for (const [k, c] of kindRows) weak.append(h('div', { class: 'bar-row' }, h('span', {}, KIND_AR[k]), h('i', { style: `--w:${(c / max) * 100}%` }), h('b', {}, String(c))));
+    weak.append(h('p', { class: 'note' }, `الأخطاء حسب مرحلة اللعب: ${PHASE_AR.opening} ${phases.opening} · ${PHASE_AR.middlegame} ${phases.middlegame} · ${PHASE_AR.endgame} ${phases.endgame}`));
+    const top = kindRows.slice(0, 2).map(([k]) => h('li', {}, h('b', {}, `${KIND_AR[k]}: `), ADVICE[k]));
+    weak.append(h('h3', {}, 'نصيحة محرك العرب لك'), h('ul', { class: 'advice' }, ...top));
+    root.append(weak);
+  }
+
+  const table = h('table', { class: 'games' },
+    h('thead', {}, h('tr', {}, ...['التاريخ', 'الخصم', 'اللون', 'النتيجة', 'الدقة', '?? / ? / ?!', ''].map((t) => h('th', {}, t)))));
+  const tb = h('tbody');
+  games.forEach((g, i) => {
+    const s = sides[i]!; const o = outs[i]!;
+    const opp = g.names[s === 'w' ? 'b' : 'w'];
+    const sum = g.review?.sides[s];
+    tb.append(h('tr', { class: o },
+      h('td', {}, fmtDate(g.endedAt)), h('td', {}, opp), h('td', {}, SIDE_AR[s]),
+      h('td', {}, `${OUT_AR[o]} (${g.result.score})`),
+      h('td', {}, g.status === 'pending' ? 'يُحلَّل…' : pct(sum?.accuracy)),
+      h('td', {}, sum ? `${sum.counts.blunder} / ${sum.counts.mistake} / ${sum.counts.inaccuracy}` : '–'),
+      h('td', {}, link(url({ p: p.key, g: g.id }), 'التفاصيل'))));
+  });
+  table.append(tb);
+  root.append(h('section', { class: 'card' }, h('h2', {}, 'المباريات'), table));
+}
+
+function evalGraph(moves: MoveReview[]): SVGElement {
+  const W = 600, H = 120;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'graph');
+  if (!moves.length) return svg;
+  const y = (cp: number) => H / 2 - (Math.max(-1000, Math.min(1000, cp)) / 1000) * (H / 2 - 4);
+  const pts = [moves[0]!.evalBefore, ...moves.map((m) => m.evalAfter)].map((v, i, a) => `${(i / Math.max(1, a.length - 1)) * W},${y(v)}`);
+  svg.innerHTML = `<rect width="${W}" height="${H}" fill="#1b140e"/><polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="#efe4c9"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#c9a24a" stroke-opacity=".5"/>`;
+  moves.forEach((m, i) => {
+    if (!isMistake(m.quality)) return;
+    const c = m.quality === 'blunder' ? '#e04b3a' : m.quality === 'mistake' ? '#e07a2e' : '#d2a92a';
+    svg.innerHTML += `<circle cx="${((i + 1) / moves.length) * W}" cy="${y(m.evalAfter)}" r="4" fill="${c}"/>`;
+  });
+  return svg;
+}
+
+async function imageBlock(title: string, make: () => Promise<HTMLCanvasElement>, file: string): Promise<HTMLElement> {
+  const fig = h('figure', { class: 'diagram' }, h('div', { class: 'ph' }, 'جارٍ رسم الصورة…'));
+  make().then(async (c) => {
+    const src = await canvasToPngUrl(c);
+    const img = h('img', { src, alt: title, loading: 'lazy' });
+    fig.replaceChildren(img, h('figcaption', {}, h('a', { href: src, download: file, class: 'button' }, `تنزيل ${title}`)));
+  }).catch(() => fig.replaceChildren(h('p', {}, 'تعذّر رسم الصورة')));
+  return fig;
+}
+
+async function gameView(p: PlayerEntry, g: GameRecord): Promise<void> {
+  const s = sideOf(g, p.key)!;
+  const opp: Color = s === 'w' ? 'b' : 'w';
+  const o = outcome(g, s);
+  root.replaceChildren(header(`${p.name} ضد ${g.names[opp]}`, { href: url({ p: p.key }), text: `صفحة ${p.name}` }), status);
+  const sum = g.review?.sides;
+  const info: [string, string][] = [
+    ['التاريخ', fmtDate(g.startedAt)],
+    ['اللاعب', `${p.name} (${SIDE_AR[s]})`],
+    ['الخصم', `${g.names[opp]} (${SIDE_AR[opp]})`],
+    ['النتيجة', `${OUT_AR[o]} · ${g.result.score} · ${g.result.reasonText}`],
+    ['نوع المباراة', g.mode === 'ai' ? `ضد الكمبيوتر${g.levelName ? ` · ${g.levelName}` : ''}` : g.mode === 'local' ? 'صديق على نفس الجهاز' : 'أونلاين'],
+    ['الوقت', g.tcName],
+    ['المدة', fmtDur(g.endedAt - g.startedAt)],
+    ['عدد النقلات', String(Math.ceil(g.moves.length / 2))],
+    ['الافتتاح', g.opening ?? '–'],
+  ];
+  if (sum) {
+    info.push(['دقتك', pct(sum[s].accuracy)], ['دقة الخصم', pct(sum[opp].accuracy)],
+      ['متوسط خسارتك بالسنتيبيدق', String(sum[s].acpl)],
+      ['نقلاتك', (Object.keys(QB) as Quality[]).map((q) => `${QUALITY_AR[q]} ${sum[s].counts[q]}`).join(' · ')]);
+  }
+  root.append(h('section', { class: 'card' }, h('h2', {}, 'قيم المباراة'),
+    h('dl', { class: 'info' }, ...info.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))));
+
+  if (!g.review) {
+    root.append(h('section', { class: 'card' }, h('p', {}, g.status === 'failed' ? 'تعذّر تحليل هذه المباراة.' : 'محرك العرب يحلّل هذه المباراة الآن، وستظهر الأخطاء وتصحيحها هنا خلال لحظات.')));
+    return;
+  }
+  const moves = g.review.moves;
+  root.append(h('section', { class: 'card' }, h('h2', {}, 'مسار التقييم'), evalGraph(moves)));
+
+  // Every move of the game.
+  const mt = h('table', { class: 'moves' }, h('thead', {}, h('tr', {}, ...['النقلة', 'اللاعب', 'التقييم', 'الجودة', 'الأفضل', 'الوقت'].map((t) => h('th', {}, t)))));
+  const mtb = h('tbody');
+  for (const m of moves) {
+    const mine = m.mover === s;
+    const tr = h('tr', { class: `${m.quality}${mine ? ' mine' : ''}`, id: `ply-${m.ply}` },
+      h('td', { dir: 'ltr' }, figurine(moveLabel(m))),
+      h('td', {}, mine ? p.name : g.names[opp]),
+      h('td', { dir: 'ltr' }, fmtEval(m.evalAfter)),
+      h('td', {}, h('span', { class: `q q-${m.quality}` }, QB[m.quality]), ` ${QUALITY_AR[m.quality]}`),
+      h('td', { dir: 'ltr' }, m.bestUci && m.bestUci !== m.uci ? figurine(m.bestSan) : '='),
+      h('td', {}, m.spentMs != null ? `${(m.spentMs / 1000).toFixed(1)} ث` : '–'));
+    if (mine && isMistake(m.quality)) tr.addEventListener('click', () => document.getElementById(`fix-${m.ply}`)?.scrollIntoView({ behavior: 'smooth' }));
+    mtb.append(tr);
+  }
+  mt.append(mtb);
+  root.append(h('section', { class: 'card' }, h('h2', {}, 'كل النقلات'), h('div', { class: 'scroll' }, mt)));
+
+  // Mistakes and their corrections, with a picture of each.
+  const mistakes = moves.filter((m) => m.mover === s && isMistake(m.quality) && m.bestUci && m.bestUci !== m.uci);
+  const sec = h('section', { class: 'card' }, h('h2', {}, `أخطاؤك وتصحيحها (${mistakes.length})`));
+  if (!mistakes.length) sec.append(h('p', {}, 'ولا خطأ واحد! كل نقلاتك كانت جيدة أو أفضل.'));
+  for (const m of mistakes) {
+    const file = (k: string) => `arab-chess-${g.id}-${m.ply}-${k}.png`;
+    sec.append(h('article', { class: `fix ${m.quality}`, id: `fix-${m.ply}` },
+      h('h3', {}, h('span', { class: `q q-${m.quality}` }, QB[m.quality]), ` ${moveLabel(m)} · ${QUALITY_AR[m.quality]}${m.kind ? ` · ${KIND_AR[m.kind]}` : ''} · ${PHASE_AR[m.phase]}`),
+      h('div', { class: 'texts' },
+        h('p', { class: 'why' }, h('b', {}, 'الخطأ: '), m.why ?? ''),
+        h('p', { class: 'fixtext' }, h('b', {}, 'التصحيح: '), m.fix ?? `الأفضل ${m.bestSan}`),
+        h('p', { class: 'note', dir: 'rtl' }, `التقييم: ${fmtEval(m.evalBefore)} ← ${fmtEval(m.evalAfter)} · خسارة فرصة الفوز ${(m.loss * 100).toFixed(0)}%`)),
+      h('div', { class: 'pair' },
+        await imageBlock('صورة الخطأ', () => mistakeImage(m, s), file('mistake')),
+        await imageBlock('صورة التصحيح', () => correctionImage(m, s), file('correction')))));
+  }
+  root.append(sec);
+  const del = h('button', { type: 'button', class: 'danger' }, 'احذف هذه المباراة من السجل');
+  del.onclick = async () => { if (confirmDelete(del)) { await deleteRecord(g.id); location.href = url({ p: p.key }); } };
+  root.append(h('section', { class: 'card actions' }, del));
+}
+
+function confirmDelete(b: HTMLButtonElement): boolean {
+  if (b.dataset.armed) return true;
+  b.dataset.armed = '1'; b.textContent = 'اضغط مرة ثانية للتأكيد';
+  return false;
+}
+
+async function main(): Promise<void> {
+  let records = await allRecords();
+  const render = () => {
+    const players = groupPlayers(records);
+    const key = params.get('p');
+    const p = key ? players.find((x) => x.key === playerKey(key)) : undefined;
+    if (!p) { playersView(players); return; }
+    const gid = params.get('g');
+    const g = gid ? p.games.find((x) => x.id === gid) : undefined;
+    if (g) void gameView(p, g); else playerView(p);
+  };
+  render();
+  void reviewPending(records, () => { void allRecords().then((r) => { records = r; render(); }); });
+}
+
+void main();

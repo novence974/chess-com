@@ -1,12 +1,12 @@
 /**
- * Computer levels and the human-like layer.
+ * Computer levels and the human-like layer, for محرك العرب (our own engine).
  *
- * Stockfish's own calibrated strength (UCI_Elo) does not go below about 1320,
- * so the three lowest levels use our own layer instead: Stockfish lists its best
- * few moves (MultiPV), and we pick among them with a probability that falls off
- * with how much each move loses, plus an occasional plain oversight. That plays
- * like a weak human (sensible-looking moves, real mistakes) instead of a strong
- * engine that throws pieces away at random.
+ * The engine lists its best few moves (MultiPV), and weaker levels pick among them with a
+ * probability that falls off with how much each move loses, plus an occasional plain oversight.
+ * That plays like a weak human (sensible-looking moves, real mistakes) instead of a strong engine
+ * that throws pieces away at random. The top levels play the engine's own best move.
+ *
+ * approxElo values are rough guides until the levels are calibrated with arab-match games.
  *
  * Pure functions only: no engine, no DOM. Tested in levels.test.ts.
  */
@@ -38,17 +38,20 @@ export interface Level {
 }
 
 export const LEVELS: readonly Level[] = [
-  { id: 1, name: 'مبتدئ', approxElo: 400, search: { depth: 5, movetimeMs: 300, multiPv: 8 },
+  { id: 1, name: 'مبتدئ', approxElo: 400, search: { depth: 3, movetimeMs: 300, multiPv: 8 },
     human: { temperatureCp: 260, oversight: 0.22 }, thinkMs: [700, 1800] },
-  { id: 2, name: 'هاوٍ', approxElo: 750, search: { depth: 7, movetimeMs: 400, multiPv: 6 },
+  { id: 2, name: 'هاوٍ', approxElo: 750, search: { depth: 5, movetimeMs: 400, multiPv: 6 },
     human: { temperatureCp: 140, oversight: 0.1 }, thinkMs: [800, 2200] },
-  { id: 3, name: 'لاعب مقهى', approxElo: 1050, search: { depth: 9, movetimeMs: 500, multiPv: 5 },
+  { id: 3, name: 'لاعب مقهى', approxElo: 1050, search: { depth: 7, movetimeMs: 500, multiPv: 5 },
     human: { temperatureCp: 70, oversight: 0.04 }, thinkMs: [900, 2600] },
-  { id: 4, name: 'لاعب نادٍ', approxElo: 1350, search: { elo: 1350, movetimeMs: 600 }, thinkMs: [900, 2800] },
-  { id: 5, name: 'متقدم', approxElo: 1650, search: { elo: 1650, movetimeMs: 800 }, thinkMs: [900, 3000] },
-  { id: 6, name: 'خبير', approxElo: 1950, search: { elo: 1950, movetimeMs: 1000 }, thinkMs: [800, 3000] },
-  { id: 7, name: 'أستاذ', approxElo: 2300, search: { elo: 2300, movetimeMs: 1500 }, thinkMs: [600, 2600] },
-  { id: 8, name: 'أقصى قوة', approxElo: 2800, search: { movetimeMs: 2200 }, thinkMs: [0, 0] },
+  { id: 4, name: 'لاعب نادٍ', approxElo: 1350, search: { depth: 8, movetimeMs: 600, multiPv: 4 },
+    human: { temperatureCp: 35, oversight: 0.015 }, thinkMs: [900, 2800] },
+  { id: 5, name: 'متقدم', approxElo: 1650, search: { depth: 10, movetimeMs: 800, multiPv: 3 },
+    human: { temperatureCp: 18, oversight: 0.005 }, thinkMs: [900, 3000] },
+  { id: 6, name: 'خبير', approxElo: 1950, search: { depth: 13, movetimeMs: 1000, multiPv: 2 },
+    human: { temperatureCp: 8, oversight: 0 }, thinkMs: [800, 3000] },
+  { id: 7, name: 'أستاذ', approxElo: 2300, search: { movetimeMs: 1500 }, thinkMs: [600, 2600] },
+  { id: 8, name: 'أقصى قوة', approxElo: 2500, search: { movetimeMs: 2500 }, thinkMs: [0, 0] },
 ];
 
 export function levelById(id: number): Level {

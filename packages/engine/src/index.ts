@@ -1,18 +1,19 @@
 /**
  * @arab-chess/engine
- * Every chess engine sits behind `ChessEngine`. The rest of the app never
- * talks to Stockfish directly, so the engine can be swapped (server-side
- * Stockfish, an MIT/BSD engine, ...) without touching other code.
+ * Every chess engine sits behind `ChessEngine`. The app's engine is محرك العرب
+ * (Arab Engine): our own engine, written from scratch in Rust (see /engine) and
+ * compiled to WebAssembly. It runs in a Web Worker and speaks UCI, so
+ * `UciWorkerEngine` drives it (and would drive any other UCI worker engine).
  */
 export interface SearchOptions {
   /** Hard limit in ms. */
   movetimeMs?: number;
   depth?: number;
-  /** 0..20, Stockfish "Skill Level". */
+  /** 0..20 "Skill Level" for engines that support it (محرك العرب ignores it). */
   skill?: number;
   /** Report this many best lines (MultiPV). Default 1. */
   multiPv?: number;
-  /** Play at a calibrated Elo (Stockfish UCI_LimitStrength, about 1320..3190). */
+  /** UCI_LimitStrength Elo for engines that support it (محرك العرب ignores it). */
   elo?: number;
 }
 
@@ -33,23 +34,23 @@ export interface ChessEngine {
   dispose(): void;
 }
 
-export interface StockfishWorkerOptions {
-  /** URL of the engine script, e.g. "engine/stockfish-18-lite-single.js". The .wasm must sit beside it. */
+export interface UciWorkerOptions {
+  /** URL of the worker script, e.g. "arab-engine/arab-engine.js". Its .wasm sits beside it. */
   scriptUrl: string;
   name?: string;
   hashMb?: number;
   initTimeoutMs?: number;
 }
 
-/** Stockfish (WASM) running in a Web Worker, spoken to over UCI. */
-export class StockfishWorkerEngine implements ChessEngine {
+/** A UCI engine (WASM) running in a Web Worker. */
+export class UciWorkerEngine implements ChessEngine {
   readonly name: string;
   private w: Worker | null = null;
   private listeners = new Set<(line: string) => void>();
   private searching: Promise<SearchResult> | null = null;
   private stale = 0;
 
-  constructor(private o: StockfishWorkerOptions) { this.name = o.name ?? 'Stockfish 18 Lite'; }
+  constructor(private o: UciWorkerOptions) { this.name = o.name ?? 'UCI engine'; }
 
   async init(): Promise<void> {
     const w = new Worker(this.o.scriptUrl);
@@ -143,6 +144,12 @@ export function parseInfo(line: string): SearchInfo {
     } else if (k === 'pv') { info.pv = tok.slice(i + 1); break; }
   }
   return info;
+}
+
+/** محرك العرب, served from `<base>/arab-engine/`. */
+export const ARAB_ENGINE_NAME = 'محرك العرب';
+export function createArabEngine(baseUri: string): UciWorkerEngine {
+  return new UciWorkerEngine({ scriptUrl: new URL('arab-engine/arab-engine.js', baseUri).href, name: ARAB_ENGINE_NAME, hashMb: 32 });
 }
 
 export * from './levels.js';

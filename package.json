@@ -12,7 +12,9 @@
     "preview": "npm run preview -w @arab-chess/web",
     "typecheck": "tsc -b",
     "test": "npm test --workspaces --if-present",
-    "assets:pack": "node tools/assets/build-pack.mjs"
+    "assets:pack": "node tools/assets/build-pack.mjs",
+    "engine:wasm": "cargo build --release --lib --target wasm32-unknown-unknown --manifest-path engine/Cargo.toml && node -e \"require('fs').copyFileSync('engine/target/wasm32-unknown-unknown/release/arab_engine.wasm','apps/web/public/arab-engine/arab-engine.wasm')\"",
+    "engine:test": "cargo test --release --manifest-path engine/Cargo.toml"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

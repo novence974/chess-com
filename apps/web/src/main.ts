@@ -5,7 +5,7 @@
  */
 import { premoveTargets, fenError, parsePgn, START_FEN, type Square, type MoveResult, type PieceType, type Color } from '@arab-chess/chess-core';
 import { GameSession, TIME_CONTROLS, timeControlById, type GameSetup, type GameResult } from '@arab-chess/game-controller';
-import { StockfishWorkerEngine, LEVELS, levelById, chooseHumanMove, thinkDelayMs, type SearchInfo } from '@arab-chess/engine';
+import { UciWorkerEngine, createArabEngine, LEVELS, levelById, chooseHumanMove, thinkDelayMs, type SearchInfo } from '@arab-chess/engine';
 import { VENUES, venueById, formatClock, type VenueId } from '@arab-chess/render/catalog';
 import { Sound } from './sound';
 import { BoardHost, type BoardMode } from './board/host';
@@ -16,6 +16,8 @@ import { LearnPanel, type Activity, type LearnCtx } from './learn/ctx';
 import { PuzzleTrainer, PUZZLE_CATS, type PuzzleCat } from './learn/puzzles';
 import { OpeningsHub, classify } from './learn/openings';
 import { Analysis } from './learn/analysis';
+import { newId, saveRecord, getRecord, playerKey, type GameRecord } from './profile/archive';
+import { reviewGame } from './profile/review';
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -61,7 +63,7 @@ const sound = new Sound();
 const lichess = new LichessClient();
 const panel = new LearnPanel();
 let session: GameSession | null = null;
-let engine: StockfishWorkerEngine | null = null;
+let engine: UciWorkerEngine | null = null;
 let engineState: 'idle' | 'loading' | 'ready' | 'thinking' | 'error' = 'idle';
 let engineError = '';
 let lastInfo: SearchInfo | undefined;
@@ -83,6 +85,13 @@ let online: {
   info: { w: PlayerInfo; b: PlayerInfo };
   serverMoves: string[]; status: string; drawAsked: boolean; chat: { u: string; text: string }[]; gone?: number;
 } | null = null;
+
+/** Player names, for each player's own page (سجل اللاعبين). */
+const names = {
+  me: store.get('nameMe', 'أنا'),
+  w: store.get('nameW', 'لاعب الأبيض'),
+  b: store.get('nameB', 'لاعب الأسود'),
+};
 
 const VIEWS: [CameraView, string][] = [['three-quarter', 'ثلاثي الأرباع'], ['eye', 'مستوى العين'], ['top', 'من الأعلى']];
 const haptic = (p: number | number[]) => { if (prefs.haptics) navigator.vibrate?.(p); };
@@ -354,11 +363,11 @@ function pressHumanClock() {
 
 // ---------------------------------------------------------------- engine
 
-async function ensureEngine(): Promise<StockfishWorkerEngine | null> {
+async function ensureEngine(): Promise<UciWorkerEngine | null> {
   if (engine) return engine;
   if (engineState === 'loading') { while (engineState === 'loading') await new Promise((r) => setTimeout(r, 100)); return engine; }
   engineState = 'loading'; updateStatus();
-  const e = new StockfishWorkerEngine({ scriptUrl: new URL('engine/stockfish-18-lite-single.js', document.baseURI).href });
+  const e = createArabEngine(document.baseURI);
   try {
     await e.init();
     engine = e; engineState = 'ready';
@@ -489,12 +498,70 @@ function goHome() {
   layoutSoon();
 }
 
+// ---------------------------------------------------------------- player archive
+
+let reviewEngine: UciWorkerEngine | null = null;
+let reviewQueue: Promise<void> = Promise.resolve();
+let lastRecord: { id: string; player: string } | null = null;
+
+/** Save a finished game to the players' archive with all its values, then review it in the background. */
+async function archiveGame(s: GameSession, r: GameResult): Promise<void> {
+  if (s.moves.length < 2) return;
+  const mode = s.setup.mode;
+  let recNames: { w: string; b: string };
+  let humans: Color[];
+  if (mode === 'local') { recNames = { w: names.w, b: names.b }; humans = ['w', 'b']; }
+  else if (mode === 'online' && online) { recNames = { ...online.names }; humans = [online.color]; }
+  else {
+    const hc = humanColor();
+    const bot = `محرك العرب · ${levelById(s.setup.level).name}`;
+    recNames = hc === 'w' ? { w: names.me, b: bot } : { w: bot, b: names.me };
+    humans = [hc];
+  }
+  const tc = timeControlById(s.setup.tc);
+  const startFen = s.setup.fen ?? START_FEN;
+  const moves = s.game.historyUci();
+  const rec: GameRecord = {
+    id: newId(), names: recNames, humans, mode,
+    level: mode === 'ai' ? s.setup.level : undefined, levelName: mode === 'ai' ? levelById(s.setup.level).name : undefined,
+    startFen, moves, sans: s.game.history(),
+    result: { score: r.score, winner: r.winner, reason: r.reason, reasonText: reasonText(r) },
+    startedAt: s.startedAt, endedAt: Date.now(),
+    tc: tc.id, tcName: tc.id === 'none' ? 'بلا ساعة' : tc.name,
+    spentMs: s.stamps.map((x) => x.spentMs),
+    status: 'pending',
+  };
+  try { const c = await classify(startFen, moves); if (c) rec.opening = `${c.eco} · ${c.name}`; } catch { /* book unavailable offline */ }
+  try { await saveRecord(rec); } catch (err) { console.warn('[arab-chess] archive unavailable', err); return; }
+  const me = humans[0]!;
+  lastRecord = { id: rec.id, player: recNames[me] };
+  $('playerPageBtn').hidden = false;
+  // Review one game at a time with a second engine, so a new game is never slowed by it.
+  reviewQueue = reviewQueue.then(async () => {
+    try {
+      if (!reviewEngine) { reviewEngine = createArabEngine(document.baseURI); await reviewEngine.init(); }
+      const fresh = await getRecord(rec.id);
+      if (!fresh || fresh.status !== 'pending') return;
+      await reviewGame(fresh, reviewEngine, { movetimeMs: matchMedia('(max-width: 700px)').matches ? 200 : 300 });
+      await saveRecord(fresh);
+    } catch (err) { console.warn('[arab-chess] review failed', err); }
+  });
+}
+
+function openPlayerPage() {
+  sound.ui();
+  const q = lastRecord ? `?${new URLSearchParams({ p: playerKey(lastRecord.player), g: lastRecord.id })}` : '';
+  location.href = `player.html${q}`;
+}
+
 async function endGame(r: GameResult) {
   stopEngine();
   clearPremove(false);
   saveGame();
   refresh();
   const s = session!;
+  $('playerPageBtn').hidden = true;
+  void archiveGame(s, r);
   const mine = s.setup.mode === 'local' ? null : humanColor();
   const kind: 'win' | 'loss' | 'draw' = r.winner == null ? 'draw' : mine == null ? 'win' : r.winner === mine ? 'win' : 'loss';
   haptic(kind === 'loss' ? [40, 80, 40] : kind === 'win' ? [20, 50, 20, 50, 60] : 30);
@@ -772,7 +839,16 @@ function buildSetup() {
   const refreshFields = () => {
     $('colorField').hidden = draft.mode === 'local';
     $('levelField').hidden = draft.mode === 'local';
+    $('nameMe').hidden = draft.mode === 'local';
+    $('nameW').hidden = draft.mode !== 'local';
+    $('nameB').hidden = draft.mode !== 'local';
   };
+  for (const k of ['me', 'w', 'b'] as const) {
+    const id = k === 'me' ? 'nameMe' : k === 'w' ? 'nameW' : 'nameB';
+    const input = $<HTMLInputElement>(id);
+    input.value = names[k];
+    input.onchange = () => { names[k] = input.value.trim() || names[k]; input.value = names[k]; store.set(id, names[k]); };
+  }
   seg('segMode', draft.mode === 'online' ? 'ai' : draft.mode, (v) => { draft.mode = v as 'ai' | 'local'; refreshFields(); });
   seg('segColor', draft.colorChoice, (v) => { draft.colorChoice = v as 'w' | 'b' | 'r'; });
   seg('segBoardMode2', prefs.boardMode, (v) => { void setBoardMode(v as BoardMode); });
@@ -781,7 +857,7 @@ function buildSetup() {
     const b = document.createElement('button'); b.type = 'button';
     b.innerHTML = `<span></span><small></small>`;
     b.querySelector('span')!.textContent = l.name;
-    b.querySelector('small')!.textContent = l.id === 8 ? 'Stockfish كامل' : `≈ ${l.approxElo}`;
+    b.querySelector('small')!.textContent = l.id === 8 ? 'محرك العرب كامل' : `≈ ${l.approxElo}`;
     b.classList.toggle('on', l.id === draft.level);
     b.onclick = () => { sound.ui(); draft.level = l.id; for (const x of levels.children) x.classList.toggle('on', x === b); };
     return b;
@@ -1181,7 +1257,7 @@ function bindSettings() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => toast('ملء الشاشة غير متاح في هذا المتصفح'));
   };
-  $('credits').textContent = 'القطع ثنائية الأبعاد: تصميم أصلي لـ«شطرنج العرب». القطع ثلاثية الأبعاد: طقم Staunton (ASWF، CC BY 4.0). الإضاءة: Venice Sunset من Poly Haven (CC0). المحرك: Stockfish 18 Lite (GPL-3.0). الألغاز: قاعدة ألغاز Lichess (CC0). أسماء الافتتاحيات: lichess-org/chess-openings (CC0). القاعات والرقع والأصوات مولّدة بالكود.';
+  $('credits').textContent = 'القطع ثنائية الأبعاد: تصميم أصلي لـ«شطرنج العرب». القطع ثلاثية الأبعاد: طقم Staunton (ASWF، CC BY 4.0). الإضاءة: Venice Sunset من Poly Haven (CC0). المحرك: «محرك العرب»، محرك أصلي كُتب من الصفر لـ«شطرنج العرب». الألغاز: قاعدة ألغاز Lichess (CC0). أسماء الافتتاحيات: lichess-org/chess-openings (CC0). القاعات والرقع والأصوات مولّدة بالكود.';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator as unknown as { standalone?: boolean }).standalone;
   $('iosNote').hidden = !ios;
   addEventListener('beforeinstallprompt', (e) => {
@@ -1218,6 +1294,8 @@ function bindUi() {
   };
   $('reviewBtn').onclick = () => { closeSheets(); host.setCameraView(VIEWS[viewIdx]![0]); };
   $('resultAnalyzeBtn').onclick = () => analyseCurrent();
+  $('playerPageBtn').onclick = () => openPlayerPage();
+  $('playersBtn').onclick = () => { sound.ui(); location.href = 'player.html'; };
   $('analyzeBtn').onclick = () => analyseCurrent();
   $('galleryBtn').onclick = () => { sound.ui(); void openGallery(); };
   $('galleryBtn2').onclick = $('galleryBtn').onclick;

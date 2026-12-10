@@ -18,10 +18,10 @@ function histogram(levelId: number, n = 4000) {
   return out;
 }
 
-test('levels are ordered and Elo-calibrated levels stay in Stockfish range', () => {
+test('levels are ordered and the human-like levels ask for several lines', () => {
   for (let i = 1; i < LEVELS.length; i++) assert.ok(LEVELS[i]!.approxElo > LEVELS[i - 1]!.approxElo);
-  for (const l of LEVELS) if (l.search.elo) assert.ok(l.search.elo >= 1320 && l.search.elo <= 3190);
-  for (const l of LEVELS) if (!l.search.elo && l.id < 8) assert.ok(l.human && (l.search.multiPv ?? 1) > 1);
+  for (const l of LEVELS) if (l.human) assert.ok((l.search.multiPv ?? 1) > 1);
+  for (const l of LEVELS) if (l.id >= 7) assert.ok(!l.human);
 });
 
 test('mate values order correctly', () => {
@@ -38,10 +38,10 @@ test('weaker levels spread their choices, stronger ones play the best move more'
   assert.ok((h3['g2g4'] ?? 0) / 4000 < 0.03);
 });
 
-test('mate in one is never missed, calibrated levels play the engine move', () => {
+test('mate in one is never missed, strong levels play the best move', () => {
   const rnd = seededRandom(1);
   for (let i = 0; i < 200; i++) assert.equal(chooseHumanMove(levelById(1), [{ move: 'd8h4', mate: 1 }, { move: 'a7a6', scoreCp: 0 }], ['d8h4', 'a7a6'], rnd), 'd8h4');
-  assert.equal(chooseHumanMove(levelById(5), cands, legal, rnd), 'e2e4');
+  assert.equal(chooseHumanMove(levelById(7), cands, legal, rnd), 'e2e4');
 });
 
 test('think delay is short for forced moves and zero at full strength', () => {

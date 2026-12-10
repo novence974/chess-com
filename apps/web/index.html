@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>شطرنج العرب</title>
-  <meta name="description" content="منصة شطرنج عربية هجينة: لوحة تنافسية ثنائية الأبعاد فائقة السرعة وطاولة ثلاثية الأبعاد واقعية، تعلّم مجاني للافتتاحيات والألغاز وتحليل Stockfish، ولعب أونلاين عبر Lichess." />
-  <meta name="novence974:search" content="Arab Chess (شطرنج العرب): a hybrid Arabic chess platform with an instant competitive 2D board, one-tap switch to a realistic over-the-board 3D table, free learning (openings with Arabic coaching, Lichess open puzzles, local Stockfish 18 analysis with move-quality badges) and online play through the Lichess Board API. Also: a realistic over-the-board 3D chess game in Arabic for mobile and desktop browsers. Play against a human-like Stockfish 18 opponent from beginner to full strength, or with a friend on one device. Four rooms (home study, palace majlis, championship hall, library club), five boards and five piece sets, a 3D tournament clock with bullet to classical time controls, procedural sound, take-back, resume, and installable offline app." />
+  <meta name="description" content="منصة شطرنج عربية هجينة: لوحة تنافسية ثنائية الأبعاد فائقة السرعة وطاولة ثلاثية الأبعاد واقعية، تعلّم مجاني للافتتاحيات والألغاز وتحليل «محرك العرب»، ولعب أونلاين عبر Lichess." />
+  <meta name="novence974:search" content="Arab Chess (شطرنج العرب): a hybrid Arabic chess platform with an instant competitive 2D board, one-tap switch to a realistic over-the-board 3D table, free learning (openings with Arabic coaching, Lichess open puzzles, on-device analysis by Arab Engine, our own chess engine, with move-quality badges) and online play through the Lichess Board API. Also: a realistic over-the-board 3D chess game in Arabic for mobile and desktop browsers. Play against a human-like opponent powered by Arab Engine (written from scratch) from beginner to full strength, or with a friend on one device. Four rooms (home study, palace majlis, championship hall, library club), five boards and five piece sets, a 3D tournament clock with bullet to classical time controls, procedural sound, take-back, resume, and installable offline app." />
   <meta name="theme-color" content="#0b0907" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -43,6 +43,7 @@
           <button id="puzzlesBtn" type="button"><b>♛</b><span>الألغاز</span></button>
           <button id="analysisBtn" type="button"><b>≈</b><span>التحليل</span></button>
         </div>
+        <button id="playersBtn" type="button"><b>سجل اللاعبين</b> <small>أخطاء كل لاعب وتصحيحها بعد كل مباراة</small></button>
         <div class="row2">
           <button id="galleryBtn" type="button">القاعات والأطقم</button>
           <button id="homeSettingsBtn" type="button">الإعدادات</button>
@@ -110,6 +111,9 @@
     <div class="field" id="colorField"><span class="label">تلعب بـ</span>
       <div class="seg" id="segColor"><button data-v="w">الأبيض</button><button data-v="r">عشوائي</button><button data-v="b">الأسود</button></div>
     </div>
+    <div class="field" id="namesField"><span class="label">الأسماء (لكل لاعب صفحته: أخطاؤه وتصحيحها)</span>
+      <div class="names"><input id="nameMe" type="text" maxlength="24" placeholder="اسمك" aria-label="اسمك" /><input id="nameW" type="text" maxlength="24" placeholder="اسم لاعب الأبيض" aria-label="اسم لاعب الأبيض" /><input id="nameB" type="text" maxlength="24" placeholder="اسم لاعب الأسود" aria-label="اسم لاعب الأسود" /></div>
+    </div>
     <div class="field" id="levelField"><span class="label">قوة الخصم</span><div class="chips levels" id="levels"></div></div>
     <div class="field"><span class="label">الوقت</span><div class="chips times" id="times"></div></div>
     <div class="field"><span class="label">العرض</span>
@@ -158,7 +162,7 @@
   <!-- More (in game) -->
   <section id="moreSheet" class="sheet" role="dialog" aria-label="المزيد" hidden>
     <div class="list">
-      <button id="analyzeBtn" type="button">حلّل المباراة مجاناً (Stockfish 18)</button>
+      <button id="analyzeBtn" type="button">حلّل المباراة مجاناً (محرك العرب)</button>
       <button id="copyPgnBtn" type="button">نسخ المباراة (PGN)</button>
       <button id="copyFenBtn" type="button">نسخ الوضع (FEN)</button>
       <button id="importBtn" type="button">استيراد PGN أو FEN</button>
@@ -205,6 +209,7 @@
     <div class="actions col">
       <button id="rematchBtn" type="button" class="primary">مباراة أخرى</button>
       <button id="resultNewBtn" type="button">إعداد جديد</button>
+      <button id="playerPageBtn" type="button" class="primary" hidden>أخطاؤك وتصحيحها (صفحة اللاعب)</button>
       <button id="resultAnalyzeBtn" type="button">حلّل المباراة</button>
       <div class="row2"><button id="resultPgnBtn" type="button">نسخ PGN</button><button id="reviewBtn" type="button">تأمّل الرقعة</button></div>
     </div>
@@ -222,7 +227,7 @@
 
   <section id="openingsSheet" class="sheet wide" role="dialog" aria-labelledby="openingsTitle" hidden>
     <h2 id="openingsTitle">الافتتاحيات والدفاعات</h2>
-    <p class="note">شروح عربية أصلية للأفكار والخطط والفخاخ، مع تدريب تفاعلي ولعب الوضع ضد Stockfish. مجاني دائماً.</p>
+    <p class="note">شروح عربية أصلية للأفكار والخطط والفخاخ، مع تدريب تفاعلي ولعب الوضع ضد محرك العرب. مجاني دائماً.</p>
     <div id="openingList" class="op-list"></div>
     <div class="actions"><button id="exploreBtn" type="button">استكشف كل الخطوط (كتاب ECO)</button><button type="button" data-close>إغلاق</button></div>
   </section>
@@ -230,7 +235,7 @@
   <section id="openingDetailSheet" class="sheet wide" role="dialog" aria-labelledby="openingTitle" hidden>
     <h2 id="openingTitle"></h2>
     <div id="openingDetail" class="op-detail"></div>
-    <div class="actions"><button id="drillBtn" type="button" class="primary">تدرّب على هذا الافتتاح</button><button id="drillPlayBtn" type="button">العب الوضع ضد Stockfish</button><button id="drillExploreBtn" type="button">استكشف الخطوط</button><button type="button" data-close>إغلاق</button></div>
+    <div class="actions"><button id="drillBtn" type="button" class="primary">تدرّب على هذا الافتتاح</button><button id="drillPlayBtn" type="button">العب الوضع ضد محرك العرب</button><button id="drillExploreBtn" type="button">استكشف الخطوط</button><button type="button" data-close>إغلاق</button></div>
   </section>
 
   <section id="puzzleSheet" class="sheet wide" role="dialog" aria-labelledby="puzzleTitle" hidden>
@@ -243,7 +248,7 @@
 
   <section id="importSheet" class="sheet" role="dialog" aria-labelledby="importTitle" hidden>
     <h2 id="importTitle">تحليل مباراة أو وضع</h2>
-    <p class="note">الصق نص PGN لمباراة كاملة، أو FEN لوضع واحد. التحليل يعمل على جهازك بـ Stockfish 18، مجاناً وبلا حدود.</p>
+    <p class="note">الصق نص PGN لمباراة كاملة، أو FEN لوضع واحد. التحليل يعمل على جهازك بـ«محرك العرب»، مجاناً وبلا حدود.</p>
     <textarea id="importText" dir="ltr" rows="6" spellcheck="false" placeholder="[Event &quot;...&quot;] 1. e4 e5 2. Nf3 ...  أو  rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"></textarea>
     <div class="actions"><button id="importAnalyze" type="button" class="primary">حلّل</button><button id="importPlay" type="button">العب من هذا الوضع</button><button id="importPaste" type="button">لصق</button><button type="button" data-close>إغلاق</button></div>
   </section>
