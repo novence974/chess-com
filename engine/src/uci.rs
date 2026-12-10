@@ -53,6 +53,7 @@ pub fn parse_go(args: &[&str]) -> Limits {
             "binc" => l.binc = num(i).unwrap_or(0.0),
             "movestogo" => l.movestogo = num(i).map(|v| v as u32),
             "infinite" => l.infinite = true,
+            "ponder" => l.ponder = true,
             _ => {}
         }
     }
@@ -77,7 +78,9 @@ const BENCH: [&str; 8] = [
     "r1b1k2r/ppppnppp/2n2q2/2b5/3NP3/2P1B3/PP3PPP/RN1QKB1R w KQkq - 0 7",
 ];
 
-pub fn bench(depth: i32) {
+/// Deterministic bench: fixed positions, fixed depth, one thread, 16 MB hash, fresh tables per
+/// position. Returns (total nodes, nps); the node count is the signature of the search.
+pub fn bench_run(depth: i32) -> (u64, u64) {
     let mut s = Searcher::new(16);
     s.silent = true;
     let (mut nodes, t0) = (0u64, crate::time::now_ms());
@@ -89,7 +92,12 @@ pub fn bench(depth: i32) {
         nodes += r.nodes;
     }
     let ms = crate::time::now_ms() - t0;
-    println!("{nodes} nodes {} nps", (nodes as f64 * 1000.0 / ms.max(1.0)) as u64);
+    (nodes, (nodes as f64 * 1000.0 / ms.max(1.0)) as u64)
+}
+
+pub fn bench(depth: i32) {
+    let (nodes, nps) = bench_run(depth);
+    println!("{nodes} nodes {nps} nps");
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -97,7 +105,12 @@ pub fn run() {
     crate::bitboard::init();
     let searcher = Arc::new(Mutex::new(Searcher::new(64)));
     let stop = Arc::new(AtomicBool::new(false));
-    searcher.lock().unwrap().external_stop = Some(stop.clone());
+    let ponder = Arc::new(AtomicBool::new(false));
+    {
+        let mut s = searcher.lock().unwrap();
+        s.external_stop = Some(stop.clone());
+        s.ponder_flag = Some(ponder.clone());
+    }
     let mut pos = Position::startpos();
     let mut hashes = vec![pos.hash];
     let mut multipv = 1usize;
@@ -115,6 +128,7 @@ pub fn run() {
                 println!("option name Hash type spin default 64 min 1 max 4096");
                 println!("option name MultiPV type spin default 1 min 1 max 64");
                 println!("option name Threads type spin default 1 min 1 max 1");
+                println!("option name Ponder type check default false");
                 println!("uciok");
             }
             "isready" => println!("readyok"),
@@ -146,18 +160,25 @@ pub fn run() {
                 let mut limits = parse_go(&tok[1..]);
                 limits.multipv = multipv;
                 stop.store(false, Ordering::Relaxed);
+                ponder.store(limits.ponder, Ordering::Relaxed);
+                let (stop_t, ponder_t) = (stop.clone(), ponder.clone());
                 let s = searcher.clone();
                 let (p, h) = (pos, hashes.clone());
                 worker = Some(std::thread::Builder::new().stack_size(64 << 20).spawn(move || {
                     let mut s = s.lock().unwrap();
                     s.game_hashes = h;
                     let r = s.search(&p, &limits, &mut |l| println!("{}", info_line(l)));
+                    // UCI: while pondering, bestmove waits for ponderhit or stop.
+                    while ponder_t.load(Ordering::Relaxed) && !stop_t.load(Ordering::Relaxed) {
+                        std::thread::sleep(std::time::Duration::from_millis(1));
+                    }
                     let best = if r.best.is_null() { "0000".to_string() } else { r.best.to_uci() };
                     if r.ponder.is_null() { println!("bestmove {best}"); } else { println!("bestmove {best} ponder {}", r.ponder.to_uci()); }
                 }).expect("spawn search"));
             }
-            "stop" => { stop.store(true, Ordering::Relaxed); join(&mut worker); }
-            "quit" => { stop.store(true, Ordering::Relaxed); join(&mut worker); break; }
+            "ponderhit" => ponder.store(false, Ordering::Relaxed),
+            "stop" => { stop.store(true, Ordering::Relaxed); ponder.store(false, Ordering::Relaxed); join(&mut worker); }
+            "quit" => { stop.store(true, Ordering::Relaxed); ponder.store(false, Ordering::Relaxed); join(&mut worker); break; }
             "d" => println!("{}", pos.fen()),
             "eval" => println!("eval {} cp (side to move)", crate::eval::evaluate(&pos)),
             "bench" => bench(tok.get(1).and_then(|s| s.parse().ok()).unwrap_or(11)),

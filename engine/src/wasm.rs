@@ -66,6 +66,14 @@ pub extern "C" fn arab_command() {
             }
         }
         "position" => if let Some((p, h)) = parse_position(&tok[1..]) { st.pos = p; st.hashes = h; },
+        "bench" => {
+            let (nodes, nps) = crate::uci::bench_run(tok.get(1).and_then(|s| s.parse().ok()).unwrap_or(12));
+            print(&format!("{nodes} nodes {nps} nps"));
+        }
+        "go" if tok.get(1) == Some(&"perft") => {
+            let d = tok.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
+            print(&format!("nodes {}", crate::movegen::perft(&st.pos, d)));
+        }
         "go" => {
             let mut limits: Limits = parse_go(&tok[1..]);
             limits.multipv = st.multipv;

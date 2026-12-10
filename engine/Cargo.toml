@@ -19,3 +19,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 debug = false
+
+# Release speed with runtime checks on: integer overflow, debug assertions, bounds (always on).
+# Rust's equivalent of a sanitizer build for this engine (no unsafe code outside wasm.rs).
+[profile.checked]
+inherits = "release"
+overflow-checks = true
+debug-assertions = true
+panic = "unwind"
