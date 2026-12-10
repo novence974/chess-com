@@ -5,7 +5,7 @@
  */
 import { premoveTargets, fenError, parsePgn, START_FEN, type Square, type MoveResult, type PieceType, type Color } from '@arab-chess/chess-core';
 import { GameSession, TIME_CONTROLS, timeControlById, type GameSetup, type GameResult } from '@arab-chess/game-controller';
-import { StockfishWorkerEngine, LEVELS, levelById, chooseHumanMove, thinkDelayMs, type SearchInfo } from '@arab-chess/engine';
+import { UciWorkerEngine, createArabEngine, LEVELS, levelById, chooseHumanMove, thinkDelayMs, type SearchInfo } from '@arab-chess/engine';
 import { VENUES, venueById, formatClock, type VenueId } from '@arab-chess/render/catalog';
 import { Sound } from './sound';
 import { BoardHost, type BoardMode } from './board/host';
@@ -61,7 +61,7 @@ const sound = new Sound();
 const lichess = new LichessClient();
 const panel = new LearnPanel();
 let session: GameSession | null = null;
-let engine: StockfishWorkerEngine | null = null;
+let engine: UciWorkerEngine | null = null;
 let engineState: 'idle' | 'loading' | 'ready' | 'thinking' | 'error' = 'idle';
 let engineError = '';
 let lastInfo: SearchInfo | undefined;
@@ -354,11 +354,11 @@ function pressHumanClock() {
 
 // ---------------------------------------------------------------- engine
 
-async function ensureEngine(): Promise<StockfishWorkerEngine | null> {
+async function ensureEngine(): Promise<UciWorkerEngine | null> {
   if (engine) return engine;
   if (engineState === 'loading') { while (engineState === 'loading') await new Promise((r) => setTimeout(r, 100)); return engine; }
   engineState = 'loading'; updateStatus();
-  const e = new StockfishWorkerEngine({ scriptUrl: new URL('engine/stockfish-18-lite-single.js', document.baseURI).href });
+  const e = createArabEngine(document.baseURI);
   try {
     await e.init();
     engine = e; engineState = 'ready';
@@ -781,7 +781,7 @@ function buildSetup() {
     const b = document.createElement('button'); b.type = 'button';
     b.innerHTML = `<span></span><small></small>`;
     b.querySelector('span')!.textContent = l.name;
-    b.querySelector('small')!.textContent = l.id === 8 ? 'Stockfish كامل' : `≈ ${l.approxElo}`;
+    b.querySelector('small')!.textContent = l.id === 8 ? 'محرك العرب كامل' : `≈ ${l.approxElo}`;
     b.classList.toggle('on', l.id === draft.level);
     b.onclick = () => { sound.ui(); draft.level = l.id; for (const x of levels.children) x.classList.toggle('on', x === b); };
     return b;
@@ -1181,7 +1181,7 @@ function bindSettings() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => toast('ملء الشاشة غير متاح في هذا المتصفح'));
   };
-  $('credits').textContent = 'القطع ثنائية الأبعاد: تصميم أصلي لـ«شطرنج العرب». القطع ثلاثية الأبعاد: طقم Staunton (ASWF، CC BY 4.0). الإضاءة: Venice Sunset من Poly Haven (CC0). المحرك: Stockfish 18 Lite (GPL-3.0). الألغاز: قاعدة ألغاز Lichess (CC0). أسماء الافتتاحيات: lichess-org/chess-openings (CC0). القاعات والرقع والأصوات مولّدة بالكود.';
+  $('credits').textContent = 'القطع ثنائية الأبعاد: تصميم أصلي لـ«شطرنج العرب». القطع ثلاثية الأبعاد: طقم Staunton (ASWF، CC BY 4.0). الإضاءة: Venice Sunset من Poly Haven (CC0). المحرك: «محرك العرب»، محرك أصلي كُتب من الصفر لـ«شطرنج العرب». الألغاز: قاعدة ألغاز Lichess (CC0). أسماء الافتتاحيات: lichess-org/chess-openings (CC0). القاعات والرقع والأصوات مولّدة بالكود.';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator as unknown as { standalone?: boolean }).standalone;
   $('iosNote').hidden = !ios;
   addEventListener('beforeinstallprompt', (e) => {

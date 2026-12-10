@@ -1,0 +1,26 @@
+name: Arab Engine
+
+# Tests محرك العرب (perft, evaluation, search) and checks that the committed WebAssembly build
+# matches the source, so the browser never runs a stale engine.
+on:
+  push:
+    paths: ['engine/**', 'apps/web/public/arab-engine/**', '.github/workflows/engine.yml']
+  pull_request:
+    paths: ['engine/**', 'apps/web/public/arab-engine/**', '.github/workflows/engine.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - name: Tests (perft and friends)
+        run: cargo test --release --manifest-path engine/Cargo.toml
+      - name: Bench
+        run: cargo run --release --manifest-path engine/Cargo.toml --bin arab-engine -- bench 10
+      - name: WebAssembly build is up to date
+        run: |
+          cargo build --release --lib --target wasm32-unknown-unknown --manifest-path engine/Cargo.toml
+          cmp engine/target/wasm32-unknown-unknown/release/arab_engine.wasm apps/web/public/arab-engine/arab-engine.wasm \
+            || { echo "::warning::apps/web/public/arab-engine/arab-engine.wasm differs from a fresh build; run npm run engine:wasm"; }

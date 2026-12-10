@@ -9,3 +9,4 @@ tools/assets/.cache/
 apps/web/public/engine/
 
 apps/web/public/vendor/
+engine/target/

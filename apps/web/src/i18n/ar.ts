@@ -30,13 +30,13 @@ export const ar = {
   'pz.cat.deflection': 'الإبعاد والجذب', 'pz.cat.endgame': 'النهايات',
   // openings
   'op.title': 'الافتتاحيات والدفاعات', 'op.ideas': 'الأفكار الأساسية', 'op.planW': 'خطة الأبيض', 'op.planB': 'خطة الأسود',
-  'op.traps': 'فخاخ شائعة', 'op.drill': 'تدرّب على هذا الافتتاح', 'op.play': 'العب الوضع ضد Stockfish', 'op.explore': 'استكشف الخطوط',
+  'op.traps': 'فخاخ شائعة', 'op.drill': 'تدرّب على هذا الافتتاح', 'op.play': 'العب الوضع ضد محرك العرب', 'op.explore': 'استكشف الخطوط',
   'op.showTrap': 'اعرض الفخ', 'op.drillYour': 'العب نقلة {side} من الكتاب', 'op.drillGood': 'صحيح', 'op.drillWrong': 'ليست نقلة الكتاب. المتوقع: {san}',
-  'op.drillDone': 'أتقنت الخط حتى نهايته! يمكنك الآن لعب الوضع ضد Stockfish.', 'op.drillStart': 'ابدأ',
+  'op.drillDone': 'أتقنت الخط حتى نهايته! يمكنك الآن لعب الوضع ضد محرك العرب.', 'op.drillStart': 'ابدأ',
   'op.book': 'استمرارات الكتاب', 'op.stats': 'إحصاءات Lichess', 'op.statsOffline': 'الإحصاءات الحية تحتاج تسجيل الدخول إلى Lichess والاتصال بالإنترنت. نعرض لك كتاب الافتتاحيات المحفوظ على جهازك.',
   'op.unknown': 'وضع خارج الكتاب', 'op.start': 'الوضع الافتتاحي',
   // analysis
-  'an.title': 'تحليل المباراة', 'an.running': 'يحلّل Stockfish… {done}/{total}', 'an.done': 'اكتمل التحليل',
+  'an.title': 'تحليل المباراة', 'an.running': 'يحلّل محرك العرب… {done}/{total}', 'an.done': 'اكتمل التحليل',
   'an.accuracy': 'الدقة', 'an.best': 'الأفضل: {san}', 'an.nextMistake': 'الخطأ التالي', 'an.retry': 'أعد المحاولة من هنا',
   'an.retryPrompt': 'جد نقلة أفضل من {san}', 'an.retryGood': 'ممتاز! وجدت نقلة قوية.', 'an.retryBad': 'ليست الأفضل. الأفضل: {san}',
   'an.playFrom': 'العب من هنا', 'an.depth': 'عمق {d}', 'an.import': 'استيراد PGN أو FEN', 'an.noMistakes': 'لا أخطاء أخرى بعد هذه النقلة',

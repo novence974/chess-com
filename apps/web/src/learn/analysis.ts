@@ -1,5 +1,5 @@
 /**
- * Free post-game analysis with Stockfish running on the player's own device: an
+ * Free post-game analysis with محرك العرب running on the player's own device: an
  * evaluation for every position, Arabic move-quality badges, accuracy, an evaluation
  * graph, the engine's best move as an arrow, live deeper analysis of the position on
  * screen (including the player's own side lines), and "retry from the mistake".
