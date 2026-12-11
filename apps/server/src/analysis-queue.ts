@@ -6,12 +6,18 @@
  *
  * Analysis never runs during a game (fair play): only games that are over are queued.
  */
-import { ANALYZER_VERSION, analyseGame, type Evaluator } from '@arab-chess/analysis';
+import { ANALYZER_VERSION, type Evaluator } from '@arab-chess/analysis';
 import type { Store, StoredGame } from './store.ts';
+import { localRunner, type AnalysisRunner } from './analysis-run.ts';
+
+export type { AnalysisBudget } from './analysis-run.ts';
 
 export interface AnalysisQueueOptions {
   store: Store;
-  evaluator: Evaluator;
+  /** Analyse in this process with this evaluator... */
+  evaluator?: Evaluator;
+  /** ...or with this runner (e.g. the analysis service on Cloud Run). One of the two is required. */
+  runner?: AnalysisRunner;
   /** Most games waiting at once; older games beyond it are dropped (they can be re-queued). */
   maxQueued?: number;
   now?: () => number;
@@ -19,9 +25,6 @@ export interface AnalysisQueueOptions {
 }
 
 export type AnalysisStatus = 'queued' | 'running' | null;
-
-/** What an analysis actually cost: stored with it, next to the engine build and the settings. */
-export interface AnalysisBudget { positions: number; depthMin: number | null; depthAvg: number | null; elapsedMs: number }
 
 /** Thinking time per ply from the server's move stamps. */
 export function spentFromStamps(g: Pick<StoredGame, 'startedAt' | 'stamps'>): number[] {
@@ -36,12 +39,16 @@ export class AnalysisQueue {
   private readonly now: () => number;
 
   private readonly o: AnalysisQueueOptions;
+  private readonly runner: AnalysisRunner;
   constructor(o: AnalysisQueueOptions) {
     this.o = o;
     this.now = o.now ?? (() => Date.now());
+    const runner = o.runner ?? (o.evaluator ? localRunner(o.evaluator, this.now) : null);
+    if (!runner) throw new Error('AnalysisQueue needs an evaluator or a runner');
+    this.runner = runner;
   }
 
-  get engine() { return this.o.evaluator.engine; }
+  get engine() { return this.runner.engine; }
 
   enqueue(gameId: string): void {
     if (this.stopped || this.running === gameId || this.queue.includes(gameId)) return;
@@ -85,28 +92,12 @@ export class AnalysisQueue {
   private async analyse(id: string): Promise<void> {
     const g = await this.o.store.getGame(id);
     if (!g || !g.moves.length) return;
-    const started = this.now();
-    // Record the budget actually spent: positions searched, depth reached, time taken.
-    const depths: number[] = [];
-    const base = this.o.evaluator;
-    const metered: Evaluator = {
-      get engine() { return base.engine; },
-      settings: base.settings,
-      async evaluate(fen) { const e = await base.evaluate(fen); if (e.depth != null) depths.push(e.depth); else depths.push(0); return e; },
-    };
-    const report = await analyseGame({ gameId: g.id, startFen: g.startFen, moves: g.moves, spentMs: spentFromStamps(g) }, metered, { shouldStop: () => this.stopped });
+    const { report, budget } = await this.runner.run({ gameId: g.id, startFen: g.startFen, moves: g.moves, spentMs: spentFromStamps(g) }, () => this.stopped);
     if (this.stopped) return;
-    const reached = depths.filter((d) => d > 0);
-    const budget: AnalysisBudget = {
-      positions: depths.length,
-      depthMin: reached.length ? Math.min(...reached) : null,
-      depthAvg: reached.length ? Math.round((reached.reduce((a, b) => a + b, 0) / reached.length) * 10) / 10 : null,
-      elapsedMs: this.now() - started,
-    };
     await this.o.store.saveAnalysis({
       gameId: g.id, analyzerVersion: report.meta.analyzer, engine: report.meta.engine,
       settings: { ...report.meta.settings, budget }, report, at: this.now(),
     });
-    this.o.log?.(`analysed ${id} (${g.moves.length} plies) in ${this.now() - started} ms with ${report.meta.engine.name} ${report.meta.engine.version}`);
+    this.o.log?.(`analysed ${id} (${g.moves.length} plies) in ${budget.elapsedMs} ms with ${report.meta.engine.name} ${report.meta.engine.version}`);
   }
 }

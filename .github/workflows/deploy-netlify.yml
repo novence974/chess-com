@@ -30,6 +30,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
           HAS_FLY: ${{ secrets.FLY_API_TOKEN != '' }}
           FLY_APP: ${{ vars.FLY_APP || 'arab-chess-server' }}
           GAME_SERVER: ${{ vars.GAME_SERVER }}
@@ -38,6 +39,9 @@ jobs:
           [ -n "$SUPABASE_URL" ] && echo "VITE_SUPABASE_URL=$SUPABASE_URL" >> "$GITHUB_ENV"
           [ -n "$SUPABASE_ANON_KEY" ] && echo "VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> "$GITHUB_ENV"
           server="$GAME_SERVER"
+          # Cloud Run's address is fixed by the project number (in the Workload Identity provider path).
+          num="$(printf '%s' "$GCP_WIF_PROVIDER" | sed -n 's#^projects/\([0-9]*\)/.*#\1#p')"
+          [ -z "$server" ] && [ -n "$num" ] && server="wss://arab-chess-server-$num.europe-west1.run.app/ws"
           [ -z "$server" ] && [ "$HAS_FLY" = "true" ] && server="wss://$FLY_APP.fly.dev/ws"
           [ -n "$server" ] && echo "VITE_GAME_SERVER=$server" >> "$GITHUB_ENV"
           [ "$AUTH_GOOGLE" = "1" ] && echo "VITE_AUTH_GOOGLE=1" >> "$GITHUB_ENV"

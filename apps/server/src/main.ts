@@ -7,7 +7,10 @@
  *   DATABASE_SSL    "1" to connect over TLS (Supabase)
  *   SUPABASE_URL         project URL; enables sign-in (tokens checked against the project's keys)
  *   SUPABASE_JWT_SECRET  legacy HS256 secret, only for projects without asymmetric signing keys
- *   STOCKFISH_PATH       UCI engine executable; enables post-game analysis on the server
+ *   ANALYSIS_URL         the analysis service (worker-main.ts, e.g. on Cloud Run); with ANALYSIS_TOKEN,
+ *                        finished games are analysed there instead of in this process
+ *   ANALYSIS_TOKEN       shared secret for the analysis service
+ *   STOCKFISH_PATH       UCI engine executable; enables post-game analysis in this process
  *   ANALYSIS_MOVETIME_MS time per position (default 300)
  *   STOCKFISH_THREADS    engine threads (default 1)    STOCKFISH_HASH_MB  hash size (default 64)
  */
@@ -18,6 +21,7 @@ import { PostgresStore } from './pg-store.ts';
 import { SupabaseVerifier } from './supabase-auth.ts';
 import { UciProcessEngine } from './uci-process.ts';
 import { AnalysisQueue } from './analysis-queue.ts';
+import { remoteRunner } from './analysis-run.ts';
 import { engineEvaluator } from '@arab-chess/analysis';
 
 const prod = process.env.NODE_ENV === 'production';
@@ -35,14 +39,20 @@ if (!auth.enabled) console.warn('SUPABASE_URL is not set: sign-in is off, everyo
 
 let analysis: AnalysisQueue | undefined;
 let engine: UciProcessEngine | undefined;
-if (env.STOCKFISH_PATH) {
+if (env.ANALYSIS_URL && env.ANALYSIS_TOKEN) {
+  const runner = remoteRunner({ url: env.ANALYSIS_URL, token: env.ANALYSIS_TOKEN });
+  analysis = new AnalysisQueue({ store, runner, log: (m) => console.log(m) });
+  console.log(`analysis service: ${env.ANALYSIS_URL}`);
+  void runner.refresh().then(() => console.log(`analysis engine: ${runner.engine ? `${runner.engine.name} ${runner.engine.version}` : 'not reached yet'}`));
+  void analysis.backfill();
+} else if (env.STOCKFISH_PATH) {
   engine = new UciProcessEngine({ path: env.STOCKFISH_PATH, options: { Threads: Number(env.STOCKFISH_THREADS ?? 1), Hash: Number(env.STOCKFISH_HASH_MB ?? 64) } });
   await engine.start();
   const evaluator = engineEvaluator(engine, { movetimeMs: Number(env.ANALYSIS_MOVETIME_MS ?? 300), multiPv: 2 });
   analysis = new AnalysisQueue({ store, evaluator, log: (m) => console.log(m) });
   console.log(`analysis engine: ${engine.name} ${engine.id}`);
   void analysis.backfill();
-} else console.warn('STOCKFISH_PATH is not set: games are not analysed on the server');
+} else console.warn('Neither ANALYSIS_URL nor STOCKFISH_PATH is set: games are not analysed on the server');
 
 const s = await startServer({
   port: Number(process.env.PORT ?? 8787),

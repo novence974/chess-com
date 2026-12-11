@@ -1,16 +1,10 @@
-name: Deploy game server
+name: Deploy game server (Fly.io, fallback)
 
-# Pull requests: build the server image (checks the Dockerfile and the Stockfish download).
-# main / manual run: apply the database schema to Supabase, then deploy to Fly.io.
-# Needs the repository secrets SUPABASE_DB_URL, SUPABASE_URL and FLY_API_TOKEN
-# (docs/CONNECT.md). Until they exist, the deploy job says what is missing and stops cleanly.
+# Fallback kept until Cloud Run (deploy-cloudrun.yml) is live and tested; runs only by hand.
+# Applies the database schema to Supabase, then deploys to Fly.io.
+# Needs the repository secrets SUPABASE_DB_URL, SUPABASE_URL and FLY_API_TOKEN.
 
 on:
-  push:
-    branches: [main]
-    paths: ['apps/server/**', 'packages/**', 'fly.toml', '.dockerignore', 'package-lock.json', '.github/workflows/deploy-server.yml']
-  pull_request:
-    paths: ['apps/server/**', 'packages/**', 'fly.toml', '.dockerignore', 'package-lock.json', '.github/workflows/deploy-server.yml']
   workflow_dispatch:
 
 concurrency:

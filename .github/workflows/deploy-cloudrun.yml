@@ -1,0 +1,154 @@
+name: Deploy to Cloud Run
+
+# Two Cloud Run services from one image (apps/server/Dockerfile):
+#   arab-chess-server    live games over WebSocket, accounts, API. One instance at most (rooms and
+#                        matchmaking live in memory), scales to zero when nobody is connected.
+#   arab-chess-analysis  Stockfish 19 behind POST /analyse. Starts on demand, one game per
+#                        instance, at most 3 instances, scales to zero.
+# Pull requests: build the image and test both services in Docker. main: deploy, once the Google
+# and Supabase secrets exist (docs/CONNECT.md). GitHub signs in to Google with Workload Identity
+# Federation: no service account key is stored anywhere.
+on:
+  pull_request:
+    paths: ['apps/server/**', 'packages/**', 'package-lock.json', '.github/workflows/deploy-cloudrun.yml', '.dockerignore']
+  push:
+    branches: [main]
+    paths: ['apps/server/**', 'packages/**', 'package-lock.json', '.github/workflows/deploy-cloudrun.yml', '.dockerignore']
+  workflow_dispatch:
+
+concurrency:
+  group: cloudrun-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGION: europe-west1
+  SERVER: arab-chess-server
+  ANALYSIS: arab-chess-analysis
+  WORKER_CMD: node
+  WORKER_ARGS: --experimental-strip-types,--no-warnings,apps/server/src/worker-main.ts
+
+jobs:
+  image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -f apps/server/Dockerfile -t arab-chess .
+      - name: Analysis service answers with Stockfish and refuses a wrong token
+        run: |
+          docker network create t
+          docker run -d --name analysis --network t -p 8081:8080 -e ANALYSIS_TOKEN=ci-token-0123456789 arab-chess node --experimental-strip-types --no-warnings apps/server/src/worker-main.ts
+          for i in $(seq 1 30); do curl -fs localhost:8081/health && break; sleep 1; done
+          curl -fs localhost:8081/health | jq -e '.engine.name | test("Stockfish")'
+          game='{"gameId":"ci","startFen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","moves":["e2e4","e7e5","g1f3","b8c6","f1b5"]}'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8081/analyse -H 'authorization: Bearer wrong-token-000000' -d "$game")
+          [ "$code" = 401 ]
+          curl -fs -X POST localhost:8081/analyse -H 'authorization: Bearer ci-token-0123456789' -d "$game" | jq -e '(.report.moves | length) == 5 and .budget.positions > 0 and (.report.meta.engine.name | test("Stockfish"))'
+          docker logs analysis
+      - name: Game server reaches the analysis service
+        run: |
+          docker run -d --name server --network t -p 8080:8080 -e ARAB_SECRET=ci -e ANALYSIS_URL=http://analysis:8080 -e ANALYSIS_TOKEN=ci-token-0123456789 arab-chess
+          for i in $(seq 1 30); do curl -fs localhost:8080/health | jq -e '.analysis.engine.name | test("Stockfish")' && break; sleep 1; done
+          curl -fs localhost:8080/health | tee /dev/stderr | jq -e '.analysis.engine.name | test("Stockfish")'
+          docker logs server
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # Workload Identity Federation
+      actions: write    # start the site build once the server address is known
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+    steps:
+      - name: Check secrets
+        id: ready
+        run: |
+          missing=""
+          for s in GCP_PROJECT_ID GCP_WIF_PROVIDER GCP_SERVICE_ACCOUNT SUPABASE_DB_URL SUPABASE_URL; do [ -z "${!s}" ] && missing="$missing $s"; done
+          if [ -n "$missing" ]; then
+            echo "::notice::Cloud Run not deployed yet. Missing repository secrets:$missing (see docs/CONNECT.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Apply the database schema (safe to repeat)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          npm ci --workspace @arab-chess/server --include-workspace-root=false --ignore-scripts
+          DATABASE_URL="$SUPABASE_DB_URL" DATABASE_SSL=1 npm run migrate -w apps/server
+      - uses: google-github-actions/auth@v2
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.ready.outputs.ok == 'true'
+      - name: Build and push the image
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$GCP_PROJECT_ID/arab-chess/server:${GITHUB_SHA::12}"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f apps/server/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Secrets in Secret Manager (generated ones are made once and kept)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          gcloud config set project "$GCP_PROJECT_ID"
+          put() { # name value: create, or add a version only when the value changed
+            if ! gcloud secrets describe "$1" >/dev/null 2>&1; then
+              printf '%s' "$2" | gcloud secrets create "$1" --replication-policy=automatic --data-file=- >/dev/null
+            elif [ "$(gcloud secrets versions access latest --secret="$1")" != "$2" ]; then
+              printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- >/dev/null
+            fi
+          }
+          put database-url "$SUPABASE_DB_URL"
+          gcloud secrets describe arab-secret >/dev/null 2>&1 || put arab-secret "$(openssl rand -hex 32)"
+          gcloud secrets describe analysis-token >/dev/null 2>&1 || put analysis-token "$(openssl rand -hex 32)"
+      - name: Deploy the analysis service (Stockfish, on demand)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          gcloud run deploy "$ANALYSIS" --image "$IMAGE" --region "$REGION" \
+            --service-account "$GCP_SERVICE_ACCOUNT" \
+            --command "$WORKER_CMD" --args="$WORKER_ARGS" \
+            --cpu 1 --memory 1Gi --concurrency 1 --min-instances 0 --max-instances 3 --timeout 300 \
+            --cpu-boost --allow-unauthenticated \
+            --set-env-vars NODE_ENV=production,ANALYSIS_MOVETIME_MS=300,ANALYSIS_MAX_PLIES=400,ANALYSIS_DEADLINE_MS=240000,STOCKFISH_HASH_MB=64,STOCKFISH_THREADS=1 \
+            --set-secrets ANALYSIS_TOKEN=analysis-token:latest
+          echo "ANALYSIS_URL=$(gcloud run services describe "$ANALYSIS" --region "$REGION" --format='value(status.url)')" >> "$GITHUB_ENV"
+      - name: Deploy the game server
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          gcloud run deploy "$SERVER" --image "$IMAGE" --region "$REGION" \
+            --service-account "$GCP_SERVICE_ACCOUNT" \
+            --cpu 1 --memory 512Mi --concurrency 1000 --min-instances 0 --max-instances 1 --timeout 3600 \
+            --no-cpu-throttling --session-affinity --cpu-boost --allow-unauthenticated \
+            --set-env-vars "NODE_ENV=production,DATABASE_SSL=1,ALLOWED_ORIGINS=https://arab-chess-game.netlify.app,SUPABASE_URL=$SUPABASE_URL,ANALYSIS_URL=$ANALYSIS_URL" \
+            --set-secrets DATABASE_URL=database-url:latest,ARAB_SECRET=arab-secret:latest,ANALYSIS_TOKEN=analysis-token:latest
+          echo "SERVER_URL=$(gcloud run services describe "$SERVER" --region "$REGION" --format='value(status.url)')" >> "$GITHUB_ENV"
+      - name: Check both services
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          curl -fs --retry 5 --retry-delay 5 "$ANALYSIS_URL/health" | tee /dev/stderr | jq -e '.engine.name | test("Stockfish")'
+          for i in $(seq 1 20); do curl -fs "$SERVER_URL/health" | jq -e '.accounts == true and (.analysis.engine.name | test("Stockfish"))' && break; sleep 5; done
+          curl -fs "$SERVER_URL/health" | tee /dev/stderr | jq -e '.accounts == true and (.analysis.engine.name | test("Stockfish"))'
+          echo "::notice::Game server live at ${SERVER_URL/https:/wss:}/ws"
+      - name: Rebuild the site with the server address
+        if: steps.ready.outputs.ok == 'true' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-netlify.yml/dispatches" -f ref=main

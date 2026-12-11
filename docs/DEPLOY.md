@@ -2,14 +2,14 @@
 
 > **لصاحب المشروع:** الخطوات المطلوبة منك بالترتيب في [CONNECT.md](CONNECT.md). هذا الملف مرجع تقني.
 >
-> **النشر آلي:** `deploy-server.yml` ينشئ الجداول وينشر الخادم على Fly.io (`fly.toml` و`apps/server/Dockerfile`)، و`deploy-netlify.yml` يبني الموقع بقيم Supabase والخادم من أسرار GitHub. لا شيء يُضبط في Netlify.
+> **النشر آلي:** `deploy-cloudrun.yml` ينشئ الجداول وينشر خدمتين على Google Cloud Run من صورة واحدة (`apps/server/Dockerfile`): خادم اللعب `arab-chess-server` (نسخة واحدة، WebSocket حتى 60 دقيقة ثم يعيد العميل الاتصال)، وخدمة التحليل `arab-chess-analysis` (`worker-main.ts`: Stockfish 19 عند الطلب، مباراة لكل نسخة، 3 نسخ بحد أقصى). الدخول إلى Google بلا مفاتيح عبر Workload Identity Federation، والإعداد مرة واحدة بـ `tools/gcp/setup-cloud-run.sh`. `deploy-netlify.yml` يبني الموقع بقيم Supabase وعنوان الخادم من أسرار GitHub. `deploy-server.yml` و`fly.toml` (Fly.io) احتياط يدوي حتى تنجح تجربة Cloud Run.
 
 كل ما يلي جاهز في الكود ومُختبر محلياً. ما ينقص هو حسابات يملكها صاحب المشروع.
 
 ## ما يحتاجه صاحب المشروع (مرة واحدة)
 
 1. **Supabase:** إنشاء مشروع مجاني على supabase.com، ثم نسخ «Connection string» من Project Settings ← Database (صيغة `postgres://…`). هذا هو `DATABASE_URL`.
-2. **استضافة الخادم:** القرار مؤجل. التوصية Fly.io (أرخص خيار دائم التشغيل يدعم WebSocket)، والبدائل Render وRailway.
+2. **استضافة الخادم:** Google Cloud Run لخادم اللعب وخدمة التحليل (قرار المالك، 2026-12-11). Oracle Always Free احتياط إن احتجنا خادماً دائماً.
 3. **الدخول بالبريد (Supabase Auth):** من Authentication ← Email Templates ← «Magic Link» أضف `{{ .Token }}` إلى نص الرسالة، ليصل للاعب رمز من ستة أرقام. الرابط في الرسالة يعمل أيضاً. ومن Authentication ← URL Configuration أضف عنوان الموقع إلى «Redirect URLs».
 4. **Google (اختياري):** تفعيل مزود Google في Supabase يحتاج حساب Google Cloud. بعدها اضبط `VITE_AUTH_GOOGLE=1`.
 
