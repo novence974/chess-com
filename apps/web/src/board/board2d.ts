@@ -6,18 +6,11 @@
  * Gestures: tap-to-move, drag-and-drop, premoves, and on desktop right-drag arrows and
  * right-click square highlights (left click clears them).
  */
-import { pieceUrl, type PieceCode } from './pieces2d';
+import { pieceUrl, type PieceCode, type PieceSetId } from './pieces2d.ts';
+import { boardArtUrl, theme2dById } from './themes2d.ts';
 import type { Arrow, BoardSurface, GestureHandlers, Side, Sq, SurfaceMove } from './types';
 
-export interface Theme2D { id: string; name: string; light: string; dark: string; coordLight: string; coordDark: string; select: string; last: string; frame: string }
-
-export const THEMES_2D: readonly Theme2D[] = [
-  { id: 'green', name: 'الأخضر الكلاسيكي', light: '#ebecd0', dark: '#739552', coordLight: '#739552', coordDark: '#ebecd0', select: 'rgba(255,240,80,.5)', last: 'rgba(255,235,60,.42)', frame: '#4b6634' },
-  { id: 'walnut', name: 'خشب الجوز', light: '#ecd3a8', dark: '#a8774b', coordLight: '#a8774b', coordDark: '#ecd3a8', select: 'rgba(255,214,90,.55)', last: 'rgba(255,210,70,.45)', frame: '#5a3a1f' },
-  { id: 'slate', name: 'أزرق البطولات', light: '#dee3e6', dark: '#7d97a8', coordLight: '#6a8597', coordDark: '#eef1f3', select: 'rgba(120,200,255,.45)', last: 'rgba(155,200,0,.38)', frame: '#3c5566' },
-  { id: 'dark', name: 'الوضع الداكن', light: '#7f868f', dark: '#454b54', coordLight: '#3b4048', coordDark: '#a8aeb6', select: 'rgba(230,190,90,.5)', last: 'rgba(230,190,90,.36)', frame: '#24282e' },
-];
-export const theme2dById = (id: string) => THEMES_2D.find((t) => t.id === id) ?? THEMES_2D[0]!;
+export { THEMES_2D, theme2dById, type Theme2D } from './themes2d.ts';
 
 const FILES = 'abcdefgh';
 const ANIM_MS = 140;
@@ -31,6 +24,10 @@ export class Board2D implements BoardSurface {
   /** Animate moves at all (user preference). */
   animations = true;
   readonly root: HTMLDivElement;
+  /** The 8×8 playing area inside the theme's frame: all geometry is measured on it. */
+  private field: HTMLDivElement;
+  private pieceSet: PieceSetId = 'classic';
+  private themeId = '';
   private squaresEl: HTMLDivElement;
   private marks: HTMLDivElement;
   private piecesEl: HTMLDivElement;
@@ -65,7 +62,9 @@ export class Board2D implements BoardSurface {
     this.svg.setAttribute('class', 'b2-arrows');
     this.svg.setAttribute('viewBox', '0 0 8 8');
     this.svg.innerHTML = `<defs>${(['green', 'blue', 'red', 'gold'] as const).map((c) => `<marker id="ah-${c}" orient="auto" markerUnits="strokeWidth" markerWidth="3.6" markerHeight="3.4" refX="1.2" refY="1.7"><path d="M0,0 L3.6,1.7 L0,3.4 L0.9,1.7 Z" fill="${ARROW[c]}"/></marker>`).join('')}</defs>`;
-    root.append(this.squaresEl, this.coords, this.marks, this.piecesEl, this.svg);
+    this.field = div('b2-field');
+    this.field.append(this.squaresEl, this.coords, this.marks, this.piecesEl, this.svg);
+    root.append(this.field);
     parent.append(root);
     this.setTheme('green');
     this.drawCoords();
@@ -78,11 +77,28 @@ export class Board2D implements BoardSurface {
 
   setTheme(id: string): void {
     const t = theme2dById(id);
+    if (t.id === this.themeId) return;
+    this.themeId = t.id;
     const s = this.root.style;
     s.setProperty('--b2-light', t.light); s.setProperty('--b2-dark', t.dark);
     s.setProperty('--b2-cl', t.coordLight); s.setProperty('--b2-cd', t.coordDark);
     s.setProperty('--b2-select', t.select); s.setProperty('--b2-last', t.last); s.setProperty('--b2-frame', t.frame);
+    s.setProperty('--b2-last-ring', t.lastRing ?? 'transparent');
+    s.setProperty('--b2-hint', t.hint); s.setProperty('--b2-hint-ring', t.hintRing ?? 'transparent');
+    s.setProperty('--b2-pad', `${t.pad / 10}%`);
+    s.setProperty('--b2-radius', `${t.radius ?? 6}px`);
+    const art = boardArtUrl(t);
+    s.backgroundImage = art ?? '';
+    this.root.dataset.theme = t.id;
+    this.root.classList.toggle('framed', t.pad > 0);
+    this.root.classList.toggle('art', !!art);
+    if (t.pieces !== this.pieceSet) {
+      this.pieceSet = t.pieces;
+      for (const p of this.pieces.values()) p.img.src = pieceUrl(p.code, this.pieceSet);
+    }
   }
+
+  get theme(): string { return this.themeId; }
 
   setCoordinates(on: boolean): void { this.coords.hidden = !on; }
 
@@ -93,7 +109,7 @@ export class Board2D implements BoardSurface {
     return this.orient === 'w' ? [f, 7 - r] : [7 - f, r];
   }
   private sqAt(clientX: number, clientY: number): Sq | null {
-    const b = this.root.getBoundingClientRect();
+    const b = this.field.getBoundingClientRect();
     const x = Math.floor(((clientX - b.left) / b.width) * 8), y = Math.floor(((clientY - b.top) / b.height) * 8);
     if (x < 0 || x > 7 || y < 0 || y > 7) return null;
     const f = this.orient === 'w' ? x : 7 - x, r = this.orient === 'w' ? 7 - y : y;
@@ -126,7 +142,7 @@ export class Board2D implements BoardSurface {
     const el = document.createElement('div');
     el.className = 'b2-piece';
     const img = document.createElement('img');
-    img.src = pieceUrl(code); img.alt = ''; img.draggable = false;
+    img.src = pieceUrl(code, this.pieceSet); img.alt = ''; img.draggable = false;
     el.append(img);
     this.place(el, sq);
     this.piecesEl.append(el);
@@ -189,7 +205,7 @@ export class Board2D implements BoardSurface {
     }
     if (m.promotion) {
       const code = `${m.color}${m.promotion}` as PieceCode;
-      p.code = code; p.img.src = pieceUrl(code);
+      p.code = code; p.img.src = pieceUrl(code, this.pieceSet);
     }
     this.lastMove = [m.from, m.to];
     this.renderMarks();
@@ -234,9 +250,10 @@ export class Board2D implements BoardSurface {
     if (this.lastMove) { add(this.lastMove[0], 'last'); add(this.lastMove[1], 'last'); }
     for (const sq of this.userMarks) add(sq, 'user');
     if (this.premove) { add(this.premove[0], 'pre'); add(this.premove[1], 'pre'); }
+    if (this.selected) add(this.selected.sq, 'sel');
+    // Check above the selection, so a selected king in check still shows it on every theme.
     if (this.check) add(this.check, 'check');
     if (this.selected) {
-      add(this.selected.sq, 'sel');
       if (this.showHints || this.selected.premove) for (const t of this.selected.targets) add(t, this.pieces.has(t) ? 'cap' : 'dot');
     }
     if (this.hover && this.drag?.moved) add(this.hover, 'hover');
@@ -322,7 +339,7 @@ export class Board2D implements BoardSurface {
     if (!d || e.pointerId !== d.pid) return;
     if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return;
     if (!d.moved) { d.moved = true; d.p.el.classList.add('dragging'); d.p.el.classList.remove('anim'); }
-    const b = this.root.getBoundingClientRect();
+    const b = this.field.getBoundingClientRect();
     const s = b.width / 8;
     // Lift the piece above the finger on touch screens so it stays visible.
     const lift = e.pointerType === 'touch' ? s * 0.55 : 0;
@@ -352,7 +369,7 @@ export class Board2D implements BoardSurface {
     this.drag = null;
     this.hover = null;
     d.p.el.classList.remove('dragging');
-    const lift = e.pointerType === 'touch' ? this.root.getBoundingClientRect().width / 8 * 0.55 : 0;
+    const lift = e.pointerType === 'touch' ? this.field.getBoundingClientRect().width / 8 * 0.55 : 0;
     const to = d.moved ? this.sqAt(e.clientX, e.clientY - lift) : null;
     if (!d.moved) {
       this.place(d.p.el, d.from);

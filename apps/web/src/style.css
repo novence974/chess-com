@@ -191,20 +191,24 @@ body.mode-3d .board2d-wrap { display: none; }
 body.mode-2d canvas#c { visibility: hidden; }
 body.mode-2d { background: radial-gradient(circle at 50% 35%, #2a2019 0%, #120d0a 70%); }
 body.on-home .board2d-wrap { opacity: .5; pointer-events: none; }
-.b2 { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
-  box-shadow: 0 0 0 4px var(--b2-frame, #333), 0 18px 50px #000a; contain: strict; }
+.b2 { position: absolute; inset: 0; border-radius: var(--b2-radius, 6px); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 0 0 4px var(--b2-frame, #333), 0 18px 50px #000a; contain: strict; background: var(--b2-frame, #333) 0 0 / 100% 100% no-repeat; }
+.b2.framed { box-shadow: 0 18px 50px #000a; }
+.b2-field { position: absolute; inset: var(--b2-pad, 0); }
 .b2-squares { position: absolute; inset: 0;
   background: conic-gradient(var(--b2-dark) 90deg, var(--b2-light) 90deg 180deg, var(--b2-dark) 180deg 270deg, var(--b2-light) 270deg) 0 0 / 25% 25%; }
+/* Board art already paints the squares (with texture) on the root. */
+.b2.art .b2-squares { background: none; }
 .b2-marks, .b2-pieces { position: absolute; inset: 0; pointer-events: none; }
 .b2-mark, .b2-piece { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; will-change: transform; }
-.b2-mark.last { background: var(--b2-last); }
+.b2-mark.last { background: var(--b2-last); box-shadow: inset 0 0 0 max(2px, .4vmin) var(--b2-last-ring, transparent); }
 .b2-mark.sel { background: var(--b2-select); }
 .b2-mark.pre { background: rgba(80, 120, 220, .45); }
 .b2-mark.user { background: rgba(235, 60, 40, .45); }
 .b2-mark.hover { box-shadow: inset 0 0 0 4px rgba(255,255,255,.65); }
 .b2-mark.check { background: radial-gradient(circle, rgba(255,40,20,.95) 0%, rgba(230,20,10,.6) 35%, rgba(200,0,0,0) 72%); }
-.b2-mark.dot::after { content: ''; position: absolute; left: 36%; top: 36%; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 30, 10, .28); }
-.b2-mark.cap::after { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: solid rgba(20, 30, 10, .3); border-width: max(3px, .55vmin); }
+.b2-mark.dot::after { content: ''; position: absolute; left: 36%; top: 36%; width: 28%; height: 28%; border-radius: 50%; background: var(--b2-hint, rgba(20, 30, 10, .28)); box-shadow: 0 0 0 2px var(--b2-hint-ring, transparent); }
+.b2-mark.cap::after { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: solid var(--b2-hint, rgba(20, 30, 10, .3)); border-width: max(3px, .55vmin); box-shadow: inset 0 0 0 1px var(--b2-hint-ring, transparent), 0 0 0 1px var(--b2-hint-ring, transparent); }
 .b2-piece img { width: 100%; height: 100%; display: block; pointer-events: none; transition: transform .45s cubic-bezier(.3,1.4,.6,1); }
 .b2-piece.anim { transition: transform 140ms cubic-bezier(.25,.8,.3,1); }
 .b2-piece.dragging { z-index: 5; transition: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
@@ -214,7 +218,17 @@ body.on-home .board2d-wrap { opacity: .5; pointer-events: none; }
 .b2-coord { position: absolute; }
 .b2-coord.rank { left: 2px; padding-top: 2px; }
 .b2-coord.file { bottom: 2px; width: 12.5%; text-align: right; padding-right: 3px; }
-.b2-coord.on-light { color: var(--b2-cl); } .b2-coord.on-dark { color: var(--b2-cd); }
+.b2-coord.on-light { color: var(--b2-cl); text-shadow: 0 0 3px var(--b2-light); } .b2-coord.on-dark { color: var(--b2-cd); text-shadow: 0 0 3px var(--b2-dark); }
+
+/* Board + piece theme picker (settings) */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.theme-tile { display: grid; gap: 5px; padding: 5px; min-height: 0; border-radius: 12px; border: 2px solid transparent; background: #00000030; color: var(--ink); font-size: 12px; line-height: 1.25; text-align: center; cursor: pointer; }
+.theme-tile[aria-checked=true] { border-color: var(--brass); background: rgba(201,162,74,.16); }
+.theme-tile:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.theme-prev { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--tp-bg) 0 0 / 100% 100% no-repeat; }
+.theme-prev.flat { background: conic-gradient(var(--tp-dark) 90deg, var(--tp-light) 90deg 180deg, var(--tp-dark) 180deg 270deg, var(--tp-light) 270deg) 0 0 / 25% 25%; box-shadow: inset 0 0 0 3px var(--tp-frame); }
+.theme-prev img { position: absolute; width: 38%; height: 38%; bottom: 12%; }
+.theme-prev img:first-child { inset-inline-start: 12%; } .theme-prev img:last-child { inset-inline-end: 12%; top: 12%; bottom: auto; }
 .b2-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* ---------------- mode toggle & 3D loading */

@@ -155,3 +155,49 @@ test('a finished game is reviewed by the analysis system and shown on the player
   await pp.close();
   await page.context().close();
 });
+
+test('2D board themes: picked in the settings, applied to board and pieces, remembered after reload', { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.evaluate(() => window.__arabChess.startGame({ mode: 'local', humanColor: 'w', level: 1, tc: 'none', manualClock: false }));
+  await page.waitForFunction(() => window.__arabChess.session && document.body.classList.contains('in-game'));
+  const pieceSrc = () => page.evaluate(() => document.querySelector('.b2-piece img').getAttribute('src'));
+  const before = await pieceSrc();
+  await page.evaluate(() => window.__arabChess.goHome());
+  // The settings sheet (opened as the navigation's settings entry does).
+  await page.evaluate(() => document.getElementById('homeSettingsBtn').click());
+  await page.waitForSelector('#settingsSheet #theme2d .theme-tile', { state: 'visible' });
+  assert.equal(await page.locator('#theme2d .theme-tile').count(), 12);
+  assert.equal(await page.getAttribute('#theme2d [data-theme=green]', 'aria-checked'), 'true');
+  await page.click('#theme2d [data-theme=neon]');
+  assert.equal(await page.getAttribute('#theme2d [data-theme=neon]', 'aria-checked'), 'true');
+  assert.equal(await page.getAttribute('.b2', 'data-theme'), 'neon');
+  assert.notEqual(await pieceSrc(), before, 'pieces change with the theme');
+  // The frame sits outside the squares: a click on a square still lands on that square.
+  const field = await page.locator('.b2-field').boundingBox();
+  const board = await page.locator('.b2').boundingBox();
+  assert.ok(field.x > board.x && field.width < board.width);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('arab-chess:theme2d'))), 'neon');
+  await page.reload();
+  await page.waitForFunction(() => window.__arabChess);
+  assert.equal(await page.getAttribute('.b2', 'data-theme'), 'neon');
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
+test('2D board themes: tap-to-move lands on the right squares inside a framed board', { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.evaluate(() => localStorage.setItem('arab-chess:theme2d', JSON.stringify('runes')));
+  await page.reload();
+  await page.waitForFunction(() => window.__arabChess);
+  await page.evaluate(() => window.__arabChess.startGame({ mode: 'local', humanColor: 'w', level: 1, tc: 'none', manualClock: false }));
+  await page.waitForFunction(() => window.__arabChess.session && document.body.classList.contains('in-game'));
+  const f = await page.locator('.b2-field').boundingBox();
+  const s = f.width / 8;
+  const at = (file, rank) => ({ x: f.x + (file + 0.5) * s, y: f.y + (7.5 - rank) * s });
+  await page.mouse.click(at(4, 1).x, at(4, 1).y); // e2
+  await page.mouse.click(at(4, 3).x, at(4, 3).y); // e4
+  await page.waitForFunction(() => window.__arabChess.session.game.history().length === 1);
+  assert.deepEqual(await page.evaluate(() => window.__arabChess.session.game.history()), ['e4']);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});

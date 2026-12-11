@@ -9,7 +9,7 @@ import { UciWorkerEngine, createArabEngine, LEVELS, levelById, chooseHumanMove, 
 import { VENUES, venueById, formatClock, type VenueId } from '@arab-chess/render/catalog';
 import { Sound } from './sound';
 import { gpuReport, BoardHost, type BoardMode } from './board/host';
-import { THEMES_2D } from './board/board2d';
+import { buildThemePicker } from './board/theme-picker';
 import type { CameraView, GestureHandlers, PieceCode } from './board/types';
 import { t, applyStatic } from './i18n';
 import { LearnPanel, type Activity, type LearnCtx } from './learn/ctx';
@@ -1448,10 +1448,8 @@ function bindSettings() {
   };
   slider('sfxLevel', 'sfxLevel', (v) => sound.setSfxLevel(v));
   slider('ambLevel', 'ambLevel', (v) => sound.setAmbienceLevel(v));
-  const theme = $<HTMLSelectElement>('theme2d');
-  theme.replaceChildren(...THEMES_2D.map((th) => { const o = document.createElement('option'); o.value = th.id; o.textContent = th.name; return o; }));
-  theme.value = prefs.theme2d; host.b2.setTheme(prefs.theme2d);
-  theme.onchange = () => { prefs.theme2d = theme.value; store.set('theme2d', theme.value); host.b2.setTheme(theme.value); };
+  buildThemePicker($('theme2d'), prefs.theme2d, (id) => { prefs.theme2d = id; store.set('theme2d', id); host.b2.setTheme(id); });
+  host.b2.setTheme(prefs.theme2d);
   seg('segBoardMode', prefs.boardMode, (v) => { void setBoardMode(v as BoardMode); });
 
   $('fullscreenBtn').onclick = () => {
