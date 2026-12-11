@@ -1,0 +1,35 @@
+# Game server on Fly.io. The app name comes from the FLY_APP repository variable when set
+# (deploy-server.yml passes it with -a); this one is the default.
+app = "arab-chess-server"
+primary_region = "fra"
+
+[build]
+  dockerfile = "apps/server/Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "8080"
+  DATABASE_SSL = "1"
+  STOCKFISH_PATH = "/usr/local/bin/stockfish"
+  ALLOWED_ORIGINS = "https://arab-chess-game.netlify.app"
+  ANALYSIS_MOVETIME_MS = "300"
+  STOCKFISH_HASH_MB = "64"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Live games and the analysis queue need the server up: never stop it when idle.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

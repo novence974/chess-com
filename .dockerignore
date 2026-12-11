@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/dist-types
+**/*.tsbuildinfo
+.git
+.github
+apps/web/public
+apps/web/src
+tests
+docs
+engine
+tools
+**/*.test.ts

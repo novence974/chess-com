@@ -1,5 +1,9 @@
 # تشغيل خادم المباريات وقاعدة البيانات
 
+> **لصاحب المشروع:** الخطوات المطلوبة منك بالترتيب في [CONNECT.md](CONNECT.md). هذا الملف مرجع تقني.
+>
+> **النشر آلي:** `deploy-server.yml` ينشئ الجداول وينشر الخادم على Fly.io (`fly.toml` و`apps/server/Dockerfile`)، و`deploy-netlify.yml` يبني الموقع بقيم Supabase والخادم من أسرار GitHub. لا شيء يُضبط في Netlify.
+
 كل ما يلي جاهز في الكود ومُختبر محلياً. ما ينقص هو حسابات يملكها صاحب المشروع.
 
 ## ما يحتاجه صاحب المشروع (مرة واحدة)
@@ -18,11 +22,11 @@
 | `ARAB_SECRET` | الخادم | سر عشوائي طويل (`openssl rand -hex 32`) |
 | `ALLOWED_ORIGINS` | الخادم | `https://arab-chess-game.netlify.app` |
 | `NODE_ENV` | الخادم | `production` |
-| `VITE_GAME_SERVER` | Netlify (متغير بناء) | `wss://<عنوان الخادم>/ws` |
+| `VITE_GAME_SERVER` | بناء الموقع (من أسرار GitHub) | `wss://<عنوان الخادم>/ws` |
 | `SUPABASE_URL` | الخادم | عنوان مشروع Supabase، مثل `https://xyz.supabase.co`. يفعّل الدخول، والخادم يتحقق من الرموز بمفاتيح المشروع العامة |
 | `SUPABASE_JWT_SECRET` | الخادم | فقط للمشاريع القديمة التي ما زالت تستخدم سر JWT المشترك |
-| `VITE_SUPABASE_URL` | Netlify (متغير بناء) | نفس عنوان المشروع |
-| `VITE_SUPABASE_ANON_KEY` | Netlify (متغير بناء) | المفتاح العام (anon / publishable). ليس سراً، ولا تضع مفتاح service_role هنا أبداً |
+| `VITE_SUPABASE_URL` | بناء الموقع (من أسرار GitHub) | نفس عنوان المشروع |
+| `VITE_SUPABASE_ANON_KEY` | بناء الموقع (من أسرار GitHub) | المفتاح العام (anon / publishable). ليس سراً، ولا تضع مفتاح service_role هنا أبداً |
 | `STOCKFISH_PATH` | الخادم | مسار برنامج Stockfish 19. يفعّل تحليل المباريات المنتهية على الخادم |
 | `ANALYSIS_MOVETIME_MS` · `STOCKFISH_THREADS` · `STOCKFISH_HASH_MB` | الخادم | الوقت لكل موقف (300) والخيوط (1) والذاكرة (64). مباراة من 80 نقلة تأخذ نحو 25 ثانية من نواة واحدة |
 

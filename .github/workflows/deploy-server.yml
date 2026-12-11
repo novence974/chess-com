@@ -1,0 +1,85 @@
+name: Deploy game server
+
+# Pull requests: build the server image (checks the Dockerfile and the Stockfish download).
+# main / manual run: apply the database schema to Supabase, then deploy to Fly.io.
+# Needs the repository secrets SUPABASE_DB_URL, SUPABASE_URL and FLY_API_TOKEN
+# (docs/CONNECT.md). Until they exist, the deploy job says what is missing and stops cleanly.
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/server/**', 'packages/**', 'fly.toml', '.dockerignore', 'package-lock.json', '.github/workflows/deploy-server.yml']
+  pull_request:
+    paths: ['apps/server/**', 'packages/**', 'fly.toml', '.dockerignore', 'package-lock.json', '.github/workflows/deploy-server.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: server-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the server image
+        run: docker build -f apps/server/Dockerfile -t arab-chess-server .
+      - name: Start it and check /health and Stockfish
+        run: |
+          docker run -d --name arab-server -p 8080:8080 -e ARAB_SECRET=ci arab-chess-server
+          for i in $(seq 1 30); do curl -fs localhost:8080/health && break; sleep 1; done
+          curl -fs localhost:8080/health | tee /dev/stderr | jq -e '.analysis.engine.name | test("Stockfish")'
+          docker logs arab-server
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      FLY_APP: ${{ vars.FLY_APP || 'arab-chess-server' }}
+    steps:
+      - name: Check secrets
+        id: ready
+        run: |
+          missing=""
+          for s in FLY_API_TOKEN SUPABASE_DB_URL SUPABASE_URL; do [ -z "${!s}" ] && missing="$missing $s"; done
+          if [ -n "$missing" ]; then
+            echo "::notice::Server not deployed yet. Missing repository secrets:$missing (see docs/CONNECT.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Apply the database schema (safe to repeat)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          npm ci --workspace @arab-chess/server --include-workspace-root=false --ignore-scripts
+          DATABASE_URL="$SUPABASE_DB_URL" DATABASE_SSL=1 npm run migrate -w apps/server
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.ready.outputs.ok == 'true'
+      - name: Create the Fly app on the first run
+        if: steps.ready.outputs.ok == 'true'
+        run: flyctl status -a "$FLY_APP" >/dev/null 2>&1 || flyctl apps create "$FLY_APP" --org personal
+      - name: Server secrets (ARAB_SECRET is made once and kept)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          flyctl secrets set --stage -a "$FLY_APP" DATABASE_URL="$SUPABASE_DB_URL" SUPABASE_URL="$SUPABASE_URL"
+          flyctl secrets list -a "$FLY_APP" | grep -q ARAB_SECRET || flyctl secrets set --stage -a "$FLY_APP" ARAB_SECRET="$(openssl rand -hex 32)"
+      - name: Deploy
+        if: steps.ready.outputs.ok == 'true'
+        run: flyctl deploy --remote-only -a "$FLY_APP" --ha=false
+      - name: Check the live server
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          for i in $(seq 1 30); do curl -fs "https://$FLY_APP.fly.dev/health" && break; sleep 5; done
+          curl -fs "https://$FLY_APP.fly.dev/health" | tee /dev/stderr | jq -e '.accounts == true and (.analysis.engine.name | test("Stockfish"))'
+          echo "::notice::Game server live at wss://$FLY_APP.fly.dev/ws"
