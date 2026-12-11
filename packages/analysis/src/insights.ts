@@ -59,6 +59,8 @@ const ADVICE: Record<MistakeKind, string> = {
   'missed-tactic': 'حل ألغاز الشوكة والتثبيت لتلتقط هذه الضربات في مبارياتك.',
   'allowed-tactic': 'قبل النقلة افحص الشوكات والتثبيتات التي قد يملكها خصمك.',
   positional: 'راجع خطط وسط اللعب: نشاط القطع وهيكل البيادق.',
+  'ignored-threat': 'بعد كل نقلة لخصمك اسأل أولاً: ماذا يهدد الآن؟ ثم فكّر في خطتك.',
+  'missed-opportunity': 'عندما يخطئ خصمك ابحث عن العقاب قبل أي شيء: الأخذ، والكش، والتهديد.',
 };
 
 /** A short Arabic summary of one side's game with concrete recommendations. */

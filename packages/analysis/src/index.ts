@@ -10,5 +10,6 @@ export * from './tactics.ts';
 export * from './explain.ts';
 export * from './report.ts';
 export * from './insights.ts';
+export * from './findings.ts';
 export { boardFromFen, attackersOf, attacksFrom, sqName, sqIndex, VALUE } from './board.ts';
 export * from './evaluator.ts';

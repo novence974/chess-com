@@ -31,6 +31,11 @@ test('profile: recurring vs gone problems, phases, motifs, haste', () => {
   const hp = p.weaknesses.find((w) => w.kind === 'hung-piece')!;
   assert.equal(hp.trend, 'persistent');
   assert.equal(p.weaknesses.find((w) => w.kind === 'king-safety')!.trend, 'gone');
+  // Skills from the detectors: a blunder weighs 3 per game; king safety stopped.
+  const threat = p.skills.find((x) => x.skill === 'threat-awareness')!;
+  assert.deepEqual([threat.total, threat.perGame, threat.trend], [30, 3, 'persistent']);
+  assert.equal(p.skills[0]!.skill, 'threat-awareness');
+  assert.equal(p.skills.find((x) => x.skill === 'king-safety')!.trend, 'gone');
   assert.ok(p.accuracyChange! > 0);
   assert.equal(p.motifs.fork, 10);
   assert.equal(p.hastyShare, 1);

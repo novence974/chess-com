@@ -4,8 +4,8 @@
  * never invents a reason the board does not show.
  */
 import { ChessGame, type Color, type Square } from '@arab-chess/chess-core';
-import { boardFromFen, materialOf, opposite } from './board.ts';
-import { describeMotif, motifsOfMove, PIECE_AR, type Motif } from './tactics.ts';
+import { attackersOf, boardFromFen, materialOf, opposite, sqIndex } from './board.ts';
+import { describeMotif, hangingPieces, motifsOfMove, PIECE_AR, type Motif } from './tactics.ts';
 import { isMateScore } from './score.ts';
 
 export type Phase = 'opening' | 'middlegame' | 'endgame';
@@ -13,12 +13,17 @@ export const PHASE_AR: Record<Phase, string> = { opening: 'الافتتاح', mi
 
 export type MistakeKind =
   | 'missed-mate' | 'allowed-mate' | 'hung-piece' | 'missed-capture' | 'bad-trade' | 'king-safety'
-  | 'missed-tactic' | 'allowed-tactic' | 'positional';
+  | 'missed-tactic' | 'allowed-tactic' | 'positional'
+  /** The opponent already threatened a piece and the move did nothing about it. */
+  | 'ignored-threat'
+  /** The opponent's previous move was an error, and the move gave the chance back. */
+  | 'missed-opportunity';
 
 export const KIND_AR: Record<MistakeKind, string> = {
   'missed-mate': 'فوّت كش مات', 'allowed-mate': 'سمح بكش مات', 'hung-piece': 'ترك قطعة بلا حماية',
   'missed-capture': 'فوّت كسب قطعة', 'bad-trade': 'تبادل خاسر', 'king-safety': 'أمان الملك',
   'missed-tactic': 'فوّت ضربة تكتيكية', 'allowed-tactic': 'سمح بضربة تكتيكية', positional: 'خطأ تمركزي',
+  'ignored-threat': 'لم ينتبه لتهديد', 'missed-opportunity': 'أضاع فرصة من خطأ خصمه',
 };
 
 /** Keep Latin chess notation and numbers left-to-right inside Arabic text (Unicode isolate). */
@@ -72,12 +77,29 @@ export interface ExplainInput {
   pvBefore: string[]; pvAfter: string[];
   mateBefore?: number; mateAfter?: number;
   replyUci?: string; replySan?: string;
+  /** The opponent's move just before this one (SAN), to name what created a threat. */
+  prevSan?: string;
 }
 
 export interface Explanation { kind: MistakeKind; why: string; fix: string; /** Tactics in the opponent's punishment, or in the move that was missed. */ motifs: Motif[] }
 
 /** «في نقلة واحدة»، «في نقلتين»، «في 3 نقلات», «في 11 نقلة». */
 const inMoves = (n: number) => n === 1 ? 'في نقلة واحدة' : n === 2 ? 'في نقلتين' : `في ${ltr(String(n))} ${n <= 10 ? 'نقلات' : 'نقلة'}`;
+
+/**
+ * The opponent's winning capture was already there before the move: the same enemy piece already
+ * attacked the same piece of ours, standing on the same square, and it was not safe there.
+ * The move neither moved it away, defended it enough, nor blocked the attack.
+ */
+export function threatStood(fenBefore: string, played: string, reply: string, me: Color): boolean {
+  const to = reply.slice(2, 4), from = reply.slice(0, 2);
+  if (played.slice(0, 2) === to) return false; // the threatened piece moved
+  const before = boardFromFen(fenBefore);
+  const target = before[sqIndex(to)];
+  if (!target || target.color !== me) return false;
+  if (!attackersOf(before, sqIndex(to), opposite(me)).includes(sqIndex(from))) return false;
+  return hangingPieces(fenBefore, me).some((h) => h.square === to);
+}
 
 const motifText = (ms: Motif[], fen: string, uci: string) => ms.filter((m) => m.kind !== 'check').map((m) => describeMotif(m, fen, uci)).join('، ');
 
@@ -112,6 +134,11 @@ export function explainMistake(m: ExplainInput): Explanation {
     const victim = new ChessGame(m.fenAfter).pieceAt(m.replyUci.slice(2, 4) as Square);
     const victimName = victim && victim.color === me ? PIECE_AR[victim.type]! : 'قطعة';
     const fem = !(victim && victim.color === me) || victim.type === 'r';
+    if (victim && victim.color === me && threatStood(m.fenBefore, m.uci, m.replyUci, me)) {
+      const sq = ltr(m.replyUci.slice(2, 4));
+      const since = m.prevSan ? `بعد ${ltr(m.prevSan)} صار خصمك يهدد` : 'كان خصمك يهدد';
+      return { kind: 'ignored-threat', motifs: punish, why: `${since} ${victimName} على ${sq}، ونقلة ${san} لم تعالج التهديد، ${fem ? 'فأخذها' : 'فأخذه'} بـ ${reply}.`, fix: `${best} تعالج التهديد وتبقي تقييمك ${evalNow}. الخط: ${line}.` };
+    }
     if (m.san.includes('x')) {
       const captured = new ChessGame(m.fenBefore).pieceAt(m.uci.slice(2, 4) as Square);
       return { kind: 'bad-trade', motifs: punish, why: `أخذت ${captured ? PIECE_AR[captured.type] : 'قطعة'} بـ ${san}، لكن خصمك يرد بـ ${reply} وتخسر في التبادل (${ltr(String(matPlayed - matBefore))} نقاط مادة).`, fix: `الأفضل ${best}. الخط: ${line}.` };

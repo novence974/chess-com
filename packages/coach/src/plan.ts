@@ -17,6 +17,7 @@ export type TrainingItem =
 const KIND_THEME: Record<MistakeKind, Theme> = {
   'missed-mate': 'mate2', 'allowed-mate': 'backrank', 'hung-piece': 'hanging', 'missed-capture': 'hanging',
   'bad-trade': 'hanging', 'king-safety': 'backrank', 'missed-tactic': 'fork', 'allowed-tactic': 'fork', positional: 'mix',
+  'ignored-threat': 'hanging', 'missed-opportunity': 'mix',
 };
 const MOTIF_THEME: Partial<Record<MotifKind, Theme>> = {
   fork: 'fork', pin: 'pin', skewer: 'skewer', 'discovered-attack': 'discovered', 'discovered-check': 'discovered', 'double-check': 'discovered',

@@ -3,8 +3,8 @@
  * about one player across games, and how it changes over time. Recurring problems are told
  * apart from problems that have gone away by comparing recent games with earlier ones.
  */
-import type { GameReport, MistakeKind, MotifKind, Phase } from '@arab-chess/analysis';
-import { FAST_MS } from '@arab-chess/analysis';
+import type { GameReport, MistakeKind, MotifKind, Phase, Skill } from '@arab-chess/analysis';
+import { FAST_MS, findingsOf, SKILL_AR } from '@arab-chess/analysis';
 
 export type Side = 'w' | 'b';
 
@@ -24,6 +24,9 @@ export interface WeaknessStat {
   total: number;
 }
 
+/** One skill from the detectors, over games: findings per game, weighted by severity (1 to 3). */
+export interface SkillStat { skill: Skill; perGame: number; recent: number; earlier: number; trend: Trend; total: number }
+
 export interface PlayerProfile {
   games: number;
   /** Accuracy per game, oldest first. */
@@ -33,6 +36,8 @@ export interface PlayerProfile {
   accuracyChange: number | null;
   phases: Record<Phase, number | null>;
   weaknesses: WeaknessStat[];
+  /** Skills the detectors measure, weakest (most weighted findings recently) first. */
+  skills: SkillStat[];
   /** Tactical patterns the player missed or walked into, by motif. */
   motifs: Partial<Record<MotifKind, number>>;
   /** Share of the player's big errors made in under three seconds. */
@@ -76,6 +81,14 @@ export function buildProfile(input: PlayerGame[]): PlayerProfile {
     return { kind, total, perGame: total / Math.max(1, games.length), recent, earlier, trend: trendOf(recent, earlier, earlierGames.length > 0) };
   }).sort((a, b) => b.recent - a.recent || b.total - a.total);
 
+  const weight = (gs: PlayerGame[], skill: Skill) => gs.reduce((n, g) => n + findingsOf(g.report, g.side).filter((f) => f.skill === skill).reduce((a, f) => a + f.severity, 0), 0);
+  const skills: SkillStat[] = (Object.keys(SKILL_AR) as Skill[]).map((skill) => {
+    const total = weight(games, skill);
+    const recent = recentGames.length ? weight(recentGames, skill) / recentGames.length : 0;
+    const earlier = earlierGames.length ? weight(earlierGames, skill) / earlierGames.length : 0;
+    return { skill, total, perGame: total / Math.max(1, games.length), recent, earlier, trend: trendOf(recent, earlier, earlierGames.length > 0) };
+  }).filter((x) => x.total > 0).sort((a, b) => b.recent - a.recent || b.total - a.total);
+
   const motifs: Partial<Record<MotifKind, number>> = {};
   for (const g of games) for (const m of mine(g)) for (const x of m.errorMotifs ?? []) if (x.kind !== 'check') motifs[x.kind] = (motifs[x.kind] ?? 0) + 1;
 
@@ -88,6 +101,7 @@ export function buildProfile(input: PlayerGame[]): PlayerProfile {
     accuracyChange: accRecent != null && accEarlier != null ? Math.round((accRecent - accEarlier) * 10) / 10 : null,
     phases: { opening: phaseAcc('opening'), middlegame: phaseAcc('middlegame'), endgame: phaseAcc('endgame') },
     weaknesses,
+    skills,
     motifs,
     hastyShare: timed.length >= 3 ? timed.filter((m) => m.spentMs! < FAST_MS).length / timed.length : null,
     errorsPerGame: bigErrors.length / Math.max(1, games.length),

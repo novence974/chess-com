@@ -8,13 +8,13 @@
  */
 import { ChessGame, type Color, type Square } from '@arab-chess/chess-core';
 import { classifyMove, isError, legacyQuality, type Grade, GRADES } from './classify.ts';
-import { explainMistake, phaseOf, playLine, type MistakeKind, type Phase } from './explain.ts';
+import { explainMistake, fmtFor, ltr, phaseOf, playLine, type MistakeKind, type Phase } from './explain.ts';
 import { motifsOfMove, type Motif } from './tactics.ts';
-import { accuracy, isMateScore, MATE_CP } from './score.ts';
+import { accuracy, expectedScore, isMateScore, MATE_CP } from './score.ts';
 import { turnOf, VALUE } from './board.ts';
 
 /** Bump when classification, thresholds or explanations change in a way that changes reports. */
-export const ANALYZER_VERSION = '2.1.0';
+export const ANALYZER_VERSION = '2.2.0';
 
 export interface PositionEval {
   /** White-POV centipawns (mates as ±(2000 - 5n)). */
@@ -129,6 +129,19 @@ function sideReport(moves: MoveAnalysis[], side: Color): SideReport {
   };
 }
 
+/** Expected score an opponent's error must hand over to count as an opportunity (doc: Missed Opportunities). */
+export const OPPORTUNITY = 0.10;
+
+/**
+ * What the opponent's previous move gave the mover: the rise of the mover's expected score from
+ * before that move to now. Only an opponent's error counts (inaccuracy and better are ordinary play).
+ */
+export function opportunityFrom(prev: MoveAnalysis, nowEval: number, mover: Color): number {
+  if (prev.mover === mover || (prev.grade !== 'mistake' && prev.grade !== 'blunder')) return 0;
+  const s = mover === 'w' ? 1 : -1;
+  return expectedScore(s * nowEval) - expectedScore(s * prev.evalBefore);
+}
+
 /** Analyse a whole game: evaluate every position, grade and explain every move. */
 export async function analyseGame(input: ReportInput, ev: Evaluator, o: ReportOptions = {}): Promise<GameReport> {
   const g = new ChessGame(input.startFen);
@@ -168,8 +181,15 @@ export async function analyseGame(input: ReportInput, ev: Evaluator, o: ReportOp
       motifs: motifsOfMove(fens[i]!, uci), spentMs: input.spentMs?.[i],
     };
     if (isError(grade) && before.best && before.best !== uci) {
-      const x = explainMistake({ ...m, pvBefore: before.pv, pvAfter: after.pv, mateBefore: before.mate, mateAfter: after.mate });
+      const prev = moves[i - 1];
+      const x = explainMistake({ ...m, pvBefore: before.pv, pvAfter: after.pv, mateBefore: before.mate, mateAfter: after.mate, prevSan: prev?.san });
       m.kind = x.kind; m.why = x.why; m.fix = x.fix; m.errorMotifs = x.motifs;
+      // It counts when the move gives back at least half of what the opponent's error handed over.
+      const offered = prev ? opportunityFrom(prev, before.eval, mover) : 0;
+      if (offered >= OPPORTUNITY && loss >= offered / 2 && (x.kind === 'missed-capture' || x.kind === 'missed-tactic' || x.kind === 'positional')) {
+        m.kind = 'missed-opportunity';
+        m.why = `أخطأ خصمك بـ ${ltr(prev!.san)} وفتح لك فرصة، فصار تقييمك ${fmtFor(before.eval, mover)}. ${x.why}`;
+      }
     }
     moves.push(m);
   }

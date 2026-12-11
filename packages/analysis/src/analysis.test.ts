@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { classifyMove, legacyQuality, mateFloor } from './classify.ts';
 import { accuracy, expectedScore, wdl, whiteCp } from './score.ts';
 import { hangingPieces, motifsOfMove } from './tactics.ts';
-import { explainMistake, phaseOf } from './explain.ts';
+import { explainMistake, phaseOf, threatStood } from './explain.ts';
+import { findingsOf, skillCounts, SKILL_OF } from './findings.ts';
 import { analyseGame, ANALYZER_VERSION, type Evaluator, type PositionEval } from './report.ts';
 import { summarise, timeInsights } from './insights.ts';
 
@@ -160,4 +161,44 @@ test('real game: explanations speak from the mover side, with Arabic agreement',
   });
   assert.equal(m.kind, 'allowed-mate');
   assert.match(m.why, /في نقلة واحدة/);
+});
+
+test('detector: a threat that stood before the move and was ignored (real game, 27.h4 after 26...f6)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parsePgn, ChessGame } = await import('@arab-chess/chess-core');
+  const p = parsePgn(readFileSync(new URL('./fixtures/real-game-2026-12-10.pgn', import.meta.url), 'utf8'));
+  const g = new ChessGame(p.startFen);
+  for (const u of p.moves.slice(0, 52)) g.moveUci(u);
+  assert.equal(g.turn, 'w');
+  assert.equal(threatStood(g.fen, 'h2h4', 'f6e5', 'w'), true, 'the rook on e5 was attacked by f6 and h4 ignored it');
+  assert.equal(threatStood(g.fen, 'e5e1', 'f6e5', 'w'), false, 'moving the rook away answers the threat');
+  const x = explainMistake({
+    mover: 'w', san: 'h4', uci: 'h2h4', fenBefore: g.fen, fenAfter: (() => { const h = new ChessGame(g.fen); h.moveUci('h2h4'); return h.fen; })(),
+    evalBefore: -665, evalAfter: -1120, phase: 'endgame', bestUci: 'e5d5', bestSan: 'Rxd5', bestLine: ['Rxd5'],
+    pvBefore: [], pvAfter: ['f6e5'], replyUci: 'f6e5', replySan: 'fxe5', prevSan: 'f6',
+  });
+  assert.equal(x.kind, 'ignored-threat');
+  assert.match(x.why, /بعد .*f6.* صار خصمك يهدد القلعة/);
+});
+
+test('detector: an opponent error given back is a missed opportunity; findings carry the skill', async () => {
+  // 1.e4 e5 2.Nf3 Qh4?? (hangs the queen... to the knight? no: use evals) 3.d3?? gives it back.
+  const moves = ['e2e4', 'e7e5', 'g1f3', 'd8h4', 'd2d3'];
+  const ev = fakeEvaluator({
+    [START.split(' ')[0]!]: { eval: 30, best: 'e2e4' },
+    'rnbqkbnr/pppppppp/8/8/4P3': { eval: 30, best: 'e7e5' },
+    'rnbqkbnr/pppp1ppp/8/4p3/4P3/8': { eval: 30, best: 'g1f3' },
+    'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2': { eval: 30, best: 'b8c6' },
+    'rnb1kbnr/pppp1ppp/8/4p3/4P2q/5N2': { eval: 700, best: 'f3h4', pv: ['f3h4'] },
+    'rnb1kbnr/pppp1ppp/8/4p3/4P2q/3P1N2': { eval: 20, best: 'h4f2', pv: ['h4e7'] },
+  });
+  const r = await analyseGame({ gameId: 'o', startFen: START, moves }, ev);
+  const d3 = r.moves[4]!;
+  assert.equal(d3.kind, 'missed-opportunity');
+  assert.match(d3.why!, /أخطأ خصمك بـ .*Qh4/);
+  const fs = findingsOf(r, 'w');
+  assert.deepEqual(fs.map((f) => [f.skill, f.kind, f.severity]), [['opportunity', 'missed-opportunity', 3]]);
+  assert.equal(fs[0]!.evidence.prev, 'Qh4');
+  assert.equal(skillCounts(fs).opportunity, 3);
+  assert.equal(SKILL_OF['ignored-threat'], 'threat-awareness');
 });

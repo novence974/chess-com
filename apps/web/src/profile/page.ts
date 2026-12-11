@@ -8,7 +8,7 @@
  */
 import type { Color } from '@arab-chess/chess-core';
 import { createArabEngine, type ChessEngine } from '@arab-chess/engine';
-import { GRADE_BADGE, GRADES, MOTIF_AR, summarise, timeInsights } from '@arab-chess/analysis';
+import { GRADE_BADGE, GRADES, MOTIF_AR, SKILL_AR, SKILL_OF, summarise, timeInsights, type Skill } from '@arab-chess/analysis';
 import { buildProfile, dueCards, memoryStats, progressNotes, THEME_AR, trainingPlan } from '@arab-chess/coach';
 import { syncCards } from '../coach/memory-store';
 import { allReports, allRecords, getReport, getRecord, groupPlayers, playerKey, saveRecord, sideOf, deleteRecord, type GameRecord, type MistakeKind, type MoveReview, type PlayerEntry, type Quality } from './archive';
@@ -135,6 +135,8 @@ const ADVICE: Record<MistakeKind, string> = {
   'missed-tactic': 'كل نقلة ابحث عن الشوكة والتثبيت والهجوم المكشوف. ألغاز هذه الفئات في مركز التعلّم تبني هذه العين.',
   'allowed-tactic': 'قبل أن تنقل، انظر بعين خصمك: هل يستطيع أن يهاجم قطعتين معاً أو يثبّت قطعة أمام ملكك؟',
   positional: 'ركّز على تطوير القطع، السيطرة على الوسط، وعدم إضعاف بيادقك بدون سبب.',
+  'ignored-threat': 'بعد كل نقلة لخصمك اسأل أولاً: ماذا يهدد الآن؟ أي قطعة صارت مهاجَمة؟ عالج التهديد ثم فكّر في خطتك.',
+  'missed-opportunity': 'عندما يخطئ خصمك فلا تكمل خطتك كأن شيئاً لم يحدث: ابحث عن العقاب أولاً، الأخذ والكش والتهديد.',
 };
 
 function playerView(p: PlayerEntry): void {
@@ -180,6 +182,14 @@ function playerView(p: PlayerEntry): void {
   if (kindRows.length) {
     const max = kindRows[0]![1];
     const weak = h('section', { class: 'card' }, h('h2', {}, 'نقاط الضعف'));
+    // The detectors group each kind of error under the skill it shows a gap in.
+    const skills = new Map<Skill, number>();
+    for (const [k, c] of kindRows) skills.set(SKILL_OF[k], (skills.get(SKILL_OF[k]) ?? 0) + c);
+    const skillRows = [...skills.entries()].sort((a, b) => b[1] - a[1]);
+    const smax = skillRows[0]![1];
+    weak.append(h('h3', {}, 'المهارات التي تحتاج تدريباً'));
+    for (const [sk, c] of skillRows) weak.append(h('div', { class: 'bar-row skill' }, h('span', {}, SKILL_AR[sk]), h('i', { style: `--w:${(c / smax) * 100}%` }), h('b', {}, String(c))));
+    weak.append(h('h3', {}, 'الأخطاء بالتفصيل'));
     for (const [k, c] of kindRows) weak.append(h('div', { class: 'bar-row' }, h('span', {}, KIND_AR[k]), h('i', { style: `--w:${(c / max) * 100}%` }), h('b', {}, String(c))));
     weak.append(h('p', { class: 'note' }, `الأخطاء حسب مرحلة اللعب: ${PHASE_AR.opening} ${phases.opening} · ${PHASE_AR.middlegame} ${phases.middlegame} · ${PHASE_AR.endgame} ${phases.endgame}`));
     const top = kindRows.slice(0, 2).map(([k]) => h('li', {}, h('b', {}, `${KIND_AR[k]}: `), ADVICE[k]));
