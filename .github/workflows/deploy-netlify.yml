@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # The roadmap tracker is not part of the site: updating it does not redeploy.
-    paths-ignore: ['roadmap/**', 'novence974.md']
+    paths-ignore: ['roadmap/**', 'novence974.md', '.github/workflows/deploy-roadmap.yml']
   workflow_dispatch:
 
 concurrency:

@@ -1,0 +1,58 @@
+name: Deploy roadmap dashboard
+
+# The roadmap tracker has its own Netlify site, separate from the game.
+# Only changes to roadmap/ deploy it; the game's deploy ignores roadmap/.
+on:
+  push:
+    branches: [main]
+    paths: ['roadmap/**', '.github/workflows/deploy-roadmap.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-roadmap
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      ROADMAP_SITE_ID: cce7b6d2-bbea-4f8a-85b4-961f22cc8ecb # arab-chess-roadmap-252c9a5b
+      NETLIFY_AUTH_TOKEN: ${{ secrets.ARABCHESS || secrets.NETLIFY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check token
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::error::Add the ARABCHESS (Netlify token) repository secret."
+            exit 1
+          fi
+      - name: Build the page
+        # index.html carries this commit; version.json lets an open page notice a newer one.
+        run: |
+          out="$RUNNER_TEMP/roadmap"
+          mkdir -p "$out"
+          sha="${GITHUB_SHA::12}"
+          updated=$(sed -n "s/^  updated: '\([0-9-]*\)',.*/\1/p" roadmap/arab-chess-roadmap.html | head -1)
+          sed "s/<meta name=\"roadmap-version\" content=\"dev\">/<meta name=\"roadmap-version\" content=\"$sha\">/" roadmap/arab-chess-roadmap.html > "$out/index.html"
+          grep -q "content=\"$sha\"" "$out/index.html"
+          printf '{"v":"%s","updated":"%s","deployedAt":"%s"}\n' "$sha" "$updated" "$(date -u +%FT%TZ)" > "$out/version.json"
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache\n' > "$out/_headers"
+      - name: Deploy
+        run: |
+          cd "$RUNNER_TEMP/roadmap"
+          npx --yes netlify-cli@latest deploy --prod --no-build --dir . --site "$ROADMAP_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "${{ github.sha }}"
+      - name: Email the account owner on each update
+        # Adds Netlify's own "deploy succeeded" email (to the Netlify account's address) once; later runs see it and skip.
+        continue-on-error: true
+        run: |
+          api() { curl -sf -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "$@"; }
+          hooks=$(api "https://api.netlify.com/api/v1/hooks?site_id=$ROADMAP_SITE_ID")
+          if echo "$hooks" | jq -e '[.[] | select(.type=="email" and .event=="deploy_created")] | length > 0' >/dev/null; then
+            echo "Email notice already on"; exit 0
+          fi
+          email=$(api https://api.netlify.com/api/v1/user | jq -r '.email // empty')
+          [ -n "$email" ] || { echo "No account email visible to this token"; exit 0; }
+          jq -n --arg site "$ROADMAP_SITE_ID" --arg email "$email" \
+            '{site_id: $site, type: "email", event: "deploy_created", data: {email: $email}}' |
+            api -X POST -H 'Content-Type: application/json' -d @- https://api.netlify.com/api/v1/hooks >/dev/null
+          echo "Email notice turned on"
