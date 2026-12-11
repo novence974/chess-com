@@ -131,7 +131,7 @@
       <button id="undoBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg><span>تراجع</span></button>
       <button id="clockBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>الساعة</span></button>
       <button id="viewBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>المنظر</span></button>
-      <button id="chatBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>محادثة</span></button>
+      <button id="chatBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>محادثة</span><b id="chatBadge" class="chat-badge" aria-hidden="true" hidden></b></button>
       <button id="offerBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l3-3 4 4 3-3M4 12l4 4 4-1 4 1 4-4"/></svg><span>تعادل</span></button>
       <button id="resignBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>استسلام</span></button>
       <button id="moreBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>المزيد</span></button>
@@ -196,6 +196,11 @@
     <label class="check"><input id="hints" type="checkbox" /> إظهار النقلات الممكنة</label>
     <label class="check"><input id="autoFlip" type="checkbox" /> قلب الرقعة تلقائياً عند اللعب مع صديق</label>
     <label class="check"><input id="hudToggle" type="checkbox" /> مقياس الأداء (FPS والمثلثات)</label>
+    <fieldset class="chat-prefs"><legend>محادثة المباراة</legend>
+      <label class="check"><input id="chatEnabled" type="checkbox" /> تشغيل المحادثة</label>
+      <label class="check"><input id="chatBadgeToggle" type="checkbox" /> علامة حمراء على زر المحادثة عند وصول رسالة</label>
+      <label class="check"><input id="chatPopup" type="checkbox" /> إظهار الرسالة فوق الرقعة لثلاث ثوانٍ</label>
+    </fieldset>
     <div class="actions"><button id="fullscreenBtn" type="button">ملء الشاشة</button><button id="installBtn2" type="button" hidden>تثبيت التطبيق</button></div>
     <details class="diag" id="gpuDetails"><summary>تشخيص الرسوميات</summary>
       <pre id="gpuDiag" dir="ltr"></pre>
@@ -365,7 +370,9 @@
 
   <section id="chatSheet" class="sheet compact" role="dialog" aria-label="المحادثة" hidden>
     <h2>المحادثة</h2>
+    <p id="chatOff" class="note" hidden>المحادثة متوقفة: لا تظهر رسائل الخصم ولا تصلك تنبيهاتها.</p>
     <div id="chatLog" class="chat-log"></div>
+    <label class="check"><input id="chatEnabled2" type="checkbox" /> تشغيل المحادثة</label>
     <div class="challenge"><input id="chatInput" type="text" maxlength="140" autocomplete="off" /><button id="chatSend" type="button">أرسل</button></div>
     <div class="actions"><button type="button" data-close>إغلاق</button></div>
   </section>

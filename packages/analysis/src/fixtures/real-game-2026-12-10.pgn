@@ -1,0 +1,10 @@
+[Event "Arab Chess"]
+[Site "arab-chess-game.netlify.app"]
+[Date "2026.12.10"]
+[Round "-"]
+[White "DaT_number (1500)"]
+[Black "Khalilzh (1500)"]
+[Result "0-1"]
+[Termination "normal"]
+
+1. e4 c6 2. d4 d5 3. Nc3 Nf6 4. f3 e5 5. dxe5 Nfd7 6. exd5 c5 7. Bb5 a6 8. e6 axb5 9. exd7+ Qxd7 10. Nxb5 Qxb5 11. Qe2+ Qxe2+ 12. Nxe2 b6 13. Bf4 c4 14. O-O-O Bc5 15. Nc3 O-O 16. Rhe1 Nd7 17. Rd2 Bb4 18. Rde2 Nf6 19. a3 Bxc3 20. bxc3 Bb7 21. Bg5 Nxd5 22. Be7 Nxc3 23. Re5 Rfc8 24. f4 Nd5 25. f5 c3 26. g4 f6 27. h4 fxe5 28. g5 Nxe7 29. Rxe5 Rxa3 30. f6 Ra1# 0-1

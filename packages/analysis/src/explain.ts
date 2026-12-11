@@ -24,6 +24,8 @@ export const KIND_AR: Record<MistakeKind, string> = {
 /** Keep Latin chess notation and numbers left-to-right inside Arabic text (Unicode isolate). */
 export const ltr = (x: string) => `⁦${x}⁩`;
 const lineText = (sans: string[]) => ltr(sans.join(' '));
+/** An evaluation from one side's point of view: + is good for that side. */
+export const fmtFor = (cp: number, side: Color) => (isMateScore(cp) ? ((side === 'w') === (cp > 0) ? 'كش مات لك' : 'كش مات عليك') : fmtEval(side === 'w' ? cp : -cp));
 export const fmtEval = (cp: number) => (isMateScore(cp) ? (cp > 0 ? 'كش مات للأبيض' : 'كش مات للأسود') : ltr(`${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`));
 
 const NON_PAWN: Record<string, number> = { n: 3, b: 3, r: 5, q: 9 };
@@ -74,6 +76,9 @@ export interface ExplainInput {
 
 export interface Explanation { kind: MistakeKind; why: string; fix: string; /** Tactics in the opponent's punishment, or in the move that was missed. */ motifs: Motif[] }
 
+/** «في نقلة واحدة»، «في نقلتين»، «في 3 نقلات», «في 11 نقلة». */
+const inMoves = (n: number) => n === 1 ? 'في نقلة واحدة' : n === 2 ? 'في نقلتين' : `في ${ltr(String(n))} ${n <= 10 ? 'نقلات' : 'نقلة'}`;
+
 const motifText = (ms: Motif[], fen: string, uci: string) => ms.filter((m) => m.kind !== 'check').map((m) => describeMotif(m, fen, uci)).join('، ');
 
 export function explainMistake(m: ExplainInput): Explanation {
@@ -81,17 +86,18 @@ export function explainMistake(m: ExplainInput): Explanation {
   const me = m.mover, opp = opposite(me);
   const line = lineText(m.bestLine.slice(0, 6));
   const san = ltr(m.san), best = ltr(m.bestSan), reply = m.replySan ? ltr(m.replySan) : '...';
-  const evalNow = fmtEval(m.evalBefore), evalAfter = fmtEval(m.evalAfter);
+  // Sentences speak to the mover, so their numbers are from the mover's side (+ is good for you).
+  const evalNow = fmtFor(m.evalBefore, me), evalAfter = fmtFor(m.evalAfter, me);
   const punish = m.replyUci ? motifsOfMove(m.fenAfter, m.replyUci) : [];
   const missed = m.bestUci ? motifsOfMove(m.fenBefore, m.bestUci) : [];
 
   if (s * m.evalBefore >= 1900 && s * m.evalAfter < 1900) {
     const n = m.mateBefore != null ? Math.abs(m.mateBefore) : null;
-    return { kind: 'missed-mate', motifs: missed, why: `كان عندك كش مات${n ? ` في ${ltr(String(n))}` : ''}، ونقلة ${san} ضيّعته.`, fix: `العب ${best}، والكش مات يكمل هكذا: ${line}.` };
+    return { kind: 'missed-mate', motifs: missed, why: `كان عندك كش مات${n ? ` ${inMoves(n)}` : ''}، ونقلة ${san} ضيّعته.`, fix: `العب ${best}، والكش مات يكمل هكذا: ${line}.` };
   }
   if (s * m.evalAfter <= -1900 && s * m.evalBefore > -1900) {
     const n = m.mateAfter != null ? Math.abs(m.mateAfter) : null;
-    return { kind: 'allowed-mate', motifs: punish, why: `بعد ${san} يقدر خصمك يكش مات${n ? ` في ${ltr(String(n))}` : ''} بدءاً بـ ${reply}.`, fix: `النقلة الصحيحة ${best} تسد الطريق على الهجوم وتحافظ على ملكك. الخط: ${line}.` };
+    return { kind: 'allowed-mate', motifs: punish, why: `بعد ${san} يقدر خصمك يكش مات${n ? ` ${inMoves(n)}` : ''} بدءاً بـ ${reply}.`, fix: `النقلة الصحيحة ${best} تسد الطريق على الهجوم وتحافظ على ملكك. الخط: ${line}.` };
   }
 
   const matBefore = materialOf(boardFromFen(m.fenBefore), me);
@@ -105,11 +111,12 @@ export function explainMistake(m: ExplainInput): Explanation {
     }
     const victim = new ChessGame(m.fenAfter).pieceAt(m.replyUci.slice(2, 4) as Square);
     const victimName = victim && victim.color === me ? PIECE_AR[victim.type]! : 'قطعة';
+    const fem = !(victim && victim.color === me) || victim.type === 'r';
     if (m.san.includes('x')) {
       const captured = new ChessGame(m.fenBefore).pieceAt(m.uci.slice(2, 4) as Square);
       return { kind: 'bad-trade', motifs: punish, why: `أخذت ${captured ? PIECE_AR[captured.type] : 'قطعة'} بـ ${san}، لكن خصمك يرد بـ ${reply} وتخسر في التبادل (${ltr(String(matPlayed - matBefore))} نقاط مادة).`, fix: `الأفضل ${best}. الخط: ${line}.` };
     }
-    return { kind: 'hung-piece', motifs: punish, why: `بعد ${san} صار ${victimName} بدون حماية كافية، وخصمك يأخذه بـ ${reply}.`, fix: `${best} تحافظ على قطعك وتبقي التقييم ${evalNow}. الخط: ${line}.` };
+    return { kind: 'hung-piece', motifs: punish, why: `بعد ${san} ${fem ? 'بقيت' : 'بقي'} ${victimName} بلا حماية كافية، وخصمك ${fem ? 'يأخذها' : 'يأخذه'} بـ ${reply}.`, fix: `${best} تحافظ على قطعك وتبقي تقييمك ${evalNow}. الخط: ${line}.` };
   }
 
   const missedTactic = missed.filter((x) => x.kind !== 'check');
@@ -124,5 +131,5 @@ export function explainMistake(m: ExplainInput): Explanation {
   if (/^K/.test(m.san) && m.phase !== 'endgame') {
     return { kind: 'king-safety', motifs: [], why: `تحريك الملك بـ ${san} في ${PHASE_AR[m.phase]} يعرّضه للهجوم ويضيّع حق التبييت.`, fix: `الأفضل ${best}، وأبقِ الملك في مكان آمن. الخط: ${line}.` };
   }
-  return { kind: 'positional', motifs: [], why: `نقلة ${san} أضعفت وضعك: التقييم نزل من ${evalNow} إلى ${evalAfter}.`, fix: `النقلة الأقوى ${best}، وهي تحافظ على التقييم ${evalNow}. الخطة: ${line}.` };
+  return { kind: 'positional', motifs: [], why: `نقلة ${san} أضعفت وضعك: تقييم موقفك نزل من ${evalNow} إلى ${evalAfter}.`, fix: `النقلة الأقوى ${best}، وهي تحافظ على تقييمك ${evalNow}. الخطة: ${line}.` };
 }

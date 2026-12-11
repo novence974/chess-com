@@ -129,7 +129,7 @@ test('a finished game is reviewed by the analysis system and shown on the player
   let report = null;
   for (let i = 0; i < 120 && !report; i++) { report = await readReport(); if (!report) await page.waitForTimeout(1000); }
   assert.ok(report, 'no analysis report after two minutes');
-  assert.equal(report.meta.analyzer, '2.0.0');
+  assert.equal(report.meta.analyzer, '2.1.0');
   assert.match(report.meta.engine.version, /\S/);
   assert.equal(report.moves.length, 4);
   assert.ok(['mistake', 'blunder'].includes(report.moves[2].grade), `g4 should be an error, got ${report.moves[2].grade}`);

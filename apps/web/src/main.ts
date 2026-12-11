@@ -22,6 +22,7 @@ import { newId, saveRecord, getRecord, playerKey, type GameRecord } from './prof
 import { reviewGame } from './profile/review';
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
 import { ArabServerClient, tcFromId, tcId, type ServerMessage, type ServerConn } from './online/arab-server';
+import { badgeText, loadChatPrefs, onIncoming, POPUP_MS, type ChatPrefs } from './online/chat-notify';
 import { initAccount, type AccountApi } from './account/account-ui.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -58,6 +59,7 @@ const prefs = {
   premove: store.get('premove', true),
   anim2d: store.get('anim2d', true),
   quickTc: store.get('quickTc', '10+0'),
+  chat: loadChatPrefs(store.get<unknown>('chat', null)),
   setup: store.get<GameSetup & { colorChoice: 'w' | 'b' | 'r' }>('setup2', { mode: 'ai', humanColor: 'w', level: 3, tc: 'none', manualClock: false, colorChoice: 'w' }),
 };
 
@@ -1154,6 +1156,7 @@ async function startOnline(gameId: string) {
       const nm = (p: GameFull['white']) => p.aiLevel ? `Stockfish ${p.aiLevel}` : `${p.title ? `${p.title} ` : ''}${p.name ?? '?'}${p.rating ? ` (${p.rating})` : ''}`;
       const inf = (p: GameFull['white']): PlayerInfo => p.aiLevel ? { name: `Stockfish ${p.aiLevel}` } : { name: p.name ?? '?', title: p.title ?? undefined, rating: p.rating ?? undefined };
       online = { via: 'lichess', id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, info: { w: inf(g.white), b: inf(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
+      setChatUnread(0);
       const tc = g.clock ? `${g.clock.initial / 60000}+${g.clock.increment / 1000}` : 'none';
       const fen = g.initialFen && g.initialFen !== 'startpos' ? g.initialFen : undefined;
       const moves = g.state.moves ? g.state.moves.split(' ') : [];
@@ -1165,7 +1168,9 @@ async function startOnline(gameId: string) {
     else if (ev.type === 'chatLine' && online) {
       const c = ev as unknown as { username: string; text: string; room: string };
       online.chat.push({ u: c.username, text: c.text });
-      if (c.username.toLowerCase() !== lichess.user?.username.toLowerCase() && c.username !== 'lichess') toast(`${c.username}: ${c.text}`, 3500);
+      const n = onIncoming(prefs.chat, { unread: chatUnread }, { from: c.username, text: c.text }, lichess.user?.username ?? null, !$('chatSheet').hidden);
+      setChatUnread(n.unread);
+      if (n.popup) toast(n.popup, POPUP_MS);
       renderChat();
     } else if (ev.type === 'opponentGone' && online) {
       const o = ev as unknown as { gone: boolean; claimWinInSeconds?: number };
@@ -1316,6 +1321,7 @@ function onArabMessage(m: ServerMessage) {
         const label = (p: typeof m.white) => p ? `${p.name} (${p.rating}${p.provisional ? '?' : ''})` : '…';
         const info = (p: typeof m.white): PlayerInfo => ({ name: p?.name ?? '…', rating: p?.rating });
         online = { via: 'arab', id: m.gameId, color, abort: new AbortController(), names: { w: label(m.white), b: label(m.black) }, info: { w: info(m.white), b: info(m.black) }, serverMoves: [...m.moves], status: m.status, drawAsked: false, chat: [] };
+        setChatUnread(0);
         closeSheets();
         startGame({ mode: 'online', humanColor: color, level: 0, tc: tcId(m.tc), manualClock: false, onlineId: m.gameId }, m.moves);
       } else {
@@ -1373,10 +1379,34 @@ function arabOver(over: { result: string; reason: string; ratings?: { w: { befor
   void endGame(s.result!);
 }
 
+let chatUnread = 0;
+function setChatUnread(n: number) {
+  chatUnread = n;
+  const b = $('chatBadge');
+  b.textContent = badgeText(n); b.hidden = !n;
+  $('chatBtn').setAttribute('aria-label', n ? `محادثة، ${n} رسائل جديدة` : 'محادثة');
+}
+
 function renderChat() {
   const log = $('chatLog');
+  const on = prefs.chat.enabled;
+  $('chatOff').hidden = on; log.hidden = !on;
+  $<HTMLInputElement>('chatInput').disabled = !on; $<HTMLButtonElement>('chatSend').disabled = !on;
+  $<HTMLInputElement>('chatEnabled2').checked = on;
+  if (!on) { log.replaceChildren(); return; }
   log.replaceChildren(...(online?.chat ?? []).slice(-40).map((c) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = `${c.u}: `; p.append(b, c.text); return p; }));
   log.scrollTop = log.scrollHeight;
+}
+
+function saveChatPrefs(p: Partial<ChatPrefs>) {
+  prefs.chat = { ...prefs.chat, ...p };
+  store.set('chat', prefs.chat);
+  if (!prefs.chat.enabled || !prefs.chat.badge) setChatUnread(0);
+  $<HTMLInputElement>('chatEnabled').checked = prefs.chat.enabled;
+  $<HTMLInputElement>('chatBadgeToggle').checked = prefs.chat.badge;
+  $<HTMLInputElement>('chatPopup').checked = prefs.chat.popup;
+  $<HTMLInputElement>('chatBadgeToggle').disabled = $<HTMLInputElement>('chatPopup').disabled = !prefs.chat.enabled;
+  renderChat();
 }
 
 // ---------------------------------------------------------------- settings & PWA
@@ -1406,6 +1436,11 @@ function bindSettings() {
   bindCheck('coords', 'coords', 'coords', (v) => host.b2.setCoordinates(v));
   bindCheck('premoveToggle', 'premove', 'premove', (v) => { if (!v) clearPremove(); });
   bindCheck('anim2d', 'anim2d', 'anim2d', (v) => { host.b2.animations = v; });
+  $<HTMLInputElement>('chatEnabled').onchange = (e) => saveChatPrefs({ enabled: (e.target as HTMLInputElement).checked });
+  $<HTMLInputElement>('chatEnabled2').onchange = (e) => saveChatPrefs({ enabled: (e.target as HTMLInputElement).checked });
+  $<HTMLInputElement>('chatBadgeToggle').onchange = (e) => saveChatPrefs({ badge: (e.target as HTMLInputElement).checked });
+  $<HTMLInputElement>('chatPopup').onchange = (e) => saveChatPrefs({ popup: (e.target as HTMLInputElement).checked });
+  saveChatPrefs({});
   const slider = (id: string, key: 'sfxLevel' | 'ambLevel', apply: (v: number) => void) => {
     const el = $<HTMLInputElement>(id);
     el.value = String(Math.round(prefs[key] * 100)); apply(prefs[key]);
@@ -1549,7 +1584,7 @@ function bindUi() {
   $('seekBtn').onclick = () => void seek();
   $('seekCancel').onclick = () => { seeking?.abort(); seeking = null; renderOnline(); };
   $('challengeBtn').onclick = () => void challenge();
-  $('chatBtn').onclick = () => { renderChat(); openSheet('chatSheet'); };
+  $('chatBtn').onclick = () => { setChatUnread(0); renderChat(); openSheet('chatSheet'); };
   $('chatSend').onclick = () => {
     const inp = $<HTMLInputElement>('chatInput');
     const text = inp.value.trim();

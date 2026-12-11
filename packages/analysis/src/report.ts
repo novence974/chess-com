@@ -14,7 +14,7 @@ import { accuracy, isMateScore, MATE_CP } from './score.ts';
 import { turnOf, VALUE } from './board.ts';
 
 /** Bump when classification, thresholds or explanations change in a way that changes reports. */
-export const ANALYZER_VERSION = '2.0.0';
+export const ANALYZER_VERSION = '2.1.0';
 
 export interface PositionEval {
   /** White-POV centipawns (mates as ±(2000 - 5n)). */

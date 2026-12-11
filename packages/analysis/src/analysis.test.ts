@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyMove, legacyQuality } from './classify.ts';
+import { classifyMove, legacyQuality, mateFloor } from './classify.ts';
 import { accuracy, expectedScore, wdl, whiteCp } from './score.ts';
 import { hangingPieces, motifsOfMove } from './tactics.ts';
-import { phaseOf } from './explain.ts';
+import { explainMistake, phaseOf } from './explain.ts';
 import { analyseGame, ANALYZER_VERSION, type Evaluator, type PositionEval } from './report.ts';
 import { summarise, timeInsights } from './insights.ts';
 
@@ -129,4 +129,35 @@ test('full report: versioned, grades, explanation of a hung queen, time insights
   assert.equal(t.hastyErrors.length, 1);
   const s = summarise(r, 'w');
   assert.ok(s.text.length > 10 && s.recommendations.length >= 1);
+});
+
+// Found on a real game played on the site (fixtures/real-game-2026-12-10.pgn, 30.f6?? Ra1#).
+test('real game: a move other than the engine choice is never "best"; walking into mate is always an error', () => {
+  // Near-equal alternative: excellent, not best.
+  assert.equal(classifyMove({ mover: 'w', played: 'g4g5', best: 'e5e1', before: -1194, after: -1200 }).grade, 'excellent');
+  // Allowing mate in one from a lost (−18) position: the expected score barely moves, still flagged.
+  assert.equal(classifyMove({ mover: 'w', played: 'f5f6', best: 'c1d1', before: -1802, after: -1995 }).grade, 'inaccuracy');
+  assert.equal(classifyMove({ mover: 'w', played: 'f5f6', best: 'c1d1', before: -800, after: -1995 }).grade, 'mistake');
+  assert.equal(classifyMove({ mover: 'b', played: 'a7a6', best: 'e7e5', before: 100, after: 1990 }).grade, 'blunder');
+  // Letting one's own mate go while still winning big.
+  assert.equal(classifyMove({ mover: 'b', played: 'a7a6', best: 'e7e5', before: -1990, after: -1200 }).grade, 'inaccuracy');
+  assert.equal(mateFloor(300, 1000), null);
+});
+
+test('real game: explanations speak from the mover side, with Arabic agreement', () => {
+  const START_ = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  // Black's move worsened Black's position: −0.1 → +1.6 for White is +0.1 → −1.6 for Black.
+  const x = explainMistake({
+    mover: 'b', san: 'e5', uci: 'e7e5', fenBefore: START_, fenAfter: START_, evalBefore: -8, evalAfter: 159, phase: 'opening',
+    bestUci: 'e7e6', bestSan: 'e6', bestLine: ['e6'], pvBefore: [], pvAfter: [],
+  });
+  assert.match(x.why, /\+0\.1.*-1\.6/);
+  assert.match(x.fix, /تقييمك.*\+0\.1/);
+  // Mate in one: «في نقلة واحدة».
+  const m = explainMistake({
+    mover: 'w', san: 'f6', uci: 'f5f6', fenBefore: START_, fenAfter: START_, evalBefore: -1802, evalAfter: -1995, mateAfter: -1, phase: 'endgame',
+    bestUci: 'c1d1', bestSan: 'Kd1', bestLine: ['Kd1'], pvBefore: [], pvAfter: [], replySan: 'Ra1#',
+  });
+  assert.equal(m.kind, 'allowed-mate');
+  assert.match(m.why, /في نقلة واحدة/);
 });

@@ -6,7 +6,7 @@
  * Thresholds are expected-score points (0..1), kept in one table so calibration on real games
  * changes numbers, not code.
  */
-import { expectedScore } from './score.ts';
+import { expectedScore, isMateScore } from './score.ts';
 
 export type Grade =
   | 'brilliant' | 'great' | 'best' | 'excellent' | 'good' | 'book' | 'forced'
@@ -68,8 +68,11 @@ export function classifyMove(o: ClassifyInput): Classification {
   if (o.legalMoves === 1) return { grade: 'forced', loss: 0 };
   if (o.book && loss <= THRESHOLDS.book) return { grade: 'book', loss };
 
-  const isBest = o.played === o.best || loss < THRESHOLDS.best;
-  if (isBest) {
+  const floor = mateFloor(s * o.before, s * o.after);
+  // A move other than the engine's choice is never called "best", even when it costs nothing:
+  // the review then shows another move as the best one. Within engine noise it is "excellent".
+  if (o.played === o.best || loss < THRESHOLDS.best) {
+    if (o.played !== o.best) return worst({ grade: 'excellent', loss }, floor);
     // Brilliant: a real sacrifice that is also the best move, in a position not already won,
     // and that leaves the mover at least not worse.
     if (o.sacrifice && o.played === o.best && esBefore < 0.95 && esAfter >= 0.45) return { grade: 'brilliant', loss };
@@ -80,11 +83,29 @@ export function classifyMove(o: ClassifyInput): Classification {
     }
     return { grade: 'best', loss };
   }
-  if (loss < THRESHOLDS.excellent) return { grade: 'excellent', loss };
-  if (loss < THRESHOLDS.good) return { grade: 'good', loss };
-  if (loss < THRESHOLDS.inaccuracy) return { grade: 'inaccuracy', loss };
-  if (loss < THRESHOLDS.mistake) return { grade: 'mistake', loss };
-  return { grade: 'blunder', loss };
+  const g: Grade = loss < THRESHOLDS.excellent ? 'excellent' : loss < THRESHOLDS.good ? 'good'
+    : loss < THRESHOLDS.inaccuracy ? 'inaccuracy' : loss < THRESHOLDS.mistake ? 'mistake' : 'blunder';
+  return worst({ grade: g, loss }, floor);
+}
+
+const SEVERITY: Partial<Record<Grade, number>> = { inaccuracy: 1, mistake: 2, blunder: 3 };
+const worst = (c: Classification, floor: Grade | null): Classification =>
+  floor && (SEVERITY[floor] ?? 0) > (SEVERITY[c.grade] ?? 0) ? { ...c, grade: floor } : c;
+
+/**
+ * Walking into a forced mate, or letting one's own forced mate go, is always an error, even when
+ * the expected score barely moves because the game was already decided (the rule Lichess uses):
+ * a blunder from a playable position, a mistake when already clearly lost (won), an inaccuracy
+ * when hopeless anyway. Mover-POV centipawns.
+ */
+export function mateFloor(before: number, after: number): Grade | null {
+  if (after <= -(1900) && isMateScore(after) && !(before <= -1900 && isMateScore(before))) {
+    return before < -999 ? 'inaccuracy' : before < -700 ? 'mistake' : 'blunder';
+  }
+  if (before >= 1900 && isMateScore(before) && !(after >= 1900 && isMateScore(after))) {
+    return after > 999 ? 'inaccuracy' : after > 700 ? 'mistake' : 'blunder';
+  }
+  return null;
 }
 
 /** Collapse the ten grades onto the six the first version stored (old records, compact badges). */
