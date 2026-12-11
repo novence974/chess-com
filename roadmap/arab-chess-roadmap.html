@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شطرنج العرب · لوحة متابعة خارطة الطريق</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a; --ink: #e8e6e1; --muted: #9aa0ab;
+    --done: #3fb950; --done-bg: rgba(63,185,80,.12); --doing: #f0a23a; --doing-bg: rgba(240,162,58,.13);
+    --todo: #7d8590; --todo-bg: rgba(125,133,144,.12); --gold: #c9a24a; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(15,17,21,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top { max-width: 1040px; margin: 0 auto; padding: 14px 18px 12px; display: grid; gap: 10px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { font-size: 26px; color: var(--gold); }
+  h1 { margin: 0; font-size: 20px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .stats { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; font-size: 13px; }
+  .stat b { font-size: 15px; }
+  .bar-wrap { display: flex; align-items: center; gap: 12px; }
+  .bar { flex: 1; height: 12px; background: var(--panel2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--done), #7ee08a); border-radius: 999px; transition: width .5s ease; }
+  .pct { font-weight: 700; min-width: 56px; text-align: left; direction: ltr; font-size: 18px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; }
+  .btn:hover { border-color: #3d4452; }
+  .btn.primary { background: var(--gold); color: #1a1408; border-color: var(--gold); font-weight: 700; }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .phase { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; border-inline-start: 4px solid var(--todo); }
+  .phase.done { border-inline-start-color: var(--done); }
+  .phase.doing { border-inline-start-color: var(--doing); }
+  .ph-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+  .ph-num { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); font-weight: 700; font-size: 13px; }
+  .ph-text { flex: 1; min-width: 0; cursor: pointer; }
+  .ph-title { font-weight: 700; font-size: 16px; }
+  .ph-desc { color: var(--muted); font-size: 13px; }
+  .ph-mini { height: 4px; background: var(--panel2); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+  .ph-mini span { display: block; height: 100%; background: var(--done); transition: width .4s; }
+  .pill { border: 1px solid transparent; border-radius: 999px; padding: 3px 12px; font-size: 13px; white-space: nowrap; }
+  .pill.done { color: var(--done); background: var(--done-bg); border-color: rgba(63,185,80,.35); }
+  .pill.doing { color: var(--doing); background: var(--doing-bg); border-color: rgba(240,162,58,.35); }
+  .pill.todo { color: var(--todo); background: var(--todo-bg); border-color: rgba(125,133,144,.3); }
+  .tasks { list-style: none; margin: 0; padding: 0 14px 12px; display: none; }
+  .phase.open .tasks { display: block; }
+  .task { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; cursor: pointer; user-select: none; }
+  .task:hover { background: var(--panel2); }
+  .task .ic { width: 22px; text-align: center; }
+  .task.done .t-name { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(154,160,171,.5); }
+  .task .own { color: var(--gold); font-size: 12px; }
+  .task .who { font-size: 12px; color: var(--gold); border: 1px solid rgba(201,162,74,.4); border-radius: 6px; padding: 0 6px; margin-inline-start: auto; }
+  .chev { color: var(--muted); transition: transform .2s; cursor: pointer; padding: 4px; background: none; border: 0; }
+  .phase.open .chev { transform: rotate(180deg); }
+  aside .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+  aside h2 { margin: 0 0 10px; font-size: 15px; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow: auto; }
+  .log li { border-bottom: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+  .log li:last-child { border-bottom: 0; }
+  .log time { display: block; color: var(--gold); font-size: 12px; direction: ltr; text-align: right; }
+  .log .del { float: left; background: none; border: 0; color: var(--muted); font-size: 12px; }
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); width: min(560px, 92vw); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 12px; }
+  label { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+  input, textarea, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  textarea { min-height: 90px; resize: vertical; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button.on { border-color: var(--gold); color: var(--gold); }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 340px; overflow: auto; white-space: pre-wrap; font-size: 13px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 16px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="title-row">
+      <span class="logo">♞</span>
+      <div>
+        <h1>شطرنج العرب · خارطة الطريق</h1>
+        <div class="sub" id="asOf"></div>
+      </div>
+      <div class="stats">
+        <span class="stat">مكتملة <b id="sDone">0</b></span>
+        <span class="stat">قيد العمل <b id="sDoing">0</b></span>
+        <span class="stat">متبقية <b id="sTodo">0</b></span>
+      </div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar" role="progressbar" aria-label="نسبة الإنجاز الكلية" aria-valuemin="0" aria-valuemax="100"><span id="barFill"></span></div>
+      <div class="pct" id="pct">0%</div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="addLogBtn">＋ إضافة تحديث / إنجاز جديد</button>
+      <button class="btn" id="exportBtn">تصدير الحالة</button>
+      <button class="btn" id="importBtn">استيراد حالة</button>
+      <button class="btn" id="expandBtn">فتح كل المراحل</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="legend">
+      <span>✅ مكتملة</span><span>⏳ قيد العمل حالياً</span><span>🔒 قادمة / متبقية</span>
+      <span>· اضغط مهمة لتغيير حالتها، أو شارة المرحلة لتغيير مهامها كلها</span>
+    </div>
+    <div id="phases"></div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>سجل التحديثات</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+  </aside>
+</main>
+
+<dialog id="logDlg">
+  <h3>إضافة تحديث / إنجاز جديد</h3>
+  <label>التاريخ<input type="date" id="logDate"></label>
+  <label>المرحلة (اختياري)<select id="logPhase"></select></label>
+  <label>الملاحظة<textarea id="logText" placeholder="مثال: أنشأت مشروع Supabase وأرسلت المفاتيح"></textarea></label>
+  <div class="row"><button class="btn primary" id="logSave">حفظ</button><button class="btn" id="logCancel">إلغاء</button></div>
+</dialog>
+
+<dialog id="expDlg">
+  <h3>تصدير الحالة</h3>
+  <div class="tabs"><button class="btn on" data-fmt="text">ملخص نصي</button><button class="btn" data-fmt="json">JSON</button></div>
+  <pre id="expOut"></pre>
+  <div class="row"><button class="btn primary" id="expCopy">نسخ</button><button class="btn" id="expDownload">تنزيل ملف</button><button class="btn" id="expClose">إغلاق</button></div>
+  <p class="hint">الصق الملخص النصي في محادثتنا القادمة لأعرف أين توقفنا بالضبط.</p>
+</dialog>
+
+<dialog id="impDlg">
+  <h3>استيراد حالة</h3>
+  <label>الصق ملف JSON صدّرته من قبل (تعديلاتك وملاحظاتك)<textarea id="impText" dir="ltr"></textarea></label>
+  <div class="row"><button class="btn primary" id="impDo">استيراد</button><button class="btn" id="resetBtn">رجوع لحالة الخطة</button><button class="btn" id="impClose">إغلاق</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const KEY = 'arab-chess-roadmap-v1';
+
+// d = done, w = in progress (working), t = to do. who: 'أنت' marks a step that is the owner's.
+// ======================= THE PLAN (updated by novence974 with every finished task) =======================
+const SEED = {
+  project: 'شطرنج العرب',
+  updated: '2026-12-11',
+  phases: [
+    { id: 'core', title: 'الأساس: اللعب والمحرك', desc: 'لعب كامل في المتصفح ضد محرك العرب ومع الأصدقاء.', tasks: [
+      ['قواعد الشطرنج الكاملة والساعة', 'd'], ['محرك العرب بمستويات صعوبة', 'd'], ['لوحة 2D سريعة على الجوال', 'd'],
+      ['اللعب أونلاين عبر Lichess', 'd'], ['الافتتاحيات والألغاز', 'd'], ['نشر الموقع على Netlify', 'd'] ] },
+    { id: 'review', title: 'التحليل بعد المباراة', desc: 'كل نقلة مصنفة ومشروحة بالعربية مع التصحيح.', tasks: [
+      ['تصنيف النقلات (عبقرية إلى خطأ فادح)', 'd'], ['شرح عربي لكل خطأ مع النقلة الأفضل', 'd'], ['دقة كل لاعب ومراحل المباراة', 'd'],
+      ['تجربته على مباراة حقيقية وإصلاح ما ظهر', 'd'], ['عرض تحليل Stockfish من الخادم في الموقع', 't'] ] },
+    { id: 'accounts', title: 'الحسابات والسجل', desc: 'حسابك يحفظ مبارياتك وأخطاءك على أي جهاز.', tasks: [
+      ['الدخول بالبريد وGoogle', 'd'], ['نقل المباريات والتحليل بين الأجهزة بلا تكرار ولا فقدان', 'd'],
+      ['استيراد مبارياتك من Lichess وChess.com مع إثبات الملكية', 'd'], ['مزامنة تلقائية بعد كل مباراة', 't'], ['استيراد ملف PGN إلى السجل', 't'] ] },
+    { id: 'launch0', title: 'التشغيل الفعلي للخادم', desc: 'تفعيل الحسابات وتحليل Stockfish للاعبين. الخطوات في docs/CONNECT.md.', tasks: [
+      ['رمز Netlify', 'd', 'أنت'], ['ملفات النشر الآلي للخادم والموقع جاهزة', 'd'],
+      ['إنشاء مشروع Supabase ونسخ 3 قيم', 'w', 'أنت'], ['حساب Fly.io ورمز النشر', 'w', 'أنت'], ['إضافة 4 أسرار في GitHub', 'w', 'أنت'],
+      ['إنشاء الجداول ونشر الخادم مع Stockfish', 't'], ['تجربة: دخول، مباراة مصنفة، تحليل', 't', 'أنت'] ] },
+    { id: 'intel', title: 'الذكاء الشطرنجي', desc: 'اكتشاف سبب الخطأ لا مجرد وجوده.', tasks: [
+      ['تكتيك: شوكة، تثبيت، سيخ، قطع معلقة', 'd'], ['مكتشف التهديد الذي لم تنتبه له', 'w'], ['مكتشف الفرصة الضائعة', 'w'],
+      ['مجموعة مواقف مرجعية لمعايرة التصنيف', 't'], ['سبب الخطأ: فهم أم ضغط وقت', 't'] ] },
+    { id: 'profile', title: 'ملف اللاعب', desc: 'صورة واضحة عن نقاط قوتك وضعفك المتكررة.', tasks: [
+      ['الأخطاء المتكررة واتجاهها', 'd'], ['الأنماط الفائتة والتسرع في الوقت', 'd'], ['ملاحظات محفوظة لا تتغير بإعادة التحليل', 't'],
+      ['هوية مؤقتة بدرجة ثقة ظاهرة', 't'], ['ذاكرة افتتاحياتك من سجلك', 't'] ] },
+    { id: 'academy', title: 'الأكاديمية', desc: 'تمارين من أخطائك أنت حتى لا تتكرر.', tasks: [
+      ['تمارين من أخطاء مبارياتك', 'd'], ['مراجعة متباعدة (1، 3، 7، 14، 30 يوماً)', 'd'], ['مسارات تعلم متدرجة', 't'],
+      ['اختبار قبلي وبعدي', 't'], ['مولّد سيناريوهات: لحظات حاسمة وضغط الوقت', 't'] ] },
+    { id: 'proof', title: 'إثبات التحسن', desc: 'رقم حقيقي قبل وبعد لكل مهارة تدربت عليها.', tasks: [
+      ['خط أساس لكل مهارة', 't'], ['قياس الأخطاء نفسها في المباريات العشر التالية', 't'], ['تقرير تحسن للاعب', 't'] ] },
+    { id: 'live', title: 'استقرار اللعب المباشر', desc: 'لا تخسر مباراة بسبب الشبكة.', tasks: [
+      ['إعادة الاتصال التلقائي', 'd'], ['تنبيهات المحادثة: علامة حمراء، منبثقة 3 ثوانٍ، إيقاف', 'd'],
+      ['تصحيح الساعة حسب التأخر', 't'], ['اختبار على شبكة ضعيفة 3G', 't'] ] },
+    { id: 'compete', title: 'المنافسة والمجتمع', desc: 'سبب للعودة كل يوم.', tasks: [
+      ['أعلى تصنيف وسجل إنجازات', 't'], ['خصوم دائمون وتحديات', 't'], ['مواسم ودوري شخصي', 't'], ['مكافحة غش أولية', 't'], ['بطولات Arena', 't'] ] },
+    { id: 'coaches', title: 'المدربون والمؤسسات', desc: 'مدرب يتابع طلابه ويرى تقدماً مثبتاً.', tasks: [
+      ['تصميم الصلاحيات والبيانات', 't'], ['مساحة المدرب', 't'], ['مساحة المؤسسات', 't'] ] },
+    { id: 'go', title: 'الإطلاق', desc: 'فتح المنصة للجميع.', tasks: [
+      ['تجربة مغلقة مع لاعبين حقيقيين', 't'], ['إصلاح ما يظهر في التجربة', 't'], ['الإطلاق العام', 't'] ] },
+    { id: '3d', title: 'اللوحة ثلاثية الأبعاد', desc: 'متوقفة حالياً بطلبك.', tasks: [
+      ['إصلاح الرقعة البيضاء الفارغة على الجوال', 't'], ['قياس الأداء على جهاز ضعيف', 't'] ] },
+  ].map((p) => ({ ...p, tasks: p.tasks.map(([name, s, who], i) => ({ id: `${p.id}-${i}`, name, s, ...(who ? { who } : {}) })) })),
+  log: [
+    { date: '2026-12-11', text: 'لوحة المتابعة صارت في المستودع (مجلد roadmap) وتتحدث مع كل عمل يُدمج.' },
+    { date: '2026-12-11', text: 'محرك العرب، المرحلة 0: خط أساس، أداة مباريات، وأول قياسات ضد Stockfish 16.', phase: 'core' },
+    { date: '2026-12-11', text: 'دليل الربط (CONNECT.md) وملفات النشر الآلي للخادم على Fly.io: يبقى حساباك و4 أسرار في GitHub.', phase: 'launch0' },
+    { date: '2026-12-11', text: 'خارطة الطريق: مستند الحالة ولوحة المتابعة هذه.' },
+    { date: '2026-12-11', text: 'نُشر إصلاح التحليل بعد تجربته على مباراتك، وتنبيهات المحادثة.', phase: 'review' },
+    { date: '2026-12-10', text: 'أُعيد النشر بعد تحديث رمز Netlify.', phase: 'launch0' },
+    { date: '2026-12-10', text: 'دُمجت الحسابات والاستيراد وتحليل Stockfish على الخادم بعد تحقق الشروط الستة.', phase: 'accounts' },
+    { date: '2026-12-10', text: 'اعتُمدت الرؤية الموسعة وخارطة الطريق بعد مراجعة السوق.' },
+  ],
+};
+
+const S = { d: { label: 'مكتملة', ic: '✅', cls: 'done' }, w: { label: 'قيد العمل حالياً', ic: '⏳', cls: 'doing' }, t: { label: 'قادمة / متبقية', ic: '🔒', cls: 'todo' } };
+const NEXT = { t: 'w', w: 'd', d: 't' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Two layers. The plan (SEED, above) is kept current by novence974 in the repository with every
+// finished task. Your layer, saved in this browser, holds only what you changed by hand
+// (task statuses and your own notes). A status you set stays until the plan changes that same
+// task; then the plan's new status wins, because the work moved on.
+const KEY2 = 'arab-chess-roadmap-v2';
+let mine = loadMine();
+let state;
+compose();
+const open = new Set(state.phases.filter((p) => phaseStatus(p) === 'w').map((p) => p.id));
+
+function loadMine() {
+  try { const m = JSON.parse(localStorage.getItem(KEY2)); if (m && m.overrides && Array.isArray(m.notes)) return m; } catch { /* first visit */ }
+  const m = { overrides: {}, notes: [] };
+  // From the first version of this page (full copy of the plan in the browser): keep what differed.
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY));
+    if (old && Array.isArray(old.phases)) {
+      const seedS = new Map(SEED.phases.flatMap((p) => p.tasks.map((t) => [t.name, t.s])));
+      for (const p of old.phases) for (const t of p.tasks) if (seedS.has(t.name) && seedS.get(t.name) !== t.s) m.overrides[t.name] = { s: t.s, base: seedS.get(t.name) };
+      const planLog = new Set(SEED.log.map((e) => e.date + e.text));
+      m.notes = (old.log ?? []).filter((e) => !planLog.has(e.date + e.text) && !/^(دليل الربط|خارطة الطريق|نُشر إصلاح|أُعيد النشر|دُمجت|اعتُمدت)/.test(e.text));
+    }
+  } catch { /* nothing to carry over */ }
+  return m;
+}
+
+function compose() {
+  const phases = structuredClone(SEED.phases).map((p) => ({ ...p, tasks: p.tasks.map((t) => {
+    const o = mine.overrides[t.name];
+    if (o && o.base !== t.s) { delete mine.overrides[t.name]; return t; } // the plan moved on: its status wins
+    return o ? { ...t, s: o.s, own: true } : t;
+  }) }));
+  const log = [...SEED.log.map((e) => ({ ...e, plan: true })), ...mine.notes.map((e, i) => ({ ...e, note: i }))];
+  state = { project: SEED.project, phases, log, updated: mine.updated };
+}
+
+function setTask(name, s) {
+  const plan = SEED.phases.flatMap((p) => p.tasks).find((t) => t.name === name);
+  if (!plan) return;
+  if (s === plan.s) delete mine.overrides[name]; else mine.overrides[name] = { s, base: plan.s };
+}
+
+function save() { mine.updated = new Date().toISOString(); try { localStorage.setItem(KEY2, JSON.stringify(mine)); } catch { toast('تعذّر الحفظ في المتصفح'); } compose(); }
+
+function phaseStatus(p) {
+  if (!p.tasks.length) return p.s || 't';
+  if (p.tasks.every((t) => t.s === 'd')) return 'd';
+  // "In progress" means someone is on it now: a task marked ⏳. Partly done phases show their bar.
+  if (p.tasks.some((t) => t.s === 'w')) return 'w';
+  return 't';
+}
+function phaseProgress(p) { return p.tasks.length ? p.tasks.reduce((a, t) => a + (t.s === 'd' ? 1 : t.s === 'w' ? 0.5 : 0), 0) / p.tasks.length : 0; }
+
+function render() {
+  const all = state.phases.flatMap((p) => p.tasks);
+  const pct = all.length ? Math.round(100 * all.reduce((a, t) => a + (t.s === 'd' ? 1 : t.s === 'w' ? 0.5 : 0), 0) / all.length) : 0;
+  $('barFill').style.width = pct + '%'; $('pct').textContent = pct + '%';
+  document.querySelector('.bar').setAttribute('aria-valuenow', String(pct));
+  const st = state.phases.map(phaseStatus);
+  $('sDone').textContent = st.filter((s) => s === 'd').length;
+  $('sDoing').textContent = st.filter((s) => s === 'w').length;
+  $('sTodo').textContent = st.filter((s) => s === 't').length;
+  $('asOf').textContent = `${state.phases.length} مراحل · ${all.filter((t) => t.s === 'd').length} من ${all.length} مهمة مكتملة · الخطة محدّثة في ${SEED.updated}` + (Object.keys(mine.overrides).length ? ` · ${Object.keys(mine.overrides).length} من تعديلاتك` : '');
+
+  $('phases').innerHTML = state.phases.map((p, i) => {
+    const s = phaseStatus(p), info = S[s];
+    return `<article class="phase ${info.cls}${open.has(p.id) ? ' open' : ''}" data-p="${p.id}">
+      <div class="ph-head">
+        <div class="ph-num">${i + 1}</div>
+        <div class="ph-text" data-toggle="${p.id}">
+          <div class="ph-title">${esc(p.title)}</div>
+          <div class="ph-desc">${esc(p.desc)}</div>
+          <div class="ph-mini"><span style="width:${Math.round(phaseProgress(p) * 100)}%"></span></div>
+        </div>
+        <button class="pill ${info.cls}" data-cycle="${p.id}" title="غيّر حالة مهام المرحلة كلها">${info.ic} ${info.label}</button>
+        <button class="chev" data-toggle="${p.id}" aria-label="عرض المهام">▾</button>
+      </div>
+      <ul class="tasks">${p.tasks.map((t) => `<li class="task ${S[t.s].cls}" data-t="${t.id}" title="اضغط لتغيير الحالة"><span class="ic">${S[t.s].ic}</span><span class="t-name">${esc(t.name)}</span>${t.own ? '<span class="own" title="غيّرتها أنت. تبقى حتى تتحدث الخطة لهذه المهمة">✎</span>' : ''}${t.who ? `<span class="who">${esc(t.who)}</span>` : ''}</li>`).join('')}</ul>
+    </article>`;
+  }).join('');
+
+  const names = Object.fromEntries(state.phases.map((p) => [p.id, p.title]));
+  $('log').innerHTML = [...state.log].map((e, i) => ({ e, i })).sort((a, b) => b.e.date.localeCompare(a.e.date) || a.i - b.i)
+    .map(({ e }) => `<li>${e.note != null ? `<button class="del" data-del="${e.note}" title="حذف">✕</button>` : ''}<time>${esc(e.date)}</time>${esc(e.text)}<div class="hint">${e.note != null ? 'ملاحظتك' : 'من الخطة'}${e.phase && names[e.phase] ? ` · ${esc(names[e.phase])}` : ''}</div></li>`).join('') || '<li class="hint">لا تحديثات بعد.</li>';
+  $('expandBtn').textContent = open.size === state.phases.length ? 'طي كل المراحل' : 'فتح كل المراحل';
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-t],[data-cycle],[data-toggle],[data-del]');
+  if (!el) return;
+  if (el.dataset.t) {
+    for (const p of state.phases) for (const t of p.tasks) if (t.id === el.dataset.t) setTask(t.name, NEXT[t.s]);
+    save(); render();
+  } else if (el.dataset.cycle) {
+    const p = state.phases.find((x) => x.id === el.dataset.cycle);
+    const next = NEXT[phaseStatus(p)];
+    for (const t of p.tasks) setTask(t.name, next);
+    save(); render(); toast(`${p.title}: ${S[next].label}`);
+  } else if (el.dataset.toggle) {
+    const id = el.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render();
+  } else if (el.dataset.del) {
+    if (confirm('حذف ملاحظتك هذه من السجل؟')) { mine.notes.splice(Number(el.dataset.del), 1); save(); render(); }
+  }
+});
+
+$('expandBtn').onclick = () => { if (open.size === state.phases.length) open.clear(); else state.phases.forEach((p) => open.add(p.id)); render(); };
+
+// ---- changelog
+$('addLogBtn').onclick = () => {
+  $('logDate').value = new Date().toISOString().slice(0, 10);
+  $('logText').value = '';
+  $('logPhase').innerHTML = '<option value="">—</option>' + state.phases.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('');
+  $('logDlg').showModal(); $('logText').focus();
+};
+$('logCancel').onclick = () => $('logDlg').close();
+$('logSave').onclick = () => {
+  const text = $('logText').value.trim();
+  if (!text) { $('logText').focus(); return; }
+  mine.notes.push({ date: $('logDate').value || new Date().toISOString().slice(0, 10), text, ...($('logPhase').value ? { phase: $('logPhase').value } : {}) });
+  save(); render(); $('logDlg').close(); toast('أُضيف التحديث');
+};
+
+// ---- export
+let fmt = 'text';
+function summary() {
+  const all = state.phases.flatMap((p) => p.tasks);
+  const pct = $('pct').textContent;
+  const lines = [`# ${state.project}: حالة خارطة الطريق`, `التاريخ: ${new Date().toISOString().slice(0, 10)} · الإنجاز الكلي ${pct} · ${all.filter((t) => t.s === 'd').length}/${all.length} مهمة`, ''];
+  state.phases.forEach((p, i) => {
+    const s = phaseStatus(p);
+    lines.push(`${i + 1}. ${p.title} — ${S[s].ic} ${S[s].label}`);
+    for (const t of p.tasks) lines.push(`   ${S[t.s].ic} ${t.name}${t.who ? ` (${t.who})` : ''}`);
+  });
+  const recent = [...state.log].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+  if (recent.length) { lines.push('', 'آخر التحديثات:'); for (const e of recent) lines.push(`- ${e.date}: ${e.text}`); }
+  return lines.join('\n');
+}
+function showExport() {
+  document.querySelectorAll('#expDlg [data-fmt]').forEach((b) => b.classList.toggle('on', b.dataset.fmt === fmt));
+  $('expOut').textContent = fmt === 'text' ? summary() : JSON.stringify({ planUpdated: SEED.updated, mine, phases: state.phases.map((p) => ({ id: p.id, title: p.title, status: phaseStatus(p), tasks: p.tasks.map((t) => ({ name: t.name, s: t.s })) })), exportedAt: new Date().toISOString() }, null, 2);
+  $('expOut').dir = fmt === 'json' ? 'ltr' : 'rtl';
+}
+$('exportBtn').onclick = () => { showExport(); $('expDlg').showModal(); };
+document.querySelectorAll('#expDlg [data-fmt]').forEach((b) => { b.onclick = () => { fmt = b.dataset.fmt; showExport(); }; });
+$('expClose').onclick = () => $('expDlg').close();
+$('expCopy').onclick = async () => {
+  const text = $('expOut').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const r = document.createRange(); r.selectNodeContents($('expOut')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); }
+  toast('نُسخ. الصقه في محادثتنا القادمة');
+};
+$('expDownload').onclick = () => {
+  const blob = new Blob([$('expOut').textContent], { type: fmt === 'json' ? 'application/json' : 'text/plain' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `arab-chess-roadmap-${new Date().toISOString().slice(0, 10)}.${fmt === 'json' ? 'json' : 'txt'}` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---- import / reset
+$('importBtn').onclick = () => { $('impText').value = ''; $('impDlg').showModal(); };
+$('impClose').onclick = () => $('impDlg').close();
+$('impDo').onclick = () => {
+  try {
+    const s = JSON.parse($('impText').value);
+    if (!s.mine || !s.mine.overrides || !Array.isArray(s.mine.notes)) throw new Error();
+    mine = s.mine; save(); render(); $('impDlg').close(); toast('استُوردت تعديلاتك وملاحظاتك');
+  } catch { toast('هذا ليس ملف حالة صالحاً'); }
+};
+$('resetBtn').onclick = () => {
+  if (!confirm('هذا يمسح تعديلاتك اليدوية وملاحظاتك في هذا المتصفح، وتبقى الخطة كما هي. صدّر الحالة أولاً إن أردت الاحتفاظ بها. متابعة؟')) return;
+  mine = { overrides: {}, notes: [] }; save(); render(); $('impDlg').close(); toast('رجعت لحالة الخطة');
+};
+
+let toastTimer;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200); }
+
+render();
+</script>
+</body>
+</html>

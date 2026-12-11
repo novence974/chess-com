@@ -3,6 +3,8 @@ name: Deploy to Netlify
 on:
   push:
     branches: [main]
+    # The roadmap tracker is not part of the site: updating it does not redeploy.
+    paths-ignore: ['roadmap/**', 'novence974.md']
   workflow_dispatch:
 
 concurrency:
