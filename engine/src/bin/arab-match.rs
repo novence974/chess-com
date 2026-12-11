@@ -7,7 +7,9 @@
 //! Usage:
 //!   arab-match --engine CMD --engine CMD [--games N] [--tc BASE+INC (seconds)] [--nodes N]
 //!              [--concurrency N] [--sprt ELO0 ELO1] [--book FILE] [--pgn FILE] [--seed N]
-//!              [--option NAME=VALUE]...
+//!              [--option NAME=VALUE]... [--option1 NAME=VALUE]... [--option2 NAME=VALUE]...
+//!
+//! --option sets a UCI option on both engines; --option1/--option2 only on the first/second.
 //!
 //! --book: one FEN/EPD per line; openings are taken in a seeded shuffled order.
 //! Without --book a small built-in balanced set is used (smoke tests only).
@@ -188,6 +190,7 @@ fn main() {
     let mut pgn: Option<String> = None;
     let mut seed = 1u64;
     let mut options: Vec<(String, String)> = Vec::new();
+    let mut side_opts: [Vec<(String, String)>; 2] = [Vec::new(), Vec::new()];
     let mut i = 1;
     while i < args.len() {
         let next = args.get(i + 1).cloned().unwrap_or_default();
@@ -210,11 +213,16 @@ fn main() {
             "--pgn" => pgn = Some(next),
             "--seed" => seed = next.parse().unwrap_or(1),
             "--option" => { if let Some((k, v)) = next.split_once('=') { options.push((k.into(), v.into())); } }
+            "--option1" | "--option2" => {
+                let idx = usize::from(args[i] == "--option2");
+                if let Some((k, v)) = next.split_once('=') { side_opts[idx].push((k.into(), v.into())); }
+            }
             _ => { eprintln!("unknown argument {}", args[i]); std::process::exit(2); }
         }
         i += 2;
     }
     if engines.len() != 2 { eprintln!("need exactly two --engine arguments"); std::process::exit(2); }
+    let engine_opts: Vec<Vec<(String, String)>> = side_opts.iter().map(|o| options.iter().chain(o).cloned().collect()).collect();
     arab_engine::bitboard::init();
     // Seeded shuffle so different runs use different openings, reproducibly.
     let mut rng = arab_engine::bitboard::Rng::new(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
@@ -229,10 +237,10 @@ fn main() {
     let t_start = Instant::now();
     let mut handles = Vec::new();
     for _ in 0..conc {
-        let (stats, ends, next_pair, engines, book, pgn_file, options) = (stats.clone(), ends.clone(), next_pair.clone(), engines.clone(), book.clone(), pgn_file.clone(), options.clone());
+        let (stats, ends, next_pair, engines, book, pgn_file, options) = (stats.clone(), ends.clone(), next_pair.clone(), engines.clone(), book.clone(), pgn_file.clone(), engine_opts.clone());
         handles.push(std::thread::spawn(move || {
-            let mut a = Engine::start(&engines[0], &options);
-            let mut b = Engine::start(&engines[1], &options);
+            let mut a = Engine::start(&engines[0], &options[0]);
+            let mut b = Engine::start(&engines[1], &options[1]);
             loop {
                 let pi = next_pair.fetch_add(1, Ordering::SeqCst);
                 if pi >= pairs { break; }

@@ -9,8 +9,8 @@ Complete games played by محرك العرب, taken from harness logs (never est
 | SPRT | 0 | - |
 | SPSA | 0 | - |
 | Gauntlet | 0 | - |
-| Stockfish matches | 0 | - |
-| **Total** | **2300** | |
+| Stockfish matches | 80 | results/sf16/vs-sf16-elo2000-partial26.log (26), results/sf16/vs-sf16-elo2600.log (54); both runs stopped early by a session restart |
+| **Total** | **2380** | |
 
 Not counted (no saved log): two 40-game smoke runs on 2026-12-10 while building the harness.
 
