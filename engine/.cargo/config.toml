@@ -1,0 +1,4 @@
+# Native builds target x86-64-v3 (AVX2, BMI2, POPCNT, LZCNT): hardware popcount and tzcnt for bitboards.
+# Older CPUs: build with RUSTFLAGS="-C target-cpu=x86-64" (identical search, slower).
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=x86-64-v3"]

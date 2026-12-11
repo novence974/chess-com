@@ -1,0 +1,38 @@
+# Progress
+
+Program: make محرك العرب (Arab Engine, `engine/`) beat Stockfish 19 head-to-head under equal conditions.
+The owner's mission brief (phases 0-5, rules, final exam) was given for an engine called Hyperion; the owner
+asked to run the same program on محرك العرب in this repository. Rules that apply unchanged: measured results
+only, SPRT for every functional change, games ledger, proprietary code and self-generated data only.
+
+Adaptations for this engine (Rust, not C++):
+- "Emscripten WASM build" = the `wasm32-unknown-unknown` build (`npm run engine:wasm`). There is no
+  pthreads WASM build because the engine is single-threaded (Lazy SMP is a Phase 4 item).
+- "ASan/UBSan" = the `checked` cargo profile (release speed with overflow checks and debug assertions;
+  bounds checks are always on in Rust). The only `unsafe` code is the WASM glue in `src/wasm.rs`.
+- "TSan with 2+ threads": not applicable until Lazy SMP exists.
+- "AVX-512 / NEON bit-identical evals": the evaluation has no SIMD code yet (hand-crafted eval). This gate
+  becomes real with NNUE inference in Phase 2. WASM vs native was checked instead: identical bench nodes.
+
+## Phase status
+
+| Phase | Status |
+|---|---|
+| 0 Verify and harden | **exit criteria met 2026-12-10** (see below) |
+| 1 Measurement | partly started: own harness `arab-match` with pentanomial stats and normalised-Elo SPRT; master-vs-master validated at 2+0.02. Blocked: fastchess/cutechess, anchor engines and Stockfish cannot be built or run in this environment (see ENVIRONMENT.md) |
+| 2-5 | not started |
+
+## Phase 0 results (2026-12-10)
+
+- Gates: `cargo test --release` 10/10 (perft on 6 reference positions incl. depth 5 start position, magic tables, eval symmetry); bench 12 = **284233 nodes**, deterministic (1 thread, 16 MB, fixed positions, tables cleared per position).
+- No TODO/FIXME/placeholders in `engine/src`.
+- WASM: perft on all 6 positions matches; bench 12 = 284233 nodes (identical to native), 1.40 Mnps vs 1.87 Mnps native.
+- Go modes (`tools/uci_modes.py`): depth, nodes (no overshoot), movetime, wtime/btime/winc/binc, low clock, movestogo, 30 ms panic, infinite+stop, ponder+ponderhit, ponder+stop, mate-while-pondering waits: all pass. `go ponder`/`ponderhit` were added this session.
+- 2000 self-play games at 2+0.02, concurrency 3: **0 time losses, 0 illegal moves, 0 crashes/disconnects**; result +0.2 ± 6.8 Elo (master vs master, harness sanity). Log and PGN: `results/phase0/`.
+- 300 games, `checked` build vs release at 2+0.02: 0 abnormal ends, no overflow/assertion panics.
+
+## Next step
+
+1. Phase 1: generate a large unbalanced (UHO-style) opening book with the engine itself and a balanced one; add them to `arab-match` runs.
+2. Owner decision needed: allow third-party programs (fastchess, anchor engines, Stockfish 19) to run as separate processes in this environment, or provide a machine where they can. Without it, no CCRL-scale rating or Stockfish gap can be measured.
+3. Phase 2 can start in parallel (it needs only our own code): `datagen` command, binary format, trainer, first (768→N)x2→1 net.

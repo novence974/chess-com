@@ -26,6 +26,8 @@ pub struct Limits {
     pub binc: f64,
     pub movestogo: Option<u32>,
     pub infinite: bool,
+    /// "go ponder": search without time limits until ponderhit (then the clock applies) or stop.
+    pub ponder: bool,
     pub multipv: usize,
 }
 
@@ -88,6 +90,9 @@ pub struct Searcher {
     pub silent: bool,
     /// Set from another thread (UCI "stop").
     pub external_stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// True while the GUI says we are pondering (cleared by ponderhit).
+    pub ponder_flag: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    pondering: bool,
 }
 
 impl Searcher {
@@ -109,6 +114,8 @@ impl Searcher {
             nodes: 0, seldepth: 0, stop: false, start: 0.0, soft_ms: 0.0, hard_ms: 0.0, max_nodes: u64::MAX, fixed_time: false,
             silent: false,
             external_stop: None,
+            ponder_flag: None,
+            pondering: false,
         }
     }
 
@@ -144,8 +151,17 @@ impl Searcher {
     #[inline(always)]
     fn check_stop(&mut self) {
         if self.nodes & 1023 == 0 {
-            if self.elapsed() >= self.hard_ms || self.nodes >= self.max_nodes { self.stop = true; }
+            self.refresh_ponder();
+            if !self.pondering && (self.elapsed() >= self.hard_ms || self.nodes >= self.max_nodes) { self.stop = true; }
             if let Some(f) = &self.external_stop { if f.load(std::sync::atomic::Ordering::Relaxed) { self.stop = true; } }
+        }
+    }
+
+    /// On ponderhit the clock starts now: time spent pondering was the opponent's.
+    fn refresh_ponder(&mut self) {
+        if self.pondering {
+            let still = self.ponder_flag.as_ref().is_some_and(|f| f.load(std::sync::atomic::Ordering::Relaxed));
+            if !still { self.pondering = false; self.start = now_ms(); }
         }
     }
 
@@ -163,6 +179,7 @@ impl Searcher {
     /// Run a search. `on_info` gets every completed line of every iteration.
     pub fn search(&mut self, root: &Position, limits: &Limits, on_info: &mut dyn FnMut(&LineInfo)) -> SearchResult {
         self.setup_time(root, limits);
+        self.pondering = limits.ponder && self.ponder_flag.as_ref().is_some_and(|f| f.load(std::sync::atomic::Ordering::Relaxed));
         self.nodes = 0;
         self.stop = false;
         self.tt.new_search();
@@ -219,7 +236,8 @@ impl Searcher {
                 if depth > plies + 4 { break; }
             }
             let scale = match stability { 0 => 1.6, 1 => 1.2, 2 => 1.0, 3 => 0.85, _ => 0.7 };
-            if !self.fixed_time && self.elapsed() > self.soft_ms * scale * 0.6 { break; }
+            self.refresh_ponder();
+            if !self.pondering && !self.fixed_time && self.elapsed() > self.soft_ms * scale * 0.6 { break; }
         }
         self.game_hashes.truncate(base_len);
         let best = best_lines.first().map(|l| l.pv[0]).unwrap_or(legal[0]);
