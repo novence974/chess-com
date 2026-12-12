@@ -6,6 +6,8 @@ pub mod moves;
 pub mod movegen;
 pub mod position;
 pub mod eval;
+pub mod nnue;
+pub mod pst_tuned;
 pub mod search;
 pub mod time;
 pub mod tt;

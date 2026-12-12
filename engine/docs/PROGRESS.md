@@ -20,7 +20,9 @@ Adaptations for this engine (Rust, not C++):
 |---|---|
 | 0 Verify and harden | **exit criteria met 2026-12-10** (see below) |
 | 1 Measurement | partly started: own harness `arab-match` with pentanomial stats and normalised-Elo SPRT; master-vs-master validated at 2+0.02. Blocked: fastchess/cutechess, anchor engines and Stockfish cannot be built or run in this environment (see ENVIRONMENT.md) |
-| 2-5 | not started |
+| 1 Measurement (2026-12-11) | Stockfish 19 built from source (`tools/get_stockfish.sh`) and used as a separate-process opponent |
+| 2 NNUE | started 2026-12-11: `arab-datagen`, binary format, `arab-train`, incremental inference in search; 7.7M positions; best net (nets/experimental/p4-7.7M.nnue) is -11 ± 33 vs HCE, not embedded |
+| 3-5 | not started |
 
 ## Phase 0 results (2026-12-10)
 
@@ -32,6 +34,8 @@ Adaptations for this engine (Rust, not C++):
 - 300 games, `checked` build vs release at 2+0.02: 0 abnormal ends, no overflow/assertion panics.
 
 ## Next step
+
+0. (2026-12-11) Grow NNUE data to 15-20M positions (files in the project's engine-data/ folder), retrain, embed once it beats the hand-crafted eval in a 400+ game match.
 
 1. Phase 1: generate a large unbalanced (UHO-style) opening book with the engine itself and a balanced one; add them to `arab-match` runs.
 2. Owner decision needed: allow third-party programs (fastchess, anchor engines, Stockfish 19) to run as separate processes in this environment, or provide a machine where they can. Without it, no CCRL-scale rating or Stockfish gap can be measured.

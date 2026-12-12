@@ -1,0 +1,21 @@
+games      2: W 2 D 0 L 0  penta [0, 0, 0, 0, 1]  elo +3600.0 ± 0.0  ends[time 0 illegal 0 crash 0]  38s
+games      4: W 3 D 0 L 1  penta [0, 0, 1, 0, 1]  elo +190.8 ± 1833.9  ends[time 0 illegal 0 crash 0]  59s
+games      6: W 4 D 0 L 2  penta [0, 0, 2, 0, 1]  elo +120.4 ± 264.5  ends[time 0 illegal 0 crash 0]  95s
+games      8: W 5 D 0 L 3  penta [0, 0, 3, 0, 1]  elo +88.7 ± 172.8  ends[time 0 illegal 0 crash 0]  108s
+games     10: W 5 D 2 L 3  penta [0, 0, 4, 0, 1]  elo +70.4 ± 133.9  ends[time 0 illegal 0 crash 0]  147s
+games     12: W 5 D 3 L 4  penta [0, 1, 4, 0, 1]  elo +29.0 ± 131.7  ends[time 0 illegal 0 crash 0]  164s
+games     14: W 6 D 3 L 5  penta [0, 1, 5, 0, 1]  elo +24.9 ± 111.5  ends[time 0 illegal 0 crash 0]  201s
+games     16: W 8 D 3 L 5  penta [0, 1, 5, 0, 2]  elo +65.9 ± 130.2  ends[time 0 illegal 0 crash 0]  206s
+games     18: W 9 D 3 L 6  penta [0, 1, 6, 0, 2]  elo +58.5 ± 114.4  ends[time 0 illegal 0 crash 0]  251s
+games     20: W 10 D 3 L 7  penta [0, 1, 7, 0, 2]  elo +52.5 ± 102.2  ends[time 0 illegal 0 crash 0]  260s
+games     22: W 11 D 4 L 7  penta [0, 1, 7, 1, 2]  elo +63.9 ± 96.2  ends[time 0 illegal 0 crash 0]  296s
+games     24: W 11 D 5 L 8  penta [0, 2, 7, 1, 2]  elo +43.7 ± 94.7  ends[time 0 illegal 0 crash 0]  324s
+games     26: W 12 D 5 L 9  penta [0, 2, 8, 1, 2]  elo +40.3 ± 87.1  ends[time 0 illegal 0 crash 0]  340s
+games     28: W 14 D 5 L 9  penta [0, 2, 8, 1, 3]  elo +62.7 ± 93.7  ends[time 0 illegal 0 crash 0]  367s
+games     30: W 14 D 7 L 9  penta [0, 2, 9, 1, 3]  elo +58.5 ± 87.2  ends[time 0 illegal 0 crash 0]  379s
+games     32: W 14 D 7 L 11  penta [1, 2, 9, 1, 3]  elo +32.7 ± 94.5  ends[time 0 illegal 0 crash 0]  419s
+games     34: W 15 D 7 L 12  penta [1, 2, 10, 1, 3]  elo +30.7 ± 88.7  ends[time 0 illegal 0 crash 0]  440s
+games     36: W 16 D 7 L 13  penta [1, 2, 11, 1, 3]  elo +29.0 ± 83.5  ends[time 0 illegal 0 crash 0]  497s
+games     38: W 16 D 8 L 14  penta [1, 3, 11, 1, 3]  elo +18.3 ± 81.4  ends[time 0 illegal 0 crash 0]  522s
+games     40: W 18 D 8 L 14  penta [1, 3, 11, 1, 4]  elo +34.9 ± 84.5  ends[time 0 illegal 0 crash 0]  548s
+finished: abnormal ends time 0 illegal 0 crash 0

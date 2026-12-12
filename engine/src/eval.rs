@@ -98,6 +98,11 @@ fn build() -> Tables {
         };
         pst[KING][sq] = S(king_mg, 30 - 10 * cheb - 3 * centre);
     }
+    for kind in 0..6 {
+        for sq in 0..64 {
+            pst[kind][sq] += S(crate::pst_tuned::TUNED_MG[kind * 64 + sq], crate::pst_tuned::TUNED_EG[kind * 64 + sq]);
+        }
+    }
 
     let mut adjacent_files = [0u64; 8];
     for f in 0..8 {

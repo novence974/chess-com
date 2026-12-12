@@ -10,3 +10,4 @@ apps/web/public/engine/
 
 apps/web/public/vendor/
 engine/target/
+engine/third_party/
