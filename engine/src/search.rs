@@ -658,36 +658,44 @@ fn score_from_tt(s: i32, ply: usize) -> i32 {
 /// once all captures on the target square are played out?
 pub fn see_ge(pos: &Position, m: Move, threshold: i32) -> bool {
     if m.is_promo() || m.flag() == FLAG_EP || m.flag() == FLAG_KCASTLE || m.flag() == FLAG_QCASTLE { return 0 >= threshold; }
+    see_value(pos, m) >= threshold
+}
+
+/// Material balance of the capture sequence on the move's target square, each side recapturing with its
+/// least valuable piece and free to stop when continuing would lose. Pins are not considered; a king only
+/// recaptures when the other side has nothing left on the square.
+///
+/// Built as a list of speculative gains (`gains[d]` = what the side making the d-th capture has won if the
+/// sequence ended right after it), then folded back from the end with each side choosing to stop or continue.
+fn see_value(pos: &Position, m: Move) -> i32 {
     let (from, to) = (m.from(), m.to());
-    let target = pos.board[to];
-    let mut swap = if target == NO_PIECE { 0 } else { SEE_VALUE[kind_of(target)] } - threshold;
-    if swap < 0 { return false; }
-    swap = SEE_VALUE[kind_of(pos.board[from])] - swap;
-    if swap <= 0 { return true; }
-    let mut occ = pos.occupied() ^ bit(from) ^ bit(to);
-    let mut stm = pos.side;
-    let mut attackers = pos.attackers_to(to, occ);
-    let diag = pos.pieces[BISHOP] | pos.pieces[QUEEN];
-    let orth = pos.pieces[ROOK] | pos.pieces[QUEEN];
-    let mut res = true;
+    let captured = pos.board[to];
+    let mut gains = [0i32; 32];
+    gains[0] = if captured == NO_PIECE { 0 } else { SEE_VALUE[kind_of(captured)] };
+    // The piece now standing on the target square, which the next capture would win.
+    let mut on_square = SEE_VALUE[kind_of(pos.board[from])];
+    let mut occ = pos.occupied() & !bit(from);
+    let diagonal = pos.pieces[BISHOP] | pos.pieces[QUEEN];
+    let straight = pos.pieces[ROOK] | pos.pieces[QUEEN];
+    let mut side = pos.side ^ 1;
+    let mut depth = 0;
     loop {
-        stm ^= 1;
-        attackers &= occ;
-        let mine = attackers & pos.colors[stm];
-        if mine == 0 { break; }
-        res = !res;
-        // Least valuable attacker.
-        let mut kind = PAWN;
-        while kind <= KING && mine & pos.pieces[kind] == 0 { kind += 1; }
-        if kind == KING {
-            // The king may only capture if the square is not defended.
-            return if attackers & pos.colors[stm ^ 1] != 0 { !res } else { res };
-        }
-        swap = SEE_VALUE[kind] - swap;
-        if swap < res as i32 { break; }
-        occ ^= bit(lsb(mine & pos.pieces[kind]));
-        if kind == PAWN || kind == BISHOP || kind == QUEEN { attackers |= bishop_attacks(to, occ) & diag; }
-        if kind == ROOK || kind == QUEEN { attackers |= rook_attacks(to, occ) & orth; }
+        // X-rays: removing a piece can uncover a slider behind it.
+        let attackers = (pos.attackers_to(to, occ) | (bishop_attacks(to, occ) & diagonal) | (rook_attacks(to, occ) & straight)) & occ;
+        let ours = attackers & pos.colors[side];
+        if ours == 0 { break; }
+        let Some(kind) = (PAWN..=KING).find(|&k| ours & pos.pieces[k] != 0) else { break };
+        if kind == KING && attackers & pos.colors[side ^ 1] != 0 { break; }
+        depth += 1;
+        gains[depth] = on_square - gains[depth - 1];
+        on_square = SEE_VALUE[kind];
+        occ &= !bit(lsb(ours & pos.pieces[kind]));
+        side ^= 1;
+        if depth == gains.len() - 1 { break; }
     }
-    res
+    while depth > 0 {
+        gains[depth - 1] = -(-gains[depth - 1]).max(gains[depth]);
+        depth -= 1;
+    }
+    gains[0]
 }

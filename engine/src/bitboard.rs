@@ -1,4 +1,4 @@
-//! Bitboards and attack tables (magic bitboards, found at start-up with a fixed seed).
+//! Bitboards and attack tables (multiply-shift sliding-attack tables, searched at start-up from a fixed seed).
 //! Square 0 = a1, 7 = h1, 56 = a8, 63 = h8.
 
 use std::sync::OnceLock;
@@ -64,7 +64,12 @@ impl Rng {
         self.0 ^= self.0 >> 27;
         self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
-    fn sparse(&mut self) -> u64 { self.next() & self.next() & self.next() }
+    /// A multiplier with exactly `k` set bits at random positions.
+    fn with_bits(&mut self, k: u32) -> u64 {
+        let mut m = 0u64;
+        while m.count_ones() < k { m |= 1u64 << (self.next() >> 58); }
+        m
+    }
 }
 
 fn ray_attacks(sq: usize, occ: Bitboard, dirs: &[(i32, i32)]) -> Bitboard {
@@ -99,40 +104,43 @@ fn relevant_mask(sq: usize, dirs: &[(i32, i32)]) -> Bitboard {
     m
 }
 
+/// Every subset of `mask`, in increasing numeric order (bit-by-bit counting inside the mask).
+fn subsets(mask: Bitboard) -> Vec<Bitboard> {
+    let squares: Vec<usize> = (0..64).filter(|&s| mask & bit(s) != 0).collect();
+    (0..1u64 << squares.len())
+        .map(|n| squares.iter().enumerate().filter(|(i, _)| n >> i & 1 == 1).fold(0, |acc, (_, &s)| acc | bit(s)))
+        .collect()
+}
+
+/// Our own multiply-shift index for sliding attacks: for each square, search for a multiplier that maps
+/// every blocker set of the square's mask to a table slot holding one attack set (sharing a slot is fine
+/// when the attack sets are equal). Candidates are drawn with a fixed number of set bits, cycling 6..=9,
+/// from a fixed seed, so the tables are identical on every run and platform.
 fn find_magics(dirs: &[(i32, i32)], rng: &mut Rng, slider: &mut Vec<Bitboard>) -> Vec<Magic> {
     let mut out = Vec::with_capacity(64);
     for sq in 0..64 {
         let mask = relevant_mask(sq, dirs);
         let bits = popcnt(mask);
-        let size = 1usize << bits;
-        // Enumerate all subsets of the mask (carry-rippler).
-        let mut occs = Vec::with_capacity(size);
-        let mut atts = Vec::with_capacity(size);
-        let mut sub: Bitboard = 0;
-        loop {
-            occs.push(sub);
-            atts.push(ray_attacks(sq, sub, dirs));
-            sub = sub.wrapping_sub(mask) & mask;
-            if sub == 0 { break; }
-        }
         let shift = 64 - bits;
-        let mut table = vec![0u64; size];
-        let mut used = vec![0u32; size];
-        let mut attempt = 0u32;
+        let blockers = subsets(mask);
+        let attacks: Vec<Bitboard> = blockers.iter().map(|&b| ray_attacks(sq, b, dirs)).collect();
+        let mut slots: Vec<Option<Bitboard>> = vec![None; 1 << bits];
+        let mut filled: Vec<usize> = Vec::with_capacity(blockers.len());
+        let mut tries = 0u32;
         let magic = loop {
-            let m = rng.sparse();
-            if popcnt(mask.wrapping_mul(m) & 0xFF00_0000_0000_0000) < 6 { continue; }
-            attempt += 1;
-            let mut ok = true;
-            for i in 0..occs.len() {
-                let idx = (occs[i].wrapping_mul(m) >> shift) as usize;
-                if used[idx] != attempt { used[idx] = attempt; table[idx] = atts[i]; }
-                else if table[idx] != atts[i] { ok = false; break; }
-            }
-            if ok { break m; }
+            let candidate = rng.with_bits(6 + tries % 4);
+            tries += 1;
+            // Empty only the slots the previous candidate wrote.
+            for &i in &filled { slots[i] = None; }
+            filled.clear();
+            let fits = blockers.iter().zip(&attacks).all(|(&b, &att)| {
+                let i = (b.wrapping_mul(candidate) >> shift) as usize;
+                match slots[i] { None => { slots[i] = Some(att); filled.push(i); true } Some(prev) => prev == att }
+            });
+            if fits { break candidate; }
         };
         let offset = slider.len();
-        slider.extend_from_slice(&table);
+        slider.extend(slots.iter().map(|x| x.unwrap_or(0)));
         out.push(Magic { mask, magic, shift, offset });
     }
     out

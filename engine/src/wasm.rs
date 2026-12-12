@@ -48,6 +48,7 @@ pub extern "C" fn arab_command() {
             print("id author Arab Chess");
             print("option name Hash type spin default 16 min 1 max 256");
             print("option name MultiPV type spin default 1 min 1 max 64");
+            print(&format!("info string {NAME} {VERSION}, evaluation: {}", crate::nnue::describe()));
             print("uciok");
         }
         "isready" => print("readyok"),

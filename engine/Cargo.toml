@@ -1,10 +1,10 @@
 [package]
 name = "arab-engine"
-version = "0.1.0"
+version = "3.0.0"
 edition = "2021"
 description = "محرك العرب: an original chess engine for شطرنج العرب, written from scratch"
 publish = false
-license = "LicenseRef-Proprietary"
+license-file = "../LICENSE"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -27,3 +27,6 @@ inherits = "release"
 overflow-checks = true
 debug-assertions = true
 panic = "unwind"
+
+[dev-dependencies]
+sha2 = "0.10"

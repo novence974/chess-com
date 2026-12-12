@@ -1,0 +1,11 @@
+Copyright (c) 2026 novence974 (خليل). All rights reserved.
+
+This repository, including the source code of the Arab Chess web application and of محرك العرب
+(Arab Engine), its neural-network files, training data and documentation, is proprietary.
+No permission is granted to copy, modify, distribute, sublicense or use any part of it, in source
+or binary form, except with the prior written permission of the copyright holder.
+
+Third-party components keep their own licences and are listed in ASSETS_LICENSES.md and
+engine/docs/LICENSES.md. Programs under the GPL (Stockfish, Stash, cutechess) are not part of the
+engine: they are only fetched, built and run as separate processes for testing or by the analysis
+service, and are not covered by this notice.

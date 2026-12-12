@@ -129,6 +129,7 @@ pub fn run() {
                 println!("option name MultiPV type spin default 1 min 1 max 64");
                 println!("option name Threads type spin default 1 min 1 max 1");
                 println!("option name Ponder type check default false");
+                println!("info string {NAME} {VERSION}, evaluation: {}", crate::nnue::describe());
                 println!("uciok");
             }
             "isready" => println!("readyok"),

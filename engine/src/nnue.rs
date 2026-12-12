@@ -24,6 +24,33 @@ pub const NET_BYTES: usize = (INPUTS * HIDDEN + HIDDEN + 2 * HIDDEN + 1) * 2;
 
 static EMBEDDED: &[u8] = include_bytes!("../nets/arab-nnue.bin");
 
+/// Version of the embedded network (bumped with every retrained net that is adopted).
+pub const NET_VERSION: &str = "nn6";
+/// First 12 hex digits of the SHA-256 of `nets/arab-nnue.bin`. A unit test checks it, so a changed net
+/// file cannot ship under the old fingerprint.
+pub const NET_SHA256: &str = "279038ba6c21";
+/// How the embedded network was made, for `info string` and the docs.
+pub const NET_INFO: &str = "768x256x2 CReLU, 17.9M self-play positions";
+
+/// One line describing the evaluation in use, e.g. for UCI `info string`.
+pub fn describe() -> String {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Ok(path) = std::env::var("ARAB_NET") {
+        return if net().is_some() { format!("NNUE from {path} (development file)") } else { "hand-crafted evaluation".into() };
+    }
+    if net().is_some() { format!("NNUE {NET_VERSION}-{NET_SHA256} ({NET_INFO})") } else { "hand-crafted evaluation".into() }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn embedded_net_fingerprint() {
+        use sha2::{Digest, Sha256};
+        let hex: String = Sha256::digest(super::EMBEDDED).iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(&hex[..12], super::NET_SHA256, "nets/arab-nnue.bin changed: update NET_SHA256 and NET_VERSION");
+    }
+}
+
 impl Network {
     pub fn from_bytes(b: &[u8]) -> Option<Network> {
         if b.len() != NET_BYTES { return None; }

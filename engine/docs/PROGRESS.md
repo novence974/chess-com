@@ -36,6 +36,8 @@ Adaptations for this engine (Rust, not C++):
 
 ## Next step
 
+- (2026-12-12) v3.0.0: engine/net versions and net fingerprint; SEE and the sliding-attack table search rewritten in our own form (swap-list SEE; multiplier search with fixed-popcount candidates). perft unchanged, bench unchanged at 448610 nodes.
+
 - (2026-12-12) Development paused at v3 by the owner. Next levers, in order: more NNUE self-play data (20-50M positions, about 3M per hour on this machine), output buckets by material, a wider first layer (512) once data allows. Search ideas ProbCut, TT buckets and non-pawn correction measured flat or negative here.
 
 0. (2026-12-11) Grow NNUE data to 15-20M positions (files in the project's engine-data/ folder), retrain, embed once it beats the hand-crafted eval in a 400+ game match.
