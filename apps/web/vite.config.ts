@@ -1,9 +1,20 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+// The build's version: the commit on CI, a timestamp locally. Baked into the app and written to version.json,
+// so an open page can tell when the site has a newer build than the one it is running.
+const VERSION = (process.env.GITHUB_SHA ?? '').slice(0, 7) || `dev-${Date.now().toString(36)}`;
+const BUILT = new Date().toISOString().slice(0, 16).replace('T', ' ');
+const versionFile = (): Plugin => ({
+  name: 'version-json', apply: 'build',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION, built: BUILT }) }); },
+});
 
 export default defineConfig({
   // Relative base: the build runs from any folder or static host.
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(VERSION), __APP_BUILT__: JSON.stringify(BUILT) },
+  plugins: [versionFile()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 4000,

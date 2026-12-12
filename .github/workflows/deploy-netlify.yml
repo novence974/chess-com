@@ -47,6 +47,18 @@ jobs:
           [ "$AUTH_GOOGLE" = "1" ] && echo "VITE_AUTH_GOOGLE=1" >> "$GITHUB_ENV"
           echo "server=${server:-none} supabase=${SUPABASE_URL:+set}"
       - run: npm run build
+      - name: Temporary archive of the previous site (before the reorganisation) at /archive/v1/
+        # Built from its own commit, without a service worker of its own so it cannot clash with the live site's.
+        # Remove this step (and the link in Settings) to retire the archive.
+        run: |
+          git fetch --no-tags --depth=1 origin "$ARCHIVE_V1"
+          git worktree add "$RUNNER_TEMP/v1" FETCH_HEAD
+          (cd "$RUNNER_TEMP/v1" && npm ci --no-audit --no-fund && npm run build)
+          mkdir -p apps/web/dist/archive
+          cp -r "$RUNNER_TEMP/v1/apps/web/dist" apps/web/dist/archive/v1
+          printf "self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', () => self.registration.unregister());\n" > apps/web/dist/archive/v1/sw.js
+        env:
+          ARCHIVE_V1: 6431a62fc7d3f69828d83eed4e885d633efcbd89
       - name: Check token
         run: |
           if [ -z "$NETLIFY_AUTH_TOKEN" ]; then

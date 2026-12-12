@@ -1897,4 +1897,26 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js').catch(() => undefined); });
 }
 
+/**
+ * A browser can keep running an older build (an in-app browser's cache, an installed app, a stale service worker).
+ * Ask the server which build is live; if it is not this one, update the service worker and reload once.
+ */
+async function ensureLatestBuild() {
+  if (!import.meta.env.PROD) return;
+  try {
+    const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const live = ((await res.json()) as { version?: string }).version;
+    if (!live || live === __APP_VERSION__) { sessionStorage.removeItem('arab-chess:reloaded-for'); return; }
+    if (sessionStorage.getItem('arab-chess:reloaded-for') === live) return; // tried once already this session
+    sessionStorage.setItem('arab-chess:reloaded-for', live);
+    // Fetch the new service worker and reload; nothing is wiped here. The previous site stays at ./archive/v1/.
+    const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+    await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
+    location.reload();
+  } catch { /* offline: keep playing on this build */ }
+}
+document.getElementById('appVersion')!.textContent = `${__APP_VERSION__} · ${__APP_BUILT__}`;
+void ensureLatestBuild();
+
 void boot();
