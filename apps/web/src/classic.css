@@ -1,0 +1,121 @@
+/*
+CLASSIC SKIN (default). The familiar look of the big chess sites, drawn here from scratch: a charcoal page,
+a darker navigation column, flat grey panels and one green call-to-action button with a pressed-key shadow.
+The board stays the brightest thing on screen. Everything is scoped under html.skin-classic, so the original
+walnut-and-brass look comes back as it was when the player picks it in Settings (html.skin-walnut).
+*/
+html.skin-classic {
+  --bg: #302e2b; --ink: #ffffff; --muted: #c2c1bf; --faint: #8f8d8a;
+  --brass: #80a94f; --brass-2: #a3cc6e;               /* accent: the green of the play button */
+  --panel: #262522; --line: rgba(255, 255, 255, .09);
+  --c-nav: #252320; --c-card: #3a3835; --c-card-2: #45423e; --c-deep: #201f1d;
+  --c-go: #80a94f; --c-go-hi: #8fb95b; --c-go-edge: #5a7d33;
+}
+html.skin-classic body { font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html.skin-classic body.mode-2d { background: var(--bg); }
+
+/* ---------------- controls */
+/* Element-level defaults at element specificity, so classed buttons (navigation, tabs, chips) keep their own look. */
+:where(html.skin-classic) button, :where(html.skin-classic) select { background: var(--c-card); border: 1px solid transparent; border-radius: 6px; }
+html.skin-classic button:where(:not(.sn-item, .tabbar *, .mv, .theme-tile)):hover { background: var(--c-card-2); border-color: transparent; }
+html.skin-classic button:active { transform: translateY(1px); }
+html.skin-classic button.ghost { background: transparent; }
+html.skin-classic button.primary { background: var(--c-go); color: #fff; border: 0; font-weight: 800; text-shadow: 0 1px 0 #0003;
+  box-shadow: 0 4px 0 var(--c-go-edge); margin-bottom: 4px; }
+html.skin-classic button.primary:hover { background: var(--c-go-hi); }
+html.skin-classic button.primary:active { box-shadow: 0 2px 0 var(--c-go-edge); transform: translateY(2px); }
+html.skin-classic button.big { min-height: 70px; font-size: 24px; border-radius: 10px; }
+html.skin-classic .seg { background: var(--c-deep); border: 0; border-radius: 8px; }
+html.skin-classic .seg button { background: transparent; }
+html.skin-classic .seg button.on { background: var(--c-card); color: #fff; border-color: transparent; }
+html.skin-classic .chips button.on, html.skin-classic .card.on { background: var(--c-card-2); border-color: var(--c-go); box-shadow: inset 0 0 0 1px var(--c-go); }
+html.skin-classic .theme-tile[aria-checked=true] { border-color: var(--c-go); background: #80a94f22; }
+html.skin-classic textarea, html.skin-classic input[type=text], html.skin-classic .names input { background: var(--c-deep); border-color: var(--line); border-radius: 6px; }
+html.skin-classic .sheet { background: var(--panel); border: 0; border-radius: 12px 12px 0 0; backdrop-filter: none; box-shadow: 0 -10px 40px #0008; }
+html.skin-classic .sheet h2, html.skin-classic .pp-title, html.skin-classic .sp-title, html.skin-classic .learn-head b, html.skin-classic .online-sub {
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; font-weight: 600; }
+html.skin-classic .toast, html.skin-classic .status, html.skin-classic .load3d { background: var(--c-deep); border-color: var(--line); backdrop-filter: none; }
+html.skin-classic .loading { background: var(--bg); }
+html.skin-classic .mark { color: var(--c-go); }
+
+/* ---------------- navigation column and tab bar */
+html.skin-classic .sidenav { background: var(--c-nav); border-left: 0; padding-inline: 0; gap: 2px; }
+html.skin-classic .sn-brand { color: #fff; padding-bottom: 10px; }
+html.skin-classic .sn-brand b { font-weight: 700; }
+html.skin-classic .sn-item { background: transparent; border-radius: 0; color: #e6e5e3; }
+html.skin-classic .sn-item i { color: #fff; }
+html.skin-classic .sn-item:hover, html.skin-classic .sn-group.open > .sn-item, html.skin-classic .sn-group:focus-within > .sn-item { background: var(--c-deep); color: #fff; }
+html.skin-classic .sn-item.on, html.skin-classic .sn-item.on i { color: #fff; }
+html.skin-classic .sn-item.on { background: var(--c-deep); box-shadow: inset -3px 0 0 var(--c-go); }
+html.skin-classic .sn-fly { background: var(--c-nav); border: 0; border-radius: 8px; box-shadow: 0 10px 30px #0009; }
+html.skin-classic .sn-fly b { color: #fff; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+html.skin-classic .sn-fly button, html.skin-classic .sn-fly a { background: transparent; border-radius: 4px; }
+html.skin-classic .sn-fly button:hover, html.skin-classic .sn-fly a:hover { background: var(--c-deep); }
+html.skin-classic .sn-foot { padding-inline: 8px; }
+html.skin-classic .sn-foot .mode-toggle { background: var(--c-card); border: 0; border-radius: 6px; color: #fff; }
+html.skin-classic body.on-home .tabbar, html.skin-classic body.site-page .tabbar { background: var(--c-nav); border-top: 0; }
+html.skin-classic .tabbar .on, html.skin-classic .tabbar .on i { color: var(--brass-2); }
+
+/* ---------------- play page */
+html.skin-classic body.on-home .board2d-wrap { opacity: 1; }
+html.skin-classic body.mode-2d .home { background: linear-gradient(180deg, #302e2b00 0%, #302e2b00 44%, #302e2bf2 60%); }
+html.skin-classic .play-panel { gap: 12px; }
+html.skin-classic .pp-title { font-size: 26px; text-align: center; }
+html.skin-classic .pp-title::before { content: '♟'; margin-inline-end: 10px; color: var(--c-go); }
+html.skin-classic .pp-times button { background: var(--c-card); font-weight: 700; }
+html.skin-classic .pp-opt { background: var(--c-card); border-radius: 8px; }
+html.skin-classic .pp-opt:hover { background: var(--c-card-2); }
+html.skin-classic .pp-opt > i { color: #fff; }
+html.skin-classic .home-actions .row3 b { color: #fff; }
+html.skin-classic button.online { background: var(--c-card); border-color: transparent; }
+html.skin-classic button.online small { color: var(--muted); }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html.skin-classic .play-panel { background: var(--panel); border: 0; border-radius: 8px; box-shadow: none; backdrop-filter: none; padding: 22px 20px; }
+}
+
+/* ---------------- game screen */
+html.skin-classic .top { background: linear-gradient(var(--bg), #302e2b00); }
+html.skin-classic .bottom, html.skin-classic body.mode-2d.in-game .bottom { background: linear-gradient(#302e2b00, var(--bg) 35%); }
+html.skin-classic button.icon { background: var(--c-card); border-radius: 6px; }
+html.skin-classic .plate { background: transparent; border: 0; backdrop-filter: none; padding-inline: 2px; }
+html.skin-classic .plate .dot { width: 34px; height: 34px; border-radius: 4px; box-shadow: none; }
+html.skin-classic .plate .dot.w { background: #e9e7e2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4.2' fill='%23a9a7a2'/%3E%3Cpath d='M4 21c1.2-4.6 4.4-6.6 8-6.6s6.8 2 8 6.6z' fill='%23a9a7a2'/%3E%3C/svg%3E") center / 80% no-repeat; }
+html.skin-classic .plate .dot.b { background: #4a4743 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4.2' fill='%23767370'/%3E%3Cpath d='M4 21c1.2-4.6 4.4-6.6 8-6.6s6.8 2 8 6.6z' fill='%23767370'/%3E%3C/svg%3E") center / 80% no-repeat; box-shadow: none; }
+html.skin-classic .plate .pname { font-weight: 600; font-size: 14.5px; color: #fff; }
+html.skin-classic .plate .ptime { min-width: 112px; padding: 7px 12px; border-radius: 4px; font-size: 22px; font-weight: 700; text-align: end;
+  background: var(--c-deep); color: var(--faint); }
+html.skin-classic .plate.turn .ptime { background: #fff; color: #262421; }
+html.skin-classic .plate.low .ptime { background: #c9412f; color: #fff; }
+html.skin-classic .plate.turn { border: 0; }
+html.skin-classic .bar button { background: var(--c-card); color: var(--muted); border-radius: 6px; }
+html.skin-classic .bar button:hover { background: var(--c-card-2); color: #fff; }
+html.skin-classic .bar button.attention { background: #80a94f33; border-color: var(--c-go); }
+html.skin-classic .strip span { background: var(--c-deep); border-radius: 4px; }
+html.skin-classic .strip span.last { background: var(--c-card); border-color: transparent; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html.skin-classic body.in-game.mode-2d #plateTop, html.skin-classic body.in-game.mode-2d #plateBottom { background: transparent; }
+}
+
+/* side panel: a flat column with the moves in numbered rows */
+html.skin-classic body.wide.in-game .side-moves { background: var(--panel); border: 0; border-radius: 8px; padding: 0; gap: 0; }
+html.skin-classic .side-moves .sp-title { padding: 12px 14px; font-size: 16px; border-bottom: 1px solid var(--line); }
+html.skin-classic .side-moves .sp-title::before { content: '♞'; margin-inline-end: 8px; color: var(--c-go); }
+html.skin-classic .opening-label { padding: 8px 14px; color: var(--muted); background: var(--c-deep); }
+html.skin-classic .opening-label:empty { display: none; }
+html.skin-classic .movelist { grid-template-columns: 1fr; gap: 0; padding: 0; font-size: 14.5px; line-height: 2; }
+html.skin-classic .movelist li { display: grid; grid-template-columns: 3em 1fr 1fr; align-items: center; padding: 0 12px; counter-increment: mv; }
+html.skin-classic .movelist li:nth-child(even) { background: #ffffff08; }
+html.skin-classic .movelist li::before { content: counter(mv) '.'; color: var(--faint); font-weight: 400; }
+html.skin-classic .movelist li > span:first-child::before { content: none; }
+html.skin-classic .movelist li > span { padding: 0 6px; border-radius: 3px; justify-self: start; }
+html.skin-classic .movelist .last { color: #fff; background: #ffffff1f; }
+
+/* analysis and learning panels */
+html.skin-classic .learn-panel { background: var(--panel); backdrop-filter: none; border-color: var(--line); }
+html.skin-classic .learn-top { background: linear-gradient(var(--bg), #302e2b00); }
+html.skin-classic .an-moves .mv.on { background: #ffffff1f; border-color: transparent; }
+html.skin-classic .chip { background: var(--c-card); border-color: transparent; }
+@media (max-width: 899px), (max-aspect-ratio: 6/5) {
+  html.skin-classic .plate .ptime { min-width: 84px; padding: 5px 8px; font-size: 19px; }
+  html.skin-classic .plate .dot { width: 28px; height: 28px; }
+}

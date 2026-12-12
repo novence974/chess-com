@@ -1451,6 +1451,13 @@ function bindSettings() {
   buildThemePicker($('theme2d'), prefs.theme2d, (id) => { prefs.theme2d = id; store.set('theme2d', id); host.b2.setTheme(id); });
   host.b2.setTheme(prefs.theme2d);
   seg('segBoardMode', prefs.boardMode, (v) => { void setBoardMode(v as BoardMode); });
+  seg('segSkin', store.get<string>('skin', 'classic') === 'walnut' ? 'walnut' : 'classic', (v) => {
+    store.set('skin', v);
+    document.documentElement.classList.toggle('skin-classic', v === 'classic');
+    document.documentElement.classList.toggle('skin-walnut', v === 'walnut');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#252320' : '#0b0907');
+    layout();
+  });
 
   $('fullscreenBtn').onclick = () => {
     if (document.fullscreenElement) void document.exitFullscreen();

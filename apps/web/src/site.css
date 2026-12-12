@@ -1,3 +1,4 @@
-/* The play page's styles: the base look, then the site shell on top of it (order matters). */
+/* The play page's styles: the base look, then the site shell on top of it, then the skin (order matters). */
 @import './style.css';
 @import './shell.css';
+@import './classic.css';

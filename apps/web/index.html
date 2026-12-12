@@ -18,6 +18,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/site.css" />
+  <script>
+    // Site look, applied before the first paint: "classic" (default) or the original "walnut".
+    (function () { var k = 'classic'; try { k = JSON.parse(localStorage.getItem('arab-chess:skin')) || k; } catch (e) {}
+      if (k !== 'walnut') k = 'classic'; document.documentElement.classList.add('skin-' + k);
+      if (k === 'classic') document.querySelector('meta[name=theme-color]').setAttribute('content', '#252320'); })();
+  </script>
 </head>
 <body class="on-home">
   <canvas id="c" aria-label="طاولة الشطرنج ثلاثية الأبعاد"></canvas>
@@ -188,6 +194,7 @@
     </label>
     <div class="audio-row"><label class="check"><input id="sound" type="checkbox" /> أصوات القطع والساعة</label><input id="sfxLevel" type="range" min="0" max="100" aria-label="مستوى أصوات القطع والساعة" /></div>
     <div class="audio-row"><label class="check"><input id="ambience" type="checkbox" /> أجواء القاعة</label><input id="ambLevel" type="range" min="0" max="100" aria-label="مستوى أجواء القاعة" /></div>
+    <div class="field"><span class="label">مظهر الموقع</span><div class="seg" id="segSkin"><button data-v="classic" type="button">كلاسيكي</button><button data-v="walnut" type="button">خشب ونحاس</button></div></div>
     <div class="field"><span class="label" id="theme2dLabel">ثيم اللوحة والقطع (2D)</span><div id="theme2d" class="theme-grid" role="radiogroup" aria-labelledby="theme2dLabel"></div></div>
     <label class="check"><input id="coords" type="checkbox" /> إظهار الإحداثيات على اللوحة</label>
     <label class="check"><input id="premoveToggle" type="checkbox" /> السماح بالنقلة المسبقة (2D)</label>
