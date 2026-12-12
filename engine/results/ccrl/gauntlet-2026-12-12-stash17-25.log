@@ -1,0 +1,1690 @@
+Indexing opening suite...
+Warning: Stash 17.0 doesn't have option Threads
+Warning: Stash 17.0 doesn't have option Threads
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 2 of 520 (Stash 17.0 vs Arab Engine v3)
+Started game 1 of 520 (Arab Engine v3 vs Stash 17.0)
+Started game 3 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 1 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 4 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 2 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 5 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 3 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 6 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 4 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 7 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 5 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 8 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 6 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 9 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 8 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 10 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 7 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 11 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 9 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 12 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 10 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 13 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 12 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 14 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 11 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 15 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 13 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 16 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 14 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 17 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 15 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 18 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 17 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 19 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 16 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 20 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 18 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 21 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 19 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 22 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 21 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                269     142      20   82.5%   35.0% 
+   1 Stash 25.0                    -89     173       4   37.5%   75.0% 
+   2 Stash 20.0.1                 -241     nan       5   20.0%   40.0% 
+   3 Stash 21.0                   -382     nan       5   10.0%   20.0% 
+   4 Stash 17.0                   -417     nan       6    8.3%   16.7% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 23 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 20 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 24 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 22 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 25 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 24 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 26 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 25 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 27 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 23 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 28 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 28 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 29 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 26 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 30 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 27 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 31 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 29 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 32 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 30 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 33 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 31 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 34 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 32 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 35 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 33 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 36 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 34 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 37 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 35 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 38 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 38 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 39 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 36 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 40 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 37 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 41 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 41 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 42 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 39 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                338     117      40   87.5%   25.0% 
+   1 Stash 25.0                   -218     198       9   22.2%   44.4% 
+   2 Stash 21.0                   -382     nan      10   10.0%   20.0% 
+   3 Stash 20.0.1                 -382     nan      10   10.0%   20.0% 
+   4 Stash 17.0                   -400     nan      11    9.1%   18.2% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 43 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 42 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 44 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 40 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 45 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 43 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 46 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 45 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 47 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 44 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 48 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 46 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 49 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 47 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 50 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 48 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 51 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 49 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 52 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 50 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 53 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 51 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 54 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 52 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 55 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 54 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Finished game 53 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 56 of 520 (Stash 25.0 vs Arab Engine v3)
+Started game 57 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 55 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 58 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 57 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 59 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 56 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 60 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 58 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 61 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 59 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 62 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 60 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                338      92      60   87.5%   25.0% 
+   1 Stash 25.0                   -191     131      14   25.0%   50.0% 
+   2 Stash 20.0.1                 -394     nan      16    9.4%   18.8% 
+   3 Stash 17.0                   -394     nan      16    9.4%   18.8% 
+   4 Stash 21.0                   -446     nan      14    7.1%   14.3% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 63 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 61 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 64 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 62 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 65 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 63 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 66 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 64 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 67 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 65 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 68 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 67 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 69 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 66 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 70 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 68 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 71 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 69 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 72 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 70 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 73 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 72 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 74 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 73 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 75 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 74 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 76 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 71 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by fifty moves rule}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 77 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 75 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 78 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 77 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 76 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 80 of 520 (Stash 25.0 vs Arab Engine v3)
+Started game 79 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 78 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 81 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 79 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 82 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 80 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                310      72      80   85.6%   28.7% 
+   1 Stash 25.0                   -147      92      20   30.0%   60.0% 
+   2 Stash 21.0                   -338     191      20   12.5%   25.0% 
+   3 Stash 20.0.1                 -436     nan      20    7.5%   15.0% 
+   4 Stash 17.0                   -436     nan      20    7.5%   15.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 83 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 81 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 84 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 82 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 85 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 84 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 86 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 83 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 87 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 85 (Arab Engine v3 vs Stash 21.0): 0-1 {Black mates}
+Started game 88 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 87 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 89 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 86 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 90 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 89 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 91 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 90 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 92 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 88 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 93 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 92 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 94 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 91 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 95 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 93 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 96 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 94 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 97 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 95 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 98 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 97 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 99 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 96 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 100 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 98 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 101 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 100 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 102 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 101 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                308      67     100   85.5%   27.0% 
+   1 Stash 25.0                   -172      91      24   27.1%   54.2% 
+   2 Stash 21.0                   -288     162      25   16.0%   24.0% 
+   3 Stash 17.0                   -389     199      26    9.6%   19.2% 
+   4 Stash 20.0.1                 -478     nan      25    6.0%   12.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 103 of 520 (Arab Engine v3 vs Stash 25.0)
+Warning: Engine Stash 20.0.1(195): no response to ping
+Terminating process of engine Stash 20.0.1(195)
+Finished game 99 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 104 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 103 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 105 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 102 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 106 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 104 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 107 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 105 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 108 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 107 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 109 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 106 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 110 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 108 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 111 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 109 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 112 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 110 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 113 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 111 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 114 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 112 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 115 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 113 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 116 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 114 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 117 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 115 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 118 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 116 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 119 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 117 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 120 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 118 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 121 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 120 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 122 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 119 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                290      60     120   84.2%   28.3% 
+   1 Stash 25.0                   -147      84      30   30.0%   53.3% 
+   2 Stash 21.0                   -260     124      30   18.3%   30.0% 
+   3 Stash 17.0                   -417     203      30    8.3%   16.7% 
+   4 Stash 20.0.1                 -458     278      30    6.7%   13.3% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 123 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 121 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 124 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 122 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 125 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 124 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 126 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 123 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by fifty moves rule}
+Started game 127 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 125 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 128 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 126 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 129 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 127 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 130 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 129 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 131 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 128 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 132 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 130 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 133 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 131 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 134 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 132 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 135 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 133 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Finished game 134 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 136 of 520 (Stash 25.0 vs Arab Engine v3)
+Started game 137 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 136 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 138 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 137 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 139 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 135 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by fifty moves rule}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 140 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 138 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 141 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 139 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 142 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 140 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                297      57     140   84.6%   26.4% 
+   1 Stash 25.0                   -140      84      34   30.9%   50.0% 
+   2 Stash 21.0                   -268     117      34   17.6%   29.4% 
+   3 Stash 20.0.1                 -451     207      36    6.9%   13.9% 
+   4 Stash 17.0                   -451     207      36    6.9%   13.9% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 143 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 141 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 144 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 142 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 145 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 143 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 146 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 146 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 147 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 145 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 148 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 144 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 149 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 147 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 150 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 148 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 151 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 149 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 152 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 150 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 153 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 151 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 154 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 153 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 155 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 152 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 156 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 154 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 157 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 156 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 158 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 155 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 159 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 157 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 160 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 158 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 161 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 159 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 162 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 160 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                301      53     160   85.0%   26.3% 
+   1 Stash 25.0                   -179      85      40   26.3%   42.5% 
+   2 Stash 21.0                   -285     111      40   16.3%   27.5% 
+   3 Stash 20.0.1                 -407     153      40    8.8%   17.5% 
+   4 Stash 17.0                   -407     153      40    8.8%   17.5% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Finished game 161 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 163 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 162 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 164 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Started game 165 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 163 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 166 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 164 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 167 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 165 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 168 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 168 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 169 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 166 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 170 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 167 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 171 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 169 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 172 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 170 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 173 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 171 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 174 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 173 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 175 of 520 (Arab Engine v3 vs Stash 25.0)
+Warning: Engine Stash 20.0.1(340): no response to ping
+Terminating process of engine Stash 20.0.1(340)
+Finished game 172 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 176 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 174 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 177 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 177 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 178 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 175 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 179 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 176 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 180 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 179 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 181 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 180 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 182 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 178 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                305      50     180   85.3%   26.1% 
+   1 Stash 25.0                   -180      80      44   26.1%   43.2% 
+   2 Stash 21.0                   -289     105      44   15.9%   27.3% 
+   3 Stash 20.0.1                 -386     127      46    9.8%   19.6% 
+   4 Stash 17.0                   -434     154      46    7.6%   15.2% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 183 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 181 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 184 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 183 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 185 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 182 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 186 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 184 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 187 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 185 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 188 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 186 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 189 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 187 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 190 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 188 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 191 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 189 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 192 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 190 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 193 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 192 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 194 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 193 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 195 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 191 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 196 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 194 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 197 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 195 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 198 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 196 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 199 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 198 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 200 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 199 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 201 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 197 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 202 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 202 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                308      48     200   85.5%   26.0% 
+   1 Stash 25.0                   -177      73      49   26.5%   44.9% 
+   2 Stash 21.0                   -301     101      50   15.0%   26.0% 
+   3 Stash 20.0.1                 -402     128      50    9.0%   18.0% 
+   4 Stash 17.0                   -428     140      51    7.8%   15.7% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 203 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 201 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 204 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 200 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by insufficient mating material}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 205 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 204 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 206 of 520 (Stash 21.0 vs Arab Engine v3)
+Warning: Engine Stash 20.0.1(401): no response to ping
+Terminating process of engine Stash 20.0.1(401)
+Finished game 203 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 207 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 206 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 208 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 205 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 209 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 207 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 210 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 209 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 211 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 210 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 212 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 208 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 213 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 212 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 214 of 520 (Stash 21.0 vs Arab Engine v3)
+Warning: Engine Stash 20.0.1(417): no response to ping
+Terminating process of engine Stash 20.0.1(417)
+Finished game 211 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 215 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 214 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 216 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 213 (Arab Engine v3 vs Stash 21.0): 1-0 {Black loses on time}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 217 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 215 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 218 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 217 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 219 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 216 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 220 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 218 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 221 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 219 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 222 of 520 (Stash 21.0 vs Arab Engine v3)
+Warning: Engine Stash 20.0.1(434): no response to ping
+Terminating process of engine Stash 20.0.1(434)
+Finished game 220 (Stash 20.0.1 vs Arab Engine v3): 0-1 {White's connection stalls}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                301      45     220   85.0%   26.4% 
+   1 Stash 25.0                   -150      67      54   29.6%   48.1% 
+   2 Stash 21.0                   -304      97      54   14.8%   25.9% 
+   3 Stash 20.0.1                 -403     120      56    8.9%   17.9% 
+   4 Stash 17.0                   -446     140      56    7.1%   14.3% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 223 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 222 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 224 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 221 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 225 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 223 (Arab Engine v3 vs Stash 25.0): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 226 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 224 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 227 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 225 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 228 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 228 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 229 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 226 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 230 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 227 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 231 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 230 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 232 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 229 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 233 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 231 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 234 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 233 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 235 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 232 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Finished game 234 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 236 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Started game 237 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 235 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 238 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 236 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 239 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 238 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 240 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 237 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 241 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 239 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 242 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 240 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                288      43     240   84.0%   26.3% 
+   1 Stash 25.0                   -127      67      60   32.5%   45.0% 
+   2 Stash 21.0                   -313      93      60   14.2%   25.0% 
+   3 Stash 20.0.1                 -382     106      60   10.0%   20.0% 
+   4 Stash 17.0                   -436     129      60    7.5%   15.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 243 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 241 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Finished game 242 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 244 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Started game 245 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 243 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 246 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 245 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 247 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 244 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 248 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 247 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 249 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 246 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 250 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 248 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 251 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 250 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 252 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 249 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 253 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 251 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 254 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 252 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 255 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 253 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 256 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 254 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 257 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 257 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 258 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 256 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 259 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 259 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 260 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 255 (Arab Engine v3 vs Stash 25.0): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 261 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 258 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 262 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 260 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                284      41     260   83.7%   26.5% 
+   1 Stash 25.0                   -124      65      64   32.8%   43.8% 
+   2 Stash 21.0                   -303      87      64   14.8%   26.6% 
+   3 Stash 20.0.1                 -385     102      66    9.8%   19.7% 
+   4 Stash 17.0                   -417     113      66    8.3%   16.7% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 263 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 261 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 264 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 262 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 265 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 263 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 266 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 265 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 267 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 264 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 268 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 266 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 269 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 267 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 270 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 268 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 271 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 269 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 272 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 271 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 273 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 270 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 274 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 272 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 275 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 273 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 276 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 274 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 277 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 276 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 278 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 275 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 279 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 277 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 280 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 279 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 281 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 278 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 282 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 281 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                283      39     280   83.6%   27.1% 
+   1 Stash 25.0                   -132      63      69   31.9%   43.5% 
+   2 Stash 21.0                   -311      84      70   14.3%   25.7% 
+   3 Stash 20.0.1                 -368      93      70   10.7%   21.4% 
+   4 Stash 17.0                   -399     102      71    9.2%   18.3% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 283 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 280 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 284 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 282 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 285 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 283 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 286 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 286 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 287 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 284 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 288 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 285 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 289 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 287 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 290 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 288 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 291 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 289 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 292 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 290 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 293 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 292 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 294 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 291 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 295 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 293 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 296 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 295 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 297 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 294 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 298 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 297 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 299 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 298 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 300 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 296 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 301 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 299 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 302 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 301 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                290      39     300   84.2%   26.3% 
+   1 Stash 25.0                   -144      62      74   30.4%   41.9% 
+   2 Stash 21.0                   -315      82      75   14.0%   25.3% 
+   3 Stash 20.0.1                 -369      90      75   10.7%   21.3% 
+   4 Stash 17.0                   -412     102      76    8.6%   17.1% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Finished game 300 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 303 of 520 (Arab Engine v3 vs Stash 25.0)
+Started game 304 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 302 (Stash 21.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 305 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 305 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 306 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 303 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 307 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 304 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 308 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 308 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 309 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 306 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 310 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 307 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 311 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 309 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 312 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 311 (Arab Engine v3 vs Stash 25.0): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 313 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 310 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 314 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 312 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 315 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 314 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 316 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 313 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 317 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 316 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 318 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 315 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 319 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 318 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 320 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 319 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 321 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 317 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by timeout}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 322 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 320 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                289      38     320   84.1%   25.6% 
+   1 Stash 25.0                   -142      60      80   30.6%   41.3% 
+   2 Stash 21.0                   -301      79      80   15.0%   25.0% 
+   3 Stash 20.0.1                 -382      90      80   10.0%   20.0% 
+   4 Stash 17.0                   -421     102      80    8.1%   16.3% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 323 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 322 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 324 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 321 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 325 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 324 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 326 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 323 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 327 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 325 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 328 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 328 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 329 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 327 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 330 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 326 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 331 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 330 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 332 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 329 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 333 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 331 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 334 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 332 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 335 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 333 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 336 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 335 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 337 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 334 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 338 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 336 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 339 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 337 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 340 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 338 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 341 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 339 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 342 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 341 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                292      37     340   84.3%   25.6% 
+   1 Stash 25.0                   -135      57      84   31.5%   44.0% 
+   2 Stash 21.0                   -314      79      85   14.1%   23.5% 
+   3 Stash 20.0.1                 -393      90      85    9.4%   18.8% 
+   4 Stash 17.0                   -421      98      86    8.1%   16.3% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 343 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 340 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 344 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 343 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 345 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 342 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 346 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 344 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 347 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 345 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 348 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 346 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 349 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 348 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 350 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 347 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 351 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 349 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 352 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 350 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 353 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 353 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 354 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 351 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 355 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 352 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 356 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 354 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 357 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 355 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 358 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 356 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 359 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 358 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Finished game 357 (Arab Engine v3 vs Stash 21.0): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 360 of 520 (Stash 25.0 vs Arab Engine v3)
+Started game 361 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 360 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Finished game 361 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                294      36     360   84.4%   25.0% 
+   1 Stash 25.0                   -140      55      89   30.9%   43.8% 
+   2 Stash 21.0                   -309      79      90   14.4%   22.2% 
+   3 Stash 20.0.1                 -393      87      90    9.4%   18.9% 
+   4 Stash 17.0                   -432      98      91    7.7%   15.4% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 362 of 520 (Stash 17.0 vs Arab Engine v3)
+Started game 363 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 359 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by fifty moves rule}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 364 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 362 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 365 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 363 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 366 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 364 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 367 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 366 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 368 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 365 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 369 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 367 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 370 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 368 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 371 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 370 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 372 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 369 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 373 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 371 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 374 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 372 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 375 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 373 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 376 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 374 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 377 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 375 (Arab Engine v3 vs Stash 25.0): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 378 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 376 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 379 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 378 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 380 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 379 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 381 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 377 (Arab Engine v3 vs Stash 17.0): 1-0 {Black loses on time}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 382 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 380 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                284      34     380   83.7%   26.3% 
+   1 Stash 25.0                   -132      53      94   31.9%   44.7% 
+   2 Stash 21.0                   -310      77      94   14.4%   22.3% 
+   3 Stash 20.0.1                 -374      79      96   10.4%   20.8% 
+   4 Stash 17.0                   -405      87      96    8.9%   17.7% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 383 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 381 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 384 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 382 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 385 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 384 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 386 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 385 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 387 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 383 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 388 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 386 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 389 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 388 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 390 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 387 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 391 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 391 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 392 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 390 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Finished game 389 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Warning: Stash 17.0 doesn't have option Threads
+Started game 394 of 520 (Stash 17.0 vs Arab Engine v3)
+Started game 393 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 393 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 395 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 392 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 396 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 394 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 397 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 395 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 398 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 397 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 399 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 396 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 400 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 398 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 401 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 399 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 402 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 400 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                282      33     400   83.5%   26.5% 
+   1 Stash 25.0                   -131      52     100   32.0%   44.0% 
+   2 Stash 21.0                   -315      75     100   14.0%   22.0% 
+   3 Stash 20.0.1                 -363      75     100   11.0%   22.0% 
+   4 Stash 17.0                   -402      84     100    9.0%   18.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 403 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 401 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 404 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 403 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 405 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 402 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 406 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 405 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 407 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 404 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 408 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 406 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 409 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 407 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 410 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 409 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 411 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 410 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 412 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 408 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 413 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 412 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 414 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 411 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 415 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 413 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 416 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 414 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 417 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 415 (Arab Engine v3 vs Stash 25.0): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 418 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 417 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 419 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 416 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 420 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 418 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 421 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 419 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 422 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 421 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                280      33     420   83.3%   26.2% 
+   1 Stash 25.0                   -122      51     104   33.2%   43.3% 
+   2 Stash 21.0                   -311      72     105   14.3%   22.9% 
+   3 Stash 20.0.1                 -364      73     105   11.0%   21.9% 
+   4 Stash 17.0                   -413      85     106    8.5%   17.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 423 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 422 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 424 of 520 (Stash 25.0 vs Arab Engine v3)
+Warning: Engine Stash 20.0.1(824): no response to ping
+Terminating process of engine Stash 20.0.1(824)
+Finished game 420 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 425 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 424 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 426 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 425 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 427 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 423 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 428 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 426 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 429 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 429 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 430 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 427 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 431 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 430 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 432 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 428 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 433 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 432 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 434 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 431 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by insufficient mating material}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 435 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 433 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 436 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 435 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 437 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 434 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 438 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 436 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 439 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 438 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Finished game 437 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 440 of 520 (Stash 25.0 vs Arab Engine v3)
+Started game 441 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 439 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 442 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 441 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                272      31     440   82.7%   27.7% 
+   1 Stash 25.0                   -119      49     109   33.5%   45.0% 
+   2 Stash 21.0                   -308      69     110   14.5%   23.6% 
+   3 Stash 20.0.1                 -349      68     110   11.8%   23.6% 
+   4 Stash 17.0                   -392      77     111    9.5%   18.9% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 443 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 442 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 444 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 440 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 445 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 443 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 446 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 444 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 447 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 445 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 448 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 446 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 449 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 447 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 450 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 448 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 451 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 449 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 452 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 450 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 453 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 451 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 454 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 452 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 455 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 453 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 456 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 454 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 457 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 455 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 458 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 457 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 459 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 458 (Stash 17.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 460 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 456 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 461 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 460 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 462 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 461 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                273      30     460   82.8%   27.8% 
+   1 Stash 25.0                   -120      48     114   33.3%   45.6% 
+   2 Stash 21.0                   -317      69     115   13.9%   22.6% 
+   3 Stash 20.0.1                 -350      67     115   11.7%   23.5% 
+   4 Stash 17.0                   -383      74     116    9.9%   19.8% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 463 of 520 (Arab Engine v3 vs Stash 25.0)
+Warning: Engine Stash 20.0.1(901): no response to ping
+Terminating process of engine Stash 20.0.1(901)
+Finished game 459 (Arab Engine v3 vs Stash 20.0.1): 1-0 {Black's connection stalls}
+Started game 464 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 463 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 465 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 462 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 466 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 464 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 467 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 466 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 468 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 465 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 469 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 467 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 470 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 470 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 471 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 469 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 472 of 520 (Stash 25.0 vs Arab Engine v3)
+Warning: Engine Stash 20.0.1(918): no response to ping
+Terminating process of engine Stash 20.0.1(918)
+Finished game 468 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 473 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 473 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 474 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 472 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 475 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 471 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 476 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 474 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 477 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 475 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 478 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 476 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 479 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 477 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 480 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 478 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 481 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 480 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 482 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 481 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                276      30     480   83.0%   27.7% 
+   1 Stash 25.0                   -125      47     119   32.8%   45.4% 
+   2 Stash 21.0                   -313      66     120   14.2%   23.3% 
+   3 Stash 20.0.1                 -352      66     120   11.7%   23.3% 
+   4 Stash 17.0                   -391      74     121    9.5%   19.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 483 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 479 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 484 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 483 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Finished game 484 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 485 of 520 (Arab Engine v3 vs Stash 21.0)
+Warning: Stash 21.0 doesn't have option Threads
+Started game 486 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 482 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 487 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 486 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 488 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 487 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 489 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 485 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 490 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 488 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 491 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 489 (Arab Engine v3 vs Stash 17.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 492 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 490 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 493 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 492 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 494 of 520 (Stash 21.0 vs Arab Engine v3)
+Warning: Engine Stash 20.0.1(963): no response to ping
+Terminating process of engine Stash 20.0.1(963)
+Finished game 491 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 495 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 493 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 496 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 494 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 497 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 497 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Started game 498 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 495 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 499 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 496 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 500 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 499 (Arab Engine v3 vs Stash 20.0.1): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 501 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 498 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 502 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 500 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                277      29     500   83.1%   27.8% 
+   1 Stash 25.0                   -129      46     124   32.3%   45.2% 
+   2 Stash 21.0                   -314      65     124   14.1%   23.4% 
+   3 Stash 20.0.1                 -348      63     126   11.9%   23.8% 
+   4 Stash 17.0                   -391      72     126    9.5%   19.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 503 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 503 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 504 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 501 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 505 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 502 (Stash 21.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 506 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 504 (Stash 25.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 507 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 506 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 508 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 505 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 509 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 509 (Arab Engine v3 vs Stash 21.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 510 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 508 (Stash 20.0.1 vs Arab Engine v3): 0-1 {Black mates}
+Started game 511 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 507 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 512 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 511 (Arab Engine v3 vs Stash 25.0): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 513 of 520 (Arab Engine v3 vs Stash 17.0)
+Finished game 510 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 17.0 doesn't have option Threads
+Started game 514 of 520 (Stash 17.0 vs Arab Engine v3)
+Finished game 513 (Arab Engine v3 vs Stash 17.0): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 515 of 520 (Arab Engine v3 vs Stash 20.0.1)
+Finished game 512 (Stash 25.0 vs Arab Engine v3): 1-0 {White mates}
+Warning: Stash 20.0.1 doesn't have option Threads
+Started game 516 of 520 (Stash 20.0.1 vs Arab Engine v3)
+Finished game 514 (Stash 17.0 vs Arab Engine v3): 0-1 {Black mates}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 517 of 520 (Arab Engine v3 vs Stash 21.0)
+Finished game 516 (Stash 20.0.1 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Warning: Stash 21.0 doesn't have option Threads
+Started game 518 of 520 (Stash 21.0 vs Arab Engine v3)
+Finished game 515 (Arab Engine v3 vs Stash 20.0.1): 1-0 {White mates}
+Started game 519 of 520 (Arab Engine v3 vs Stash 25.0)
+Finished game 517 (Arab Engine v3 vs Stash 21.0): 1-0 {White mates}
+Started game 520 of 520 (Stash 25.0 vs Arab Engine v3)
+Finished game 518 (Stash 21.0 vs Arab Engine v3): 0-1 {Black mates}
+Finished game 519 (Arab Engine v3 vs Stash 25.0): 1-0 {White mates}
+Finished game 520 (Stash 25.0 vs Arab Engine v3): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                275      28     520   83.0%   27.9% 
+   1 Stash 25.0                   -125      45     130   32.7%   45.4% 
+   2 Stash 21.0                   -312      63     130   14.2%   23.8% 
+   3 Stash 20.0.1                 -347      62     130   11.9%   23.8% 
+   4 Stash 17.0                   -397      72     130    9.2%   18.5% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+
+Player: Arab Engine v3
+   "Draw by 3-fold repetition": 136
+   "Draw by fifty moves rule": 6
+   "Draw by insufficient mating material": 2
+   "Draw by timeout": 1
+   "Loss: Black mates": 7
+   "Loss: White mates": 9
+   "Win: Black loses on time": 2
+   "Win: Black mates": 172
+   "Win: Black's connection stalls": 1
+   "Win: White mates": 183
+   "Win: White's connection stalls": 1
+Player: Stash 17.0
+   "Draw by 3-fold repetition": 24
+   "Loss: Black loses on time": 1
+   "Loss: Black mates": 50
+   "Loss: White mates": 55
+Player: Stash 20.0.1
+   "Draw by 3-fold repetition": 30
+   "Draw by fifty moves rule": 1
+   "Loss: Black mates": 48
+   "Loss: Black's connection stalls": 1
+   "Loss: White mates": 49
+   "Loss: White's connection stalls": 1
+Player: Stash 21.0
+   "Draw by 3-fold repetition": 29
+   "Draw by fifty moves rule": 1
+   "Draw by timeout": 1
+   "Loss: Black loses on time": 1
+   "Loss: Black mates": 48
+   "Loss: White mates": 47
+   "Win: Black mates": 2
+   "Win: White mates": 1
+Player: Stash 25.0
+   "Draw by 3-fold repetition": 53
+   "Draw by fifty moves rule": 4
+   "Draw by insufficient mating material": 2
+   "Loss: Black mates": 26
+   "Loss: White mates": 32
+   "Win: Black mates": 5
+   "Win: White mates": 8
+Finished match

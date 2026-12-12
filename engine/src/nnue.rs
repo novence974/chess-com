@@ -39,7 +39,15 @@ impl Network {
 pub fn net() -> Option<&'static Network> {
     use std::sync::OnceLock;
     static N: OnceLock<Option<Network>> = OnceLock::new();
-    N.get_or_init(|| Network::from_bytes(EMBEDDED)).as_ref()
+    N.get_or_init(|| {
+        // Dev only: ARAB_NET=path loads a network file instead of the embedded one ("none" = hand-crafted eval).
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(path) = std::env::var("ARAB_NET") {
+            if path == "none" { return None; }
+            return std::fs::read(&path).ok().and_then(|b| Network::from_bytes(&b));
+        }
+        Network::from_bytes(EMBEDDED)
+    }).as_ref()
 }
 
 /// Feature index of a piece seen from `persp`.

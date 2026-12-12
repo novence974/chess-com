@@ -1,0 +1,487 @@
+Indexing opening suite...
+Started game 3 of 200 (Arab Engine v3 vs Stash 29.0)
+Started game 1 of 200 (Arab Engine v3 vs Stash 27.0)
+Started game 2 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 1 (Arab Engine v3 vs Stash 27.0): 0-1 {Black mates}
+Started game 4 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 3 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by insufficient mating material}
+Started game 5 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 2 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by insufficient mating material}
+Started game 6 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 4 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 7 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 5 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 8 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 6 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 9 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 7 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 10 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 8 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 11 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 9 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 12 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 10 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 13 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 11 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 14 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 12 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 15 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 13 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 16 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 14 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 17 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 15 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 18 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 16 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 19 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 17 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 20 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 18 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 21 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 21 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 22 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 19 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 89     118      20   62.5%   45.0% 
+   1 Stash 29.0                    -79     162       9   38.9%   55.6% 
+   2 Stash 27.0                    -97     186      11   36.4%   36.4% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 23 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 20 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 24 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 22 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 25 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 24 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 26 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 25 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 27 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 23 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by fifty moves rule}
+Started game 28 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 26 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 29 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 28 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 30 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 27 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 31 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 30 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 32 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 29 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by insufficient mating material}
+Started game 33 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 31 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 34 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 32 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 35 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 33 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by fifty moves rule}
+Started game 36 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 34 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 37 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 35 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 38 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 37 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 39 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 36 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 40 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 39 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 41 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 40 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 42 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 38 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 70      77      40   60.0%   50.0% 
+   1 Stash 29.0                    -70     112      20   40.0%   50.0% 
+   2 Stash 27.0                    -70     112      20   40.0%   50.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 43 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 41 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 44 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 42 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Started game 45 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 43 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by fifty moves rule}
+Started game 46 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 44 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 47 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 45 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 48 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 47 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 49 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 49 (Arab Engine v3 vs Stash 27.0): 0-1 {Black mates}
+Started game 50 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 46 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by insufficient mating material}
+Started game 51 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 48 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 52 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 50 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 53 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 51 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 54 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 53 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 55 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 52 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 56 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 54 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 57 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 55 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 58 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 56 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 59 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 57 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 60 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 59 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 61 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 58 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 62 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 60 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 41      62      60   55.8%   51.7% 
+   1 Stash 29.0                    -23      87      30   46.7%   53.3% 
+   2 Stash 27.0                    -58      90      30   41.7%   50.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 63 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 62 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 64 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 63 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 65 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 61 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by fifty moves rule}
+Started game 66 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 64 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 67 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 65 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 68 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 66 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 69 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 67 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 70 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 68 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 71 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 70 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 72 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 69 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 73 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 73 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 74 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 72 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 75 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 71 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 76 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 74 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by insufficient mating material}
+Started game 77 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 75 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 78 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 76 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 79 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 77 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 80 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 78 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 81 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 79 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 82 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 80 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 26      54      80   53.8%   50.0% 
+   1 Stash 29.0                      0      81      40   50.0%   45.0% 
+   2 Stash 27.0                    -53      73      40   42.5%   55.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 83 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 81 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 84 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 82 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 85 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 83 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 86 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 85 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 87 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 86 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 88 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 84 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 89 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 87 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 90 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 89 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 91 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 88 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 92 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 90 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 93 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 91 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 94 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 92 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 95 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 94 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 96 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 93 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 97 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 95 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 98 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 96 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 99 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 97 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 100 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 98 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 101 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 99 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 102 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 101 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 21      48     100   53.0%   50.0% 
+   1 Stash 29.0                      7      73      49   51.0%   44.9% 
+   2 Stash 27.0                    -48      65      51   43.1%   54.9% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 103 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 100 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Started game 104 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 102 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 105 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 103 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 106 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 105 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 107 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 106 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 108 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 104 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Started game 109 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 108 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 110 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 107 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 111 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 109 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 112 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 111 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 113 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 110 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 114 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 112 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 115 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 114 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 116 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 113 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 117 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 115 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 118 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 117 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 119 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 116 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 120 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 120 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 121 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 118 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 122 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 119 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by insufficient mating material}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 17      43     120   52.5%   51.7% 
+   1 Stash 29.0                     -6      64      60   49.2%   48.3% 
+   2 Stash 27.0                    -29      59      60   45.8%   55.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 123 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 121 (Arab Engine v3 vs Stash 27.0): 0-1 {Black mates}
+Finished game 122 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 125 of 200 (Arab Engine v3 vs Stash 27.0)
+Started game 124 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 123 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by fifty moves rule}
+Started game 126 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 124 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 127 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 125 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 128 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 126 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by insufficient mating material}
+Started game 129 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 127 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 130 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 128 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 131 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 129 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 132 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 130 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 133 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 131 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 134 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 133 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 135 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 132 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 136 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 135 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 137 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 134 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 138 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 138 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 139 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 136 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 140 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 137 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by insufficient mating material}
+Started game 141 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 140 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 142 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 139 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 15      39     140   52.1%   54.3% 
+   1 Stash 29.0                     -5      56      70   49.3%   52.9% 
+   2 Stash 27.0                    -25      54      70   46.4%   55.7% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 143 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 141 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 144 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 142 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 145 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 143 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 146 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 144 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 147 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 146 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 148 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 145 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 149 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 147 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 150 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 148 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 151 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 149 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 152 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 151 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 153 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 150 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 154 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 153 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 155 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 152 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 156 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 155 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 157 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 154 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 158 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 157 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 159 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 158 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 160 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 156 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 161 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 161 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 162 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 159 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 13      37     160   51.9%   53.8% 
+   1 Stash 29.0                      4      54      79   50.6%   50.6% 
+   2 Stash 27.0                    -30      50      81   45.7%   56.8% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 163 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 160 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 164 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 162 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 165 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 163 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 166 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 164 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 167 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 167 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 168 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 165 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 169 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 166 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by insufficient mating material}
+Started game 170 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 169 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 171 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 168 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 172 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 170 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by fifty moves rule}
+Started game 173 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 171 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 174 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 173 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 175 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 172 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 176 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 174 (Stash 27.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 177 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 176 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Started game 178 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 175 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 179 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 177 (Arab Engine v3 vs Stash 27.0): 0-1 {Black mates}
+Started game 180 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 179 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 181 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 180 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 182 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 181 (Arab Engine v3 vs Stash 27.0): 0-1 {Black mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                  6      35     180   50.8%   53.9% 
+   1 Stash 29.0                      0      50      90   50.0%   51.1% 
+   2 Stash 27.0                    -12      47      90   48.3%   56.7% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+Started game 183 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 178 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 184 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 182 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 185 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 183 (Arab Engine v3 vs Stash 29.0): 0-1 {Black mates}
+Started game 186 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 184 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 187 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 185 (Arab Engine v3 vs Stash 27.0): 1-0 {White mates}
+Started game 188 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 187 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 189 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 186 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 190 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 189 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 191 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 188 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 192 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 190 (Stash 27.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 193 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 192 (Stash 29.0 vs Arab Engine v3): 0-1 {Black mates}
+Started game 194 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 191 (Arab Engine v3 vs Stash 29.0): 1-0 {White mates}
+Started game 195 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 193 (Arab Engine v3 vs Stash 27.0): 0-1 {Black mates}
+Started game 196 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 194 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 197 of 200 (Arab Engine v3 vs Stash 27.0)
+Finished game 195 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 198 of 200 (Stash 27.0 vs Arab Engine v3)
+Finished game 197 (Arab Engine v3 vs Stash 27.0): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 199 of 200 (Arab Engine v3 vs Stash 29.0)
+Finished game 196 (Stash 29.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Started game 200 of 200 (Stash 29.0 vs Arab Engine v3)
+Finished game 199 (Arab Engine v3 vs Stash 29.0): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 198 (Stash 27.0 vs Arab Engine v3): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 200 (Stash 29.0 vs Arab Engine v3): 1-0 {White mates}
+Rank Name                          Elo     +/-   Games   Score    Draw 
+   0 Arab Engine v3                 10      33     200   51.5%   54.0% 
+   1 Stash 29.0                     -3      48     100   49.5%   51.0% 
+   2 Stash 27.0                    -17      45     100   47.5%   57.0% 
+
+SPRT: llr 0 (0.0%), lbound -inf, ubound inf
+
+Player: Arab Engine v3
+   "Draw by 3-fold repetition": 89
+   "Draw by fifty moves rule": 10
+   "Draw by insufficient mating material": 9
+   "Loss: Black mates": 17
+   "Loss: White mates": 26
+   "Win: Black mates": 24
+   "Win: White mates": 25
+Player: Stash 27.0
+   "Draw by 3-fold repetition": 45
+   "Draw by fifty moves rule": 5
+   "Draw by insufficient mating material": 7
+   "Loss: Black mates": 10
+   "Loss: White mates": 14
+   "Win: Black mates": 6
+   "Win: White mates": 13
+Player: Stash 29.0
+   "Draw by 3-fold repetition": 44
+   "Draw by fifty moves rule": 5
+   "Draw by insufficient mating material": 2
+   "Loss: Black mates": 14
+   "Loss: White mates": 11
+   "Win: Black mates": 11
+   "Win: White mates": 13
+Finished match

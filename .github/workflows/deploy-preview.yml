@@ -1,0 +1,40 @@
+name: Preview deploy (engine branch)
+
+# Draft (non-production) Netlify deploy of this branch so the owner can try a build before merging.
+# Production stays on deploy-netlify.yml (main only). The preview URL is printed in the job summary.
+on:
+  push:
+    branches: ['novence974/project-thread-ne16yu']
+  workflow_dispatch:
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_SITE_ID: dd04db92-bef8-4cda-b51e-624cd61a5727
+      NETLIFY_AUTH_TOKEN: ${{ secrets.ARABCHESS || secrets.NETLIFY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Resolve Netlify site
+        run: |
+          api() { curl -s -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "$@"; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID")
+          if [ "$code" != "200" ]; then
+            id=$(api "https://api.netlify.com/api/v1/sites?name=arab-chess-game&filter=all" | jq -r '[.[] | select(.name=="arab-chess-game")][0].id // empty')
+            if [ -z "$id" ]; then echo "::error::No Netlify site visible to this token"; exit 1; fi
+            echo "NETLIFY_SITE_ID=$id" >> "$GITHUB_ENV"
+          fi
+      - name: Draft deploy
+        run: |
+          cp -r apps/web/dist "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          npx --yes netlify-cli@latest deploy --no-build --dir . --alias engine-v3 --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "preview ${{ github.sha }}" --json > "$RUNNER_TEMP/deploy.json"
+          url=$(jq -r '.deploy_url' "$RUNNER_TEMP/deploy.json")
+          echo "Preview: $url"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"

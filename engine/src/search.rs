@@ -78,6 +78,7 @@ fn cont_idx(prev: (u8, Move), piece: u8, to: usize) -> usize {
 }
 
 pub struct Searcher {
+    root_nodes: Vec<(Move, u64)>,
     pub tt: TT,
     history: Box<[[[i32; 64]; 64]; 2]>,
     capture_history: Box<[[[i32; 6]; 64]; 12]>,
@@ -119,6 +120,7 @@ impl Searcher {
         crate::bitboard::init();
         crate::eval::init();
         Searcher {
+            root_nodes: Vec::new(),
             tt: TT::new(hash_mb),
             history: Box::new([[[0; 64]; 64]; 2]),
             capture_history: Box::new([[[0; 6]; 64]; 12]),
@@ -210,6 +212,7 @@ impl Searcher {
         self.stop = false;
         self.tt.new_search();
         self.killers = [[Move::NULL; 2]; MAX_PLY + 4];
+        self.root_nodes.clear();
         let legal = root.legal_moves();
         let multipv = limits.multipv.clamp(1, legal.len().max(1));
         let max_depth = limits.depth.unwrap_or(MAX_PLY as i32 - 4).clamp(1, MAX_PLY as i32 - 4);
@@ -262,7 +265,13 @@ impl Searcher {
                 let plies = MATE - best_lines[0].score.abs();
                 if depth > plies + 4 { break; }
             }
-            let scale = match stability { 0 => 1.6, 1 => 1.2, 2 => 1.0, 3 => 0.85, _ => 0.7 };
+            let mut scale = match stability { 0 => 1.6, 1 => 1.2, 2 => 1.0, 3 => 0.85, _ => 0.7 };
+            // Node-based time use: when the best move took few of the root nodes, the choice is less settled.
+            if depth >= 6 {
+                let total: u64 = self.root_nodes.iter().map(|e| e.1).sum::<u64>().max(1);
+                let on_best = self.root_nodes.iter().find(|e| e.0 == best).map_or(0, |e| e.1);
+                scale *= (1.5 - on_best as f64 / total as f64) * 1.25;
+            }
             self.refresh_ponder();
             if !self.pondering && !self.fixed_time && self.elapsed() > self.soft_ms * scale * 0.75 { break; }
         }
@@ -421,6 +430,7 @@ impl Searcher {
             self.game_hashes.push(child.hash);
 
             let new_depth = depth - 1 + ext;
+            let nodes_before = self.nodes;
             let mut s;
             if legal == 1 {
                 s = -self.negamax(&child, new_depth, -beta, -alpha, ply + 1, false);
@@ -447,6 +457,10 @@ impl Searcher {
             }
             self.game_hashes.pop();
             if self.stop { return 0; }
+            if root {
+                let spent = self.nodes - nodes_before;
+                match self.root_nodes.iter_mut().find(|e| e.0 == m) { Some(e) => e.1 += spent, None => self.root_nodes.push((m, spent)) }
+            }
 
             if s > best {
                 best = s;

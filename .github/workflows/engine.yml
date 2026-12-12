@@ -21,6 +21,6 @@ jobs:
         run: cargo run --release --manifest-path engine/Cargo.toml --bin arab-engine -- bench 10
       - name: WebAssembly build is up to date
         run: |
-          cargo build --release --lib --target wasm32-unknown-unknown --manifest-path engine/Cargo.toml
+          (cd engine && cargo build --release --lib --target wasm32-unknown-unknown)
           cmp engine/target/wasm32-unknown-unknown/release/arab_engine.wasm apps/web/public/arab-engine/arab-engine.wasm \
             || { echo "::warning::apps/web/public/arab-engine/arab-engine.wasm differs from a fresh build; run npm run engine:wasm"; }

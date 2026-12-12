@@ -22,6 +22,7 @@ Adaptations for this engine (Rust, not C++):
 | 1 Measurement | partly started: own harness `arab-match` with pentanomial stats and normalised-Elo SPRT; master-vs-master validated at 2+0.02. Blocked: fastchess/cutechess, anchor engines and Stockfish cannot be built or run in this environment (see ENVIRONMENT.md) |
 | 1 Measurement (2026-12-11) | Stockfish 19 built from source (`tools/get_stockfish.sh`) and used as a separate-process opponent |
 | 2 NNUE | started 2026-12-11: `arab-datagen`, binary format, `arab-train`, incremental inference in search; 7.7M positions; best net (nets/experimental/p4-7.7M.nnue) is -11 ± 33 vs HCE, not embedded |
+| 2 NNUE (2026-12-12) | **net embedded (v3)**: nn6, 768x256x2, trained on 17.9M positions (13.4M from the hand-crafted engine, 4.5M from NNUE self-play). v3 vs v2 +69 ± 33 at 10+0.1. WebAssembly build uses SIMD128 |
 | 3-5 | not started |
 
 ## Phase 0 results (2026-12-10)
@@ -34,6 +35,8 @@ Adaptations for this engine (Rust, not C++):
 - 300 games, `checked` build vs release at 2+0.02: 0 abnormal ends, no overflow/assertion panics.
 
 ## Next step
+
+- (2026-12-12) Development paused at v3 by the owner. Next levers, in order: more NNUE self-play data (20-50M positions, about 3M per hour on this machine), output buckets by material, a wider first layer (512) once data allows. Search ideas ProbCut, TT buckets and non-pawn correction measured flat or negative here.
 
 0. (2026-12-11) Grow NNUE data to 15-20M positions (files in the project's engine-data/ folder), retrain, embed once it beats the hand-crafted eval in a 400+ game match.
 

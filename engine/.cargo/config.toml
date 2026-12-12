@@ -2,3 +2,7 @@
 # Older CPUs: build with RUSTFLAGS="-C target-cpu=x86-64" (identical search, slower).
 [target.x86_64-unknown-linux-gnu]
 rustflags = ["-C", "target-cpu=x86-64-v3"]
+
+# WebAssembly: 128-bit SIMD (Chrome 91+, Firefox 89+, Safari 16.4+) roughly doubles NNUE speed in the browser.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]
