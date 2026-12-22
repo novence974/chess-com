@@ -2,7 +2,7 @@
 // Hashed build assets are cache-first; packs, engine and fonts are stale-while-revalidate;
 // the page itself is network-first so updates arrive on the next launch.
 // Caching is always best-effort: a cache failure must never fail the request itself.
-const CACHE = 'arab-chess-v9';
+const CACHE = 'arab-chess-v10';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 const put = async (req, res) => {

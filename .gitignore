@@ -9,5 +9,6 @@ tools/assets/.cache/
 apps/web/public/engine/
 
 apps/web/public/vendor/
+apps/web/public/arab-engine/arab-engine-scalar.wasm
 engine/target/
 engine/third_party/

@@ -26,7 +26,8 @@
 
 ```bash
 npm run engine:test     # اختبارات perft والتقييم
-npm run engine:wasm     # بناء نسخة المتصفح ونسخها إلى apps/web/public/arab-engine/
+npm run engine:wasm     # بناء نسخة المتصفح (SIMD128) ونسخها إلى apps/web/public/arab-engine/
+npm run engine:wasm:scalar  # نسخة بلا SIMD للمتصفحات القديمة (Safari قبل 16.4)، يختارها الموقع تلقائياً عند غياب SIMD
 cargo run --release --manifest-path engine/Cargo.toml -- bench 12   # سرعة البحث
 ```
 

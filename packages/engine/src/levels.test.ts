@@ -51,3 +51,12 @@ test('think delay is short for forced moves and zero at full strength', () => {
   const d = thinkDelayMs(levelById(3), { legalCount: 30, ply: 20, recapture: false }, rnd);
   assert.ok(d >= 900 && d <= 2600 * 1.15);
 });
+
+test('levels 6, 7 and 8 are separated by more than search time', () => {
+  const [l6, l7, l8] = [levelById(6), levelById(7), levelById(8)];
+  assert.ok(l6.human && l6.search.multiPv! > 1, 'level 6 still picks among near-best lines');
+  assert.ok(!l7.human && l7.search.depth != null, 'level 7 plays its best move at a capped depth');
+  assert.ok(!l8.human && l8.search.depth == null, 'level 8 is the uncapped full engine');
+  assert.ok(l6.search.movetimeMs! < l7.search.movetimeMs! && l7.search.movetimeMs! < l8.search.movetimeMs!);
+  for (const l of LEVELS) assert.ok(l.nameEn.length > 0);
+});

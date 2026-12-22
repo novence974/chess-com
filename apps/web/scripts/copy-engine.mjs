@@ -15,3 +15,13 @@ const vendor = join(here, '..', 'public', 'vendor');
 mkdirSync(vendor, { recursive: true });
 cpSync(join(moDir, 'meshopt_decoder.cjs'), join(vendor, 'meshopt_decoder.js'));
 console.log('meshopt decoder copied to public/vendor');
+
+// Scalar (no-SIMD) engine build for old browsers: committed as base64 text so it can
+// travel through text-only pushes, decoded here into public/ at build/dev time.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+const scalarB64 = join(here, '..', 'arab-engine-scalar.wasm.b64');
+if (existsSync(scalarB64)) {
+  const bytes = Buffer.from(readFileSync(scalarB64, 'utf8').replace(/\s+/g, ''), 'base64');
+  writeFileSync(join(here, '..', 'public', 'arab-engine', 'arab-engine-scalar.wasm'), bytes);
+  console.log(`scalar engine decoded (${bytes.length} bytes)`);
+}

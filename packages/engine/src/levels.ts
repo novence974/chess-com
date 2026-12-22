@@ -6,7 +6,13 @@
  * That plays like a weak human (sensible-looking moves, real mistakes) instead of a strong engine
  * that throws pieces away at random. The top levels play the engine's own best move.
  *
- * approxElo values are rough guides until the levels are calibrated with arab-match games.
+ * approxElo values are rough guides, NOT official ratings: they are not FIDE, CCRL or
+ * Lichess ratings and the levels have not been calibrated in a rated gauntlet. They only
+ * order the levels for the player. The full engine (level 8) was measured separately in
+ * engine/docs/ELO_LOG.md; browser levels also depend on device speed and time control.
+ * Levels 6/7/8 are separated by search budget AND by the human-like layer: 6 still picks
+ * among near-best lines, 7 always plays its best move at a capped depth/time, and 8 is
+ * the uncapped full engine at the longest browser budget.
  *
  * Pure functions only: no engine, no DOM. Tested in levels.test.ts.
  */
@@ -23,6 +29,8 @@ export interface Level {
   id: number;
   /** Arabic display name. */
   name: string;
+  /** English display name. */
+  nameEn: string;
   /** Rough playing strength, shown as a guide only. */
   approxElo: number;
   search: LevelSearch;
@@ -38,21 +46,25 @@ export interface Level {
 }
 
 export const LEVELS: readonly Level[] = [
-  { id: 1, name: 'مبتدئ', approxElo: 400, search: { depth: 3, movetimeMs: 300, multiPv: 8 },
+  { id: 1, name: 'مبتدئ', nameEn: 'Beginner', approxElo: 400, search: { depth: 3, movetimeMs: 300, multiPv: 8 },
     human: { temperatureCp: 260, oversight: 0.22 }, thinkMs: [700, 1800] },
-  { id: 2, name: 'هاوٍ', approxElo: 750, search: { depth: 5, movetimeMs: 400, multiPv: 6 },
+  { id: 2, name: 'هاوٍ', nameEn: 'Casual', approxElo: 750, search: { depth: 5, movetimeMs: 400, multiPv: 6 },
     human: { temperatureCp: 140, oversight: 0.1 }, thinkMs: [800, 2200] },
-  { id: 3, name: 'لاعب مقهى', approxElo: 1050, search: { depth: 7, movetimeMs: 500, multiPv: 5 },
+  { id: 3, name: 'لاعب مقهى', nameEn: 'Café player', approxElo: 1050, search: { depth: 7, movetimeMs: 500, multiPv: 5 },
     human: { temperatureCp: 70, oversight: 0.04 }, thinkMs: [900, 2600] },
-  { id: 4, name: 'لاعب نادٍ', approxElo: 1350, search: { depth: 8, movetimeMs: 600, multiPv: 4 },
+  { id: 4, name: 'لاعب نادٍ', nameEn: 'Club player', approxElo: 1350, search: { depth: 8, movetimeMs: 600, multiPv: 4 },
     human: { temperatureCp: 35, oversight: 0.015 }, thinkMs: [900, 2800] },
-  { id: 5, name: 'متقدم', approxElo: 1650, search: { depth: 10, movetimeMs: 800, multiPv: 3 },
+  { id: 5, name: 'متقدم', nameEn: 'Advanced', approxElo: 1650, search: { depth: 10, movetimeMs: 800, multiPv: 3 },
     human: { temperatureCp: 18, oversight: 0.005 }, thinkMs: [900, 3000] },
-  { id: 6, name: 'خبير', approxElo: 1950, search: { depth: 13, movetimeMs: 1000, multiPv: 2 },
-    human: { temperatureCp: 8, oversight: 0 }, thinkMs: [800, 3000] },
-  { id: 7, name: 'أستاذ', approxElo: 2300, search: { movetimeMs: 1500 }, thinkMs: [600, 2600] },
-  { id: 8, name: 'أقصى قوة', approxElo: 2500, search: { movetimeMs: 2500 }, thinkMs: [0, 0] },
+  { id: 6, name: 'خبير', nameEn: 'Expert', approxElo: 2150, search: { depth: 12, movetimeMs: 700, multiPv: 3 },
+    human: { temperatureCp: 14, oversight: 0 }, thinkMs: [700, 2400] },
+  { id: 7, name: 'أستاذ', nameEn: 'Master', approxElo: 2450, search: { depth: 16, movetimeMs: 1400 }, thinkMs: [400, 1800] },
+  { id: 8, name: 'أقصى قوة', nameEn: 'Maximum strength', approxElo: 2700, search: { movetimeMs: 2500 }, thinkMs: [0, 0] },
 ];
+
+export function levelName(level: Level, language: string): string {
+  return language === 'en' ? level.nameEn : level.name;
+}
 
 export function levelById(id: number): Level {
   return LEVELS.find((l) => l.id === id) ?? LEVELS[2]!;

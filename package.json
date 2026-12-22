@@ -16,7 +16,8 @@
     "assets:pack": "node tools/assets/build-pack.mjs",
     "engine:wasm": "cd engine && cargo build --release --lib --target wasm32-unknown-unknown && cd .. && node -e \"require('fs').copyFileSync('engine/target/wasm32-unknown-unknown/release/arab_engine.wasm','apps/web/public/arab-engine/arab-engine.wasm')\"",
     "engine:test": "cargo test --release --manifest-path engine/Cargo.toml",
-    "e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs"
+    "e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "engine:wasm:scalar": "cd engine && RUSTFLAGS=\"-C target-feature=-simd128\" cargo build --release --lib --target wasm32-unknown-unknown --target-dir target-scalar && cd .. && node -e \"const fs=require('fs');fs.writeFileSync('apps/web/arab-engine-scalar.wasm.b64',fs.readFileSync('engine/target-scalar/wasm32-unknown-unknown/release/arab_engine.wasm').toString('base64').replace(/(.{76})/g,'$1\\\\n'))\""
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

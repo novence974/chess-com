@@ -8,7 +8,7 @@ import { ChessGame, winChance, type Color, type Square } from '@arab-chess/chess
 import type { ChessEngine, SearchInfo } from '@arab-chess/engine';
 import { t } from '../i18n';
 import { el, figurine, showGame, type Activity, type LearnCtx } from './ctx';
-import { bookDepth, classify } from './openings';
+import { bookDepth, classify } from './classify';
 import { accuracy, classifyMove, GRADE_AR, GRADE_BADGE, whiteCp, type Grade } from '@arab-chess/analysis';
 
 export type Quality = Grade;

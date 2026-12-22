@@ -12,6 +12,7 @@ Arabic is the primary documentation language, and each core document ends with a
 | [decisions.md](decisions.md) | القرارات المعتمدة · Approved decisions |
 | [VISION.md](VISION.md) | رؤية المشروع المرجعية (عربي) · Project vision (Arabic reference) |
 | [PROGRESS.md](PROGRESS.md) | سجل الإنجاز حسب المسار (عربي) · Progress log by track (Arabic) |
+| [LEVELS.md](LEVELS.md) | مستويات الكمبيوتر وحدود أرقامها · Computer levels and rating limits |
 | [../engine/README.md](../engine/README.md) | محرك العرب · Arab Engine |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | كيف تساهم · How to contribute |
 | [../LICENSE.ar.md](../LICENSE.ar.md) | رخصة MIT بالعربية · MIT License in Arabic |

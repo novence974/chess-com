@@ -9,7 +9,7 @@ import {
   analyseGame, engineEvaluator, fmtEval, GRADE_AR, isError, KIND_AR, ltr, PHASE_AR, PIECE_AR, phaseOf,
   type Grade, type GameReport, type SideReport,
 } from '@arab-chess/analysis';
-import { bookDepth } from '../learn/openings';
+import { bookDepth } from '../learn/classify';
 import { saveReport, type GameRecord, type MoveReview, type SideSummary } from './archive';
 
 export const QUALITY_AR: Record<Grade, string> = GRADE_AR;
