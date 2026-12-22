@@ -17,6 +17,13 @@ import { correctionImage, mistakeImage, moveLabel } from './images';
 import { canvasToPngUrl } from './diagram';
 import { figurine } from '../learn/ctx';
 import { importPanel } from '../import/import-panel.ts';
+import { applyStatic, getLanguage, setLanguage, t } from '../i18n';
+
+// Player page follows the site language (Arabic first, English beside it, RTL/LTR).
+try { setLanguage(JSON.parse(localStorage.getItem('arab-chess:language') ?? '"ar"')); } catch { setLanguage('ar'); }
+applyStatic();
+document.title = `${t('player.mistakesTitle')} · ${getLanguage() === 'en' ? 'Arab Chess' : 'شطرنج العرب'}`;
+const L = (ar: string, en: string) => (getLanguage() === 'en' ? en : ar);
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -29,7 +36,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 }
 const link = (href: string, text: string, cls = '') => h('a', { href, class: cls }, text);
 const url = (q: Record<string, string>) => `player.html?${new URLSearchParams(q).toString()}`;
-const fmtDate = (t: number) => new Date(t).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
+const fmtDate = (t: number) => new Date(t).toLocaleString(getLanguage() === 'en' ? 'en' : 'ar', { dateStyle: 'medium', timeStyle: 'short' });
 const fmtDur = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? 'أقل من دقيقة' : m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? `${m} دقائق` : `${m} دقيقة`; };
 const pct = (v: number | null | undefined) => (v == null ? '–' : `${v.toFixed(1)}%`);
 const QB: Record<Quality, string> = GRADE_BADGE;
@@ -38,8 +45,8 @@ const zeroCounts = (): Record<Quality, number> => Object.fromEntries(GRADES.map(
 function outcome(r: GameRecord, side: Color): 'win' | 'loss' | 'draw' {
   return r.result.winner == null ? 'draw' : r.result.winner === side ? 'win' : 'loss';
 }
-const OUT_AR = { win: 'فوز', loss: 'خسارة', draw: 'تعادل' } as const;
-const SIDE_AR: Record<Color, string> = { w: 'الأبيض', b: 'الأسود' };
+const OUT_AR = { win: L('فوز', 'Win'), loss: L('خسارة', 'Loss'), draw: L('تعادل', 'Draw') } as const;
+const SIDE_AR: Record<Color, string> = { w: L('الأبيض', 'White'), b: L('الأسود', 'Black') };
 
 // ------------------------------------------------------------------ background reviews
 
@@ -79,9 +86,9 @@ async function reviewAll(records: GameRecord[], rerender: () => void): Promise<v
 
 function header(title: string, back?: { href: string; text: string }): HTMLElement {
   return h('header', { class: 'top' },
-    h('a', { href: './', class: 'brand' }, h('span', { class: 'mark' }, '♞'), 'شطرنج العرب'),
+    h('a', { href: './', class: 'brand' }, h('span', { class: 'mark' }, '♞'), L('شطرنج العرب', 'Arab Chess')),
     h('h1', {}, title),
-    back ? link(back.href, back.text, 'back') : link('./', 'العودة للعب', 'back'),
+    back ? link(back.href, back.text, 'back') : link('./', t('player.backToPlay'), 'back'),
   );
 }
 
@@ -93,11 +100,11 @@ function tile(label: string, value: string, note = ''): HTMLElement {
 let afterImport: (count: number) => void = () => undefined;
 
 function playersView(players: PlayerEntry[]): void {
-  root.replaceChildren(header('سجل اللاعبين'), status, importPanel((n) => afterImport(n)));
+  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), status, importPanel((n) => afterImport(n)));
   if (!players.length) {
     root.append(h('section', { class: 'empty' },
-      h('p', {}, 'لا توجد مباريات محفوظة بعد. بعد كل مباراة تُحفظ نتيجتك هنا بكل قيمها، ويحلّلها محرك العرب: أخطاؤك، وتصحيح كل خطأ، وصورة للخطأ وأخرى لتصحيحه.'),
-      link('./', 'العب مباراة الآن', 'button primary')));
+      h('p', {}, t('player.empty')),
+      link('./', t('player.playNow'), 'button primary')));
     return;
   }
   const list = h('section', { class: 'players' });
@@ -140,7 +147,7 @@ const ADVICE: Record<MistakeKind, string> = {
 };
 
 function playerView(p: PlayerEntry): void {
-  root.replaceChildren(header(`صفحة ${p.name}`, { href: 'player.html', text: 'كل اللاعبين' }), status);
+  root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player.html', text: t('player.allPlayers') }), status);
   const games = p.games;
   const sides = games.map((g) => sideOf(g, p.key)!);
   const outs = games.map((g, i) => outcome(g, sides[i]!));
@@ -173,7 +180,7 @@ function playerView(p: PlayerEntry): void {
     tile('عدم دقة لكل مباراة', (counts.inaccuracy / n).toFixed(1)),
     tile('أفضل النقلات', String(counts.best + counts.brilliant + counts.great), counts.brilliant + counts.great ? `منها ${counts.brilliant} عبقرية و${counts.great} عظيمة` : ''),
   ));
-  if (accs.length >= 2) root.append(h('section', { class: 'card' }, h('h2', {}, 'تطوّر الدقة'), sparkline(accs.slice(0, 20).reverse())));
+  if (accs.length >= 2) root.append(h('section', { class: 'card' }, h('h2', {}, L('تطوّر الدقة', 'Accuracy trend')), sparkline(accs.slice(0, 20).reverse())));
   const coachSlot = h('section', { class: 'card coach', hidden: '' });
   root.append(coachSlot);
   void coachCard(p, coachSlot);
@@ -181,7 +188,7 @@ function playerView(p: PlayerEntry): void {
   const kindRows = [...kinds.entries()].sort((a, b) => b[1] - a[1]);
   if (kindRows.length) {
     const max = kindRows[0]![1];
-    const weak = h('section', { class: 'card' }, h('h2', {}, 'نقاط الضعف'));
+    const weak = h('section', { class: 'card' }, h('h2', {}, L('نقاط الضعف', 'Weaknesses')));
     // The detectors group each kind of error under the skill it shows a gap in.
     const skills = new Map<Skill, number>();
     for (const [k, c] of kindRows) skills.set(SKILL_OF[k], (skills.get(SKILL_OF[k]) ?? 0) + c);
@@ -212,7 +219,7 @@ function playerView(p: PlayerEntry): void {
       h('td', {}, link(url({ p: p.key, g: g.id }), 'التفاصيل'))));
   });
   table.append(tb);
-  root.append(h('section', { class: 'card' }, h('h2', {}, 'المباريات'), table));
+  root.append(h('section', { class: 'card' }, h('h2', {}, L('المباريات', 'Games')), table));
 }
 
 function evalGraph(moves: MoveReview[]): SVGElement {
@@ -248,7 +255,7 @@ async function coachCard(p: PlayerEntry, box: HTMLElement): Promise<void> {
   const now = Date.now();
   const mem = memoryStats(cards, now);
   const plan = trainingPlan(profile, mem);
-  box.replaceChildren(h('h2', {}, 'مدربك الشخصي'));
+  box.replaceChildren(h('h2', {}, L('مدربك الشخصي', 'Your personal coach')));
   const notes = progressNotes(profile);
   if (notes.length) box.append(h('h3', {}, 'تقدّمك'), h('ul', {}, ...notes.map((n) => h('li', {}, n))));
   box.append(h('h3', {}, 'خطة التدريب'));
@@ -295,7 +302,7 @@ async function gameView(p: PlayerEntry, g: GameRecord): Promise<void> {
       ['متوسط خسارتك بالسنتيبيدق', String(sum[s].acpl)],
       ['نقلاتك', GRADES.filter((q) => (sum[s].counts[q] ?? 0) > 0).map((q) => `${QUALITY_AR[q]} ${sum[s].counts[q]}`).join(' · ')]);
   }
-  root.append(h('section', { class: 'card' }, h('h2', {}, 'قيم المباراة'),
+  root.append(h('section', { class: 'card' }, h('h2', {}, L('قيم المباراة', 'Game values')),
     h('dl', { class: 'info' }, ...info.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))));
 
   if (!g.review) {
@@ -308,14 +315,14 @@ async function gameView(p: PlayerEntry, g: GameRecord): Promise<void> {
   if (report) {
     const sm = summarise(report, s);
     const ti = timeInsights(report, s);
-    const card = h('section', { class: 'card' }, h('h2', {}, 'ملخص المباراة'), h('p', {}, sm.text));
+    const card = h('section', { class: 'card' }, h('h2', {}, L('ملخص المباراة', 'Game summary')), h('p', {}, sm.text));
     if (sm.recommendations.length) card.append(h('h3', {}, 'توصيات'), h('ul', { class: 'advice' }, ...sm.recommendations.map((r) => h('li', {}, r))));
     const rows = ti.buckets.filter((b) => b.moves > 0).map((b) => `${b.label === 'fast' ? 'نقلات سريعة (أقل من 3 ث)' : b.label === 'long' ? 'أطول تفكير' : 'تفكير عادي'}: نقلات ${b.moves}، منها أخطاء ${b.errors}`);
     if (rows.length) card.append(h('h3', {}, 'الوقت وجودة القرار'), h('ul', {}, ...rows.map((r) => h('li', {}, r))));
     card.append(h('p', { class: 'note' }, `التحليل: ${report.meta.engine.name} ${report.meta.engine.version} · نظام التحليل ${report.meta.analyzer}`));
     root.append(card);
   }
-  root.append(h('section', { class: 'card' }, h('h2', {}, 'مسار التقييم'), evalGraph(moves)));
+  root.append(h('section', { class: 'card' }, h('h2', {}, L('مسار التقييم', 'Evaluation graph')), evalGraph(moves)));
 
   // Every move of the game.
   const mt = h('table', { class: 'moves' }, h('thead', {}, h('tr', {}, ...['النقلة', 'اللاعب', 'التقييم', 'الجودة', 'الأفضل', 'الوقت'].map((t) => h('th', {}, t)))));
@@ -333,12 +340,12 @@ async function gameView(p: PlayerEntry, g: GameRecord): Promise<void> {
     mtb.append(tr);
   }
   mt.append(mtb);
-  root.append(h('section', { class: 'card' }, h('h2', {}, 'كل النقلات'), h('div', { class: 'scroll' }, mt)));
+  root.append(h('section', { class: 'card' }, h('h2', {}, L('كل النقلات', 'All moves')), h('div', { class: 'scroll' }, mt)));
 
   // Mistakes and their corrections, with a picture of each.
   const mistakes = moves.filter((m) => m.mover === s && isMistake(m.quality) && m.bestUci && m.bestUci !== m.uci);
-  const sec = h('section', { class: 'card' }, h('h2', {}, `أخطاؤك وتصحيحها (${mistakes.length})`));
-  if (!mistakes.length) sec.append(h('p', {}, 'ولا خطأ واحد! كل نقلاتك كانت جيدة أو أفضل.'));
+  const sec = h('section', { class: 'card' }, h('h2', {}, `${t('player.mistakesTitle')} (${mistakes.length})`));
+  if (!mistakes.length) sec.append(h('p', {}, L('ولا خطأ واحد! كل نقلاتك كانت جيدة أو أفضل.', 'Not a single mistake! Every move was good or better.')));
   for (const m of mistakes) {
     const file = (k: string) => `arab-chess-${g.id}-${m.ply}-${k}.png`;
     sec.append(h('article', { class: `fix ${m.quality}`, id: `fix-${m.ply}` },
