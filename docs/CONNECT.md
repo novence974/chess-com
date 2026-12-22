@@ -1,5 +1,31 @@
 # ربط الحسابات وخادم المباريات: ما المطلوب منك
 
+## سجلات الحساب فقط: مجاناً وبلا بطاقة (Supabase وحده)
+
+هذا هو المطلوب لحسابات «أخطاؤك وتصحيحها»: كل مستخدم يسجّل دخوله ويرى سجله فقط،
+ولا يراه أي مستخدم آخر (حماية RLS في قاعدة البيانات). لا بطاقة ولا خادم مباريات.
+
+1. أنشئ مشروعاً مجانياً في [supabase.com](https://supabase.com) باسم `arab-chess`.
+2. افتح **SQL Editor**، والصق محتوى
+   [`apps/server/db/player-records.sql`](../apps/server/db/player-records.sql) كاملاً، واضغط **Run**.
+3. افتح **Authentication ← URL Configuration**: اجعل **Site URL** هو
+   `https://arab-chess.pages.dev` وأضف `https://arab-chess.pages.dev/**` إلى **Redirect URLs**.
+   وفي **Authentication ← Emails ← Magic Link** أضف سطراً: `رمز الدخول: {{ .Token }}`
+4. انسخ من **Project Settings**: قيمة **Project URL** والمفتاح **anon public**
+   (لا تنسخ `service_role` أبداً)، وضعهما في Cloudflare Pages ← مشروع `arab-chess` ←
+   **Settings ← Environment variables** باسمَي `VITE_SUPABASE_URL` و`VITE_SUPABASE_ANON_KEY`،
+   ثم أعد النشر (**Retry deployment**). لا ترسل القيم في المحادثة.
+5. جرّب بحسابين مختلفين: سجّل دخولك من صفحة اللاعب، اضغط «زامن سجلي مع حسابي»،
+   ثم ادخل بالحساب الثاني وتأكد أن سجل الأول لا يظهر له.
+
+حتى تتم هذه الخطوات تبقى الحسابات غير مفعّلة، ويعمل السجل المحلي لكل شخص على الجهاز
+(مع رقم سري اختياري) ولا تُرسل أي بيانات إلى خادم. بقية هذا الملف لخادم اللعب المصنّف
+والتحليل على الخادم، وهو اختياري لاحقاً ويتطلب فوترة Google Cloud.
+
+---
+
+## خادم المباريات والتحليل (اختياري لاحقاً)
+
 بعد هذه الخطوات يعمل في الموقع: الدخول بالبريد، وحفظ مبارياتك في حسابك، واللعب المصنف على خوادمنا، وتحليل Stockfish 19 لكل مباراة.
 
 **المطلوب منك:** مشروع في Supabase، ومشروع في Google Cloud، ونسخ 6 قيم منهما إلى GitHub، ثم إخباري. الوقت المتوقع نحو 30 دقيقة. **أنا أتولى الباقي:** إنشاء الجداول، ونشر الخادم، والتحقق.
@@ -43,8 +69,8 @@ Supabase هي قاعدة البيانات وخدمة تسجيل الدخول، �
 
    بهذا يصل اللاعب رمز من ستة أرقام يكتبه في الموقع.
 5. **عنوان الموقع:** افتح **Authentication ← URL Configuration**:
-   - **Site URL:** `https://arab-chess-game.netlify.app`
-   - **Redirect URLs:** أضف `https://arab-chess-game.netlify.app/**`
+   - **Site URL:** `https://arab-chess.pages.dev`
+   - **Redirect URLs:** أضف `https://arab-chess.pages.dev/**`
 
 **كيف تتأكد:** تظهر صفحة المشروع في Supabase دون تحذيرات، وعندك القيم الثلاث محفوظة.
 
@@ -82,7 +108,7 @@ Cloud Run يشغّل الخادمين ويطفئهما عندما لا يحتا�
 
 هي نفس الطريقة التي أضفت بها رمز Netlify (`ARABCHESS`).
 
-1. افتح [إعدادات الأسرار في المستودع](https://github.com/novence974/arab-chess/settings/secrets/actions).
+1. افتح [إعدادات الأسرار في المستودع](https://github.com/novence974/chess-com/settings/secrets/actions).
 2. اضغط **New repository secret** ست مرات، وفي كل مرة اكتب الاسم كما هو بالضبط ثم الصق قيمته:
 
 | Name | Secret |

@@ -70,3 +70,6 @@ dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
 .import-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .import-row input { flex: 1 1 160px; min-width: 0; }
 .import-row select, .import-row input, .import-row button { min-height: 40px; }
+.people .import-row { margin: 6px 0; }
+.people input { min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1d1610; color: var(--ink); font: inherit; }
+.people button.primary { background: var(--brass); color: #1a1208; border-color: var(--brass); font-weight: 600; }

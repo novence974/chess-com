@@ -88,10 +88,12 @@ const DB = 'arab-chess-players';
 const STORE = 'games';
 /** Derived data, kept apart from the games themselves: one versioned analysis report per game. */
 const REPORTS = 'reports';
+/** Local people on this device (see profiles.ts): one record each, optional PIN lock. */
+const PROFILES = 'profiles';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 2);
+    const req = indexedDB.open(DB, 3);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) {
@@ -99,6 +101,7 @@ function open(): Promise<IDBDatabase> {
         s.createIndex('endedAt', 'endedAt');
       }
       if (!db.objectStoreNames.contains(REPORTS)) db.createObjectStore(REPORTS, { keyPath: 'gameId' });
+      if (!db.objectStoreNames.contains(PROFILES)) db.createObjectStore(PROFILES, { keyPath: 'key' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -121,6 +124,10 @@ export const deleteRecord = (id: string) => tx('readwrite', (s) => s.delete(id))
 export const saveReport = (r: GameReport) => tx('readwrite', (s) => s.put(r), REPORTS).then(() => undefined);
 export const getReport = (gameId: string) => tx<GameReport | undefined>('readonly', (s) => s.get(gameId), REPORTS);
 export const allReports = () => tx<GameReport[]>('readonly', (s) => s.getAll(), REPORTS);
+import type { LocalProfile } from './profiles.ts';
+export const allProfiles = () => tx<LocalProfile[]>('readonly', (s) => s.getAll(), PROFILES);
+export const saveProfile = (p: LocalProfile) => tx('readwrite', (s) => s.put(p), PROFILES).then(() => undefined);
+
 export async function allRecords(): Promise<GameRecord[]> {
   const list = await tx<GameRecord[]>('readonly', (s) => s.getAll());
   return list.sort((a, b) => b.endedAt - a.endedAt);

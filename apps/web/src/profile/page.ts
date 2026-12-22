@@ -11,7 +11,10 @@ import { createArabEngine, type ChessEngine } from '@arab-chess/engine';
 import { GRADE_BADGE, GRADES, MOTIF_AR, SKILL_AR, SKILL_OF, summarise, timeInsights, type Skill } from '@arab-chess/analysis';
 import { buildProfile, dueCards, memoryStats, progressNotes, THEME_AR, trainingPlan } from '@arab-chess/coach';
 import { syncCards } from '../coach/memory-store';
-import { allReports, allRecords, getReport, getRecord, groupPlayers, playerKey, saveRecord, sideOf, deleteRecord, type GameRecord, type MistakeKind, type MoveReview, type PlayerEntry, type Quality } from './archive';
+import { allProfiles, allReports, allRecords, getReport, getRecord, groupPlayers, playerKey, saveProfile, saveRecord, saveReport, sideOf, deleteRecord, type GameRecord, type MistakeKind, type MoveReview, type PlayerEntry, type Quality } from './archive';
+import { isLocked, migrateProfiles, newProfile, validPin, verifyPin, withPin, withoutPin, type LocalProfile } from './profiles';
+import { SupabaseAuth, authErrorText } from '../account/auth';
+import { syncWithSupabase } from '../account/supabase-sync';
 import { reviewGame, fmtEval, isMistake, KIND_AR, PHASE_AR, QUALITY_AR } from './review';
 import { correctionImage, mistakeImage, moveLabel } from './images';
 import { canvasToPngUrl } from './diagram';
@@ -98,9 +101,139 @@ function tile(label: string, value: string, note = ''): HTMLElement {
 
 /** Set by main(): reload the archive, re-render and analyse what was imported. */
 let afterImport: (count: number) => void = () => undefined;
+let rerender: () => void = () => undefined;
+
+/** Local people on this device; a PIN-locked record stays shut until unlocked this session. */
+let profiles: LocalProfile[] = [];
+const unlocked = new Set<string>(JSON.parse(sessionStorage.getItem('arab-chess:unlocked') ?? '[]') as string[]);
+const profileOf = (key: string) => profiles.find((p) => p.key === key);
+function unlock(key: string): void {
+  unlocked.add(key);
+  sessionStorage.setItem('arab-chess:unlocked', JSON.stringify([...unlocked]));
+  localStorage.setItem('arab-chess:active-person', key);
+}
+function lock(key: string): void {
+  unlocked.delete(key);
+  sessionStorage.setItem('arab-chess:unlocked', JSON.stringify([...unlocked]));
+}
+
+function peopleBar(currentKey?: string): HTMLElement {
+  const bar = h('section', { class: 'card people' }, h('h2', {}, t('player.people')));
+  const row = h('div', { class: 'import-row' });
+  for (const p of profiles) {
+    const locked = isLocked(p, unlocked);
+    const b = h('button', { type: 'button', class: p.key === currentKey ? 'primary' : '' },
+      `${locked ? '🔒 ' : ''}${p.name}`);
+    b.onclick = () => { localStorage.setItem('arab-chess:active-person', p.key); location.href = url({ p: p.key }); };
+    row.append(b);
+  }
+  const name = h('input', { type: 'text', placeholder: t('player.personName'), maxlength: '40' });
+  const add = h('button', { type: 'button' }, t('player.addPerson'));
+  add.onclick = async () => {
+    const p = newProfile(name.value);
+    if (!p || profileOf(p.key)) { name.focus(); return; }
+    await saveProfile(p); profiles = [...profiles, p];
+    localStorage.setItem('arab-chess:active-person', p.key);
+    location.href = url({ p: p.key });
+  };
+  row.append(name, add);
+  bar.append(row, h('p', { class: 'note' }, t('player.pinNote')));
+  return bar;
+}
+
+function pinControls(p: LocalProfile): HTMLElement {
+  const box = h('section', { class: 'card people' }, h('h2', {}, t('player.locked')));
+  const msg = h('p', { class: 'note' });
+  if (!p.pinHash) {
+    const pin = h('input', { type: 'password', inputmode: 'numeric', placeholder: t('player.pin'), maxlength: '8' });
+    const set = h('button', { type: 'button' }, t('player.setPin'));
+    set.onclick = async () => {
+      if (!validPin(pin.value)) { msg.textContent = t('player.pinBad'); return; }
+      const updated = await withPin(p, pin.value.trim());
+      await saveProfile(updated);
+      profiles = profiles.map((x) => (x.key === p.key ? updated : x));
+      unlock(p.key); rerender();
+    };
+    box.append(h('div', { class: 'import-row' }, pin, set), msg);
+  } else {
+    const lockBtn = h('button', { type: 'button' }, t('player.lockNow'));
+    lockBtn.onclick = () => { lock(p.key); rerender(); };
+    const remove = h('button', { type: 'button' }, t('player.removePin'));
+    remove.onclick = async () => {
+      const updated = withoutPin(p);
+      await saveProfile(updated);
+      profiles = profiles.map((x) => (x.key === p.key ? updated : x));
+      rerender();
+    };
+    box.append(h('div', { class: 'import-row' }, lockBtn, remove));
+  }
+  return box;
+}
+
+function lockScreen(p: LocalProfile): void {
+  root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player', text: t('player.allPlayers') }), peopleBar(p.key));
+  const pin = h('input', { type: 'password', inputmode: 'numeric', placeholder: t('player.pin'), maxlength: '8' });
+  const msg = h('p', { class: 'note' });
+  const open = h('button', { type: 'button', class: 'primary' }, t('player.unlock'));
+  open.onclick = async () => {
+    if (await verifyPin(p, pin.value.trim())) { unlock(p.key); rerender(); }
+    else msg.textContent = t('player.pinWrong');
+  };
+  pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') open.click(); });
+  root.append(h('section', { class: 'empty' },
+    h('p', {}, `🔒 ${t('player.locked')}`),
+    h('div', { class: 'import-row' }, pin, open), msg));
+  pin.focus();
+}
+
+/** Optional server account: shown only when the build knows the Supabase project. */
+function accountPanel(personKey: string): HTMLElement {
+  const box = h('section', { class: 'card people' }, h('h2', {}, t('player.account')));
+  const supaUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  if (!supaUrl || !anon) { box.append(h('p', { class: 'note' }, t('player.accountOff'))); return box; }
+  const auth = new SupabaseAuth(supaUrl, anon);
+  const msg = h('p', { class: 'note' });
+  const render = () => {
+    box.replaceChildren(h('h2', {}, t('player.account')), h('p', { class: 'note' }, t('player.accountNote')));
+    if (!auth.session) {
+      const email = h('input', { type: 'email', placeholder: t('player.email') });
+      const send = h('button', { type: 'button' }, t('player.sendCode'));
+      const code = h('input', { type: 'text', inputmode: 'numeric', placeholder: t('player.code') });
+      const signIn = h('button', { type: 'button', class: 'primary' }, t('player.signIn'));
+      send.onclick = async () => {
+        try { await auth.sendCode(email.value); msg.textContent = L('أرسلنا رمز الدخول إلى بريدك.', 'Sign-in code sent to your email.'); }
+        catch (e) { msg.textContent = authErrorText(e); }
+      };
+      signIn.onclick = async () => {
+        try { await auth.verifyCode(email.value, code.value); render(); }
+        catch (e) { msg.textContent = authErrorText(e); }
+      };
+      box.append(h('div', { class: 'import-row' }, email, send), h('div', { class: 'import-row' }, code, signIn), msg);
+    } else {
+      const sync = h('button', { type: 'button', class: 'primary' }, t('player.sync'));
+      const out = h('button', { type: 'button' }, t('player.signOut'));
+      sync.onclick = async () => {
+        msg.textContent = L('نزامن…', 'Syncing…');
+        try {
+          const r = await syncWithSupabase({
+            url: supaUrl, anonKey: anon, token: () => auth.accessToken(),
+            allRecords, allReports, saveRecord, saveReport,
+          }, personKey);
+          msg.textContent = L(`تمت المزامنة: رُفعت ${r.uploaded} ونُزّلت ${r.downloaded}.`, `Synced: ${r.uploaded} up, ${r.downloaded} down.`);
+          if (r.downloaded) rerender();
+        } catch { msg.textContent = L('تعذّرت المزامنة الآن.', 'Sync failed for now.'); }
+      };
+      out.onclick = async () => { await auth.signOut(); render(); };
+      box.append(h('p', {}, auth.session.user.email ?? ''), h('div', { class: 'import-row' }, sync, out), msg);
+    }
+  };
+  render();
+  return box;
+}
 
 function playersView(players: PlayerEntry[]): void {
-  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), status, importPanel((n) => afterImport(n)));
+  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), peopleBar(), status, importPanel((n) => afterImport(n)));
   if (!players.length) {
     root.append(h('section', { class: 'empty' },
       h('p', {}, t('player.empty')),
@@ -109,6 +242,13 @@ function playersView(players: PlayerEntry[]): void {
   }
   const list = h('section', { class: 'players' });
   for (const p of players) {
+    const prof = profileOf(p.key);
+    if (prof && isLocked(prof, unlocked)) {
+      // A locked record shows its name only: no statistics for anyone else to read.
+      list.append(h('a', { class: 'player-card', href: url({ p: p.key }) },
+        h('b', {}, `🔒 ${p.name}`), h('span', {}, t('player.locked'))));
+      continue;
+    }
     const w = p.games.filter((g) => outcome(g, sideOf(g, p.key)!) === 'win').length;
     const d = p.games.filter((g) => outcome(g, sideOf(g, p.key)!) === 'draw').length;
     const accs = p.games.map((g) => g.review?.sides[sideOf(g, p.key)!].accuracy).filter((x): x is number => x != null);
@@ -147,7 +287,9 @@ const ADVICE: Record<MistakeKind, string> = {
 };
 
 function playerView(p: PlayerEntry): void {
-  root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player', text: t('player.allPlayers') }), status);
+  const prof = profileOf(p.key);
+  root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player', text: t('player.allPlayers') }),
+    peopleBar(p.key), ...(prof ? [pinControls(prof), accountPanel(p.key)] : []), status);
   const games = p.games;
   const sides = games.map((g) => sideOf(g, p.key)!);
   const outs = games.map((g, i) => outcome(g, sides[i]!));
@@ -373,15 +515,26 @@ function confirmDelete(b: HTMLButtonElement): boolean {
 
 async function main(): Promise<void> {
   let records = await allRecords();
+  // Migrate every existing player (including «أنا») to a local profile, losing nothing.
+  profiles = migrateProfiles(records, await allProfiles().catch(() => []));
+  for (const p of profiles) await saveProfile(p).catch(() => undefined);
   const render = () => {
     const players = groupPlayers(records);
     const key = params.get('p');
-    const p = key ? players.find((x) => x.key === playerKey(key)) : undefined;
+    let p = key ? players.find((x) => x.key === playerKey(key)) : undefined;
+    if (!p && key) {
+      const prof = profileOf(playerKey(key));
+      if (prof) p = { name: prof.name, key: prof.key, games: [] };
+    }
     if (!p) { playersView(players); return; }
+    const prof = profileOf(p.key);
+    if (prof && isLocked(prof, unlocked)) { lockScreen(prof); return; }
+    localStorage.setItem('arab-chess:active-person', p.key);
     const gid = params.get('g');
     const g = gid ? p.games.find((x) => x.id === gid) : undefined;
     if (g) void gameView(p, g); else playerView(p);
   };
+  rerender = render;
   const reload = () => { void allRecords().then((r) => { records = r; render(); }); };
   afterImport = () => {
     void allRecords().then(async (r) => {
