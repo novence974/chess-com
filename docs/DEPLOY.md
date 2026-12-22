@@ -1,3 +1,53 @@
+# نشر الموقع مجاناً · Free website hosting
+
+## الأساسي: Cloudflare Pages (مجاني، بلا بطاقة)
+
+الموقع ثابت بالكامل، فيُستضاف مجاناً على Cloudflare Pages بنطاق `*.pages.dev` ونشر تلقائي مع كل دفع إلى `main`. حدود الخطة المجانية الرسمية (تحققنا منها في 2026-12-22 من وثائق Cloudflare): ٥٠٠ بناء شهرياً، بناء واحد في الوقت نفسه، ٢٠٬٠٠٠ ملف للموقع، ٢٥MiB كحد أقصى للملف الواحد، وطلبات الملفات الثابتة غير مقيدة بعدّاد نقل. موقعنا اليوم نحو ٣٢٢ ملفاً وأكبرها نحو ٣٫٢MB، فهو داخل الحدود بكثير. المصدر: https://developers.cloudflare.com/pages/platform/limits/
+
+خطوات صاحب الحساب مرة واحدة:
+
+١. أنشئ حساباً مجانياً على https://dash.cloudflare.com (بلا بطاقة).
+٢. من القائمة: **Workers & Pages** ثم **Create** ثم **Pages** ثم **Connect to Git**، واربط GitHub واختر مستودع `novence974/chess-com`.
+٣. إعدادات البناء بالضبط:
+   - Project name: `arab-chess` (يصير الرابط `https://arab-chess.pages.dev`)
+   - Production branch: `main`
+   - Framework preset: `None`
+   - Build command: `npm run build`
+   - Build output directory: `apps/web/dist`
+   - Root directory: `/` (اتركه فارغاً)
+٤. متغيرات البيئة (اختيارية لكن موصى بها): `NODE_VERSION` = `22`. لا أسرار مطلوبة للموقع الثابت؛ متغيرات `VITE_*` الخاصة بالخادم والحسابات تُضاف لاحقاً عند تشغيلهما.
+٥. اضغط **Save and Deploy**، وانتظر البناء، ثم افتح رابط `pages.dev` وجرّب اللعب وتبديل 2D/3D.
+
+ملف `wrangler.toml` في جذر المستودع يوثّق اسم المشروع ومجلد الإخراج لمن يفضّل النشر بأداة Wrangler.
+
+## الاحتياطي: GitHub Pages
+
+ملف `.github/workflows/deploy-pages.yml` ينشر الموقع نفسه إلى https://novence974.github.io/chess-com/ مع كل دفع إلى `main`، بعد تفعيل مرة واحدة من **Settings > Pages > Build and deployment > Source: GitHub Actions**. البناء يستخدم مساراً نسبياً (`base: './'`) فيعمل من المسار الفرعي ومن جذر النطاق معاً.
+
+---
+
+## English summary
+
+Primary free host: **Cloudflare Pages** (no card, `*.pages.dev`, auto-deploy from GitHub).
+Official free-plan limits checked 2026-12-22: 500 builds/month, 1 concurrent build,
+20,000 files per site, 25 MiB per file, unmetered static requests. This site is about
+322 files with a largest file of about 3.2 MB, well inside the limits.
+Source: https://developers.cloudflare.com/pages/platform/limits/
+
+Owner steps once: create a free Cloudflare account, Workers & Pages > Create > Pages >
+Connect to Git, pick `novence974/chess-com`, then set project name `arab-chess`,
+production branch `main`, framework preset `None`, build command `npm run build`,
+output directory `apps/web/dist`, root directory `/`, and environment variable
+`NODE_VERSION=22`. No secrets are needed for the static site. Save and Deploy, then
+open `https://arab-chess.pages.dev`.
+
+Backup host: **GitHub Pages** via `.github/workflows/deploy-pages.yml` at
+https://novence974.github.io/chess-com/ after enabling Settings > Pages > Source:
+GitHub Actions once. The relative Vite base (`./`) makes the same build work from a
+subpath and from a domain root.
+
+---
+
 # تشغيل خادم المباريات وقاعدة البيانات
 
 > **لصاحب المشروع:** الخطوات المطلوبة منك بالترتيب في [CONNECT.md](CONNECT.md). هذا الملف مرجع تقني.

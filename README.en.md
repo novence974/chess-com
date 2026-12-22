@@ -2,6 +2,8 @@
 
 [العربية](README.md) · [License](LICENSE) · [Contributing](CONTRIBUTING.md)
 
+**▶ Try it now, free in your browser: https://novence974.github.io/chess-com/** — no install and no account, on desktop and mobile. Primary hosting is free Cloudflare Pages (`arab-chess.pages.dev`) with the backup link above; deployment steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 An open-source Arabic chess platform, built for Arabic speakers everywhere: play against the computer, a friend, or online, and learn for free in Arabic, from the browser on desktop and mobile.
 
 It has a fast competitive 2D board and a realistic 3D over-the-board table, and you can switch between them mid-game without losing the clock or the move list. Learning is always free: openings explained in Arabic, more than 4,600 tactical puzzles, game analysis by the project's own chess engine (Arab Engine), and a personal coach that tracks your mistakes and trains you on them.

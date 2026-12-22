@@ -1,0 +1,7 @@
+# Cloudflare Pages (primary free host, no card required).
+# Dashboard build settings: build command `npm run build`,
+# output directory `apps/web/dist`, root directory `/`, Node 22.
+# See docs/DEPLOY.md for the step-by-step setup (Arabic first).
+name = "arab-chess"
+compatibility_date = "2026-12-22"
+pages_build_output_dir = "apps/web/dist"
