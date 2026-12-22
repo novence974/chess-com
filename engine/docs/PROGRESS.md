@@ -3,7 +3,7 @@
 Program: make محرك العرب (Arab Engine, `engine/`) beat Stockfish 19 head-to-head under equal conditions.
 The owner's mission brief (phases 0-5, rules, final exam) was given for an engine called Hyperion; the owner
 asked to run the same program on محرك العرب in this repository. Rules that apply unchanged: measured results
-only, SPRT for every functional change, games ledger, proprietary code and self-generated data only.
+only, SPRT for every functional change, games ledger, open-source (MIT) code and self-generated data only.
 
 Adaptations for this engine (Rust, not C++):
 - "Emscripten WASM build" = the `wasm32-unknown-unknown` build (`npm run engine:wasm`). There is no

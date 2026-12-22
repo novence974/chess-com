@@ -4,7 +4,9 @@ version = "3.0.0"
 edition = "2021"
 description = "محرك العرب: an original chess engine for شطرنج العرب, written from scratch"
 publish = false
-license-file = "../LICENSE"
+license = "MIT"
+authors = ["novence974"]
+repository = "https://github.com/novence974/chess-com"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

@@ -1,6 +1,7 @@
 {
   "name": "arab-chess",
   "private": true,
+  "license": "MIT",
   "description": "شطرنج العرب (Arab Chess): Arab chess platform: own engine, analysis, coaching, 2D/3D play",
   "workspaces": [
     "packages/*",
@@ -28,5 +29,6 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "author": "novence974"
 }

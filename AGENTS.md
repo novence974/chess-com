@@ -1,4 +1,4 @@
-# Notes for novence974 sessions
+# Developer notes (novence974)
 
 - Roadmap tracker: `roadmap/arab-chess-roadmap.html` (see `roadmap/README.md`). With every PR you merge,
   update the task statuses in `SEED.phases`, prepend an entry to `SEED.log`, and set `SEED.updated` to today.

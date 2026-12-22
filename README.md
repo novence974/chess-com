@@ -4,6 +4,8 @@
 
 Realistic 3D over-the-board chess for desktop and mobile browsers (Babylon.js + TypeScript), later wrapped for Android/iOS with Capacitor.
 
+**مفتوح المصدر برخصة MIT** — Copyright (c) 2026 novence974. Open source under the [MIT License](LICENSE); contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 **الحالة:** التحول إلى منصة «شطرنج العرب 2.0» بسبعة مسارات وفق الوثيقة التأسيسية المعتمدة. المعمارية في [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)، وسجل الإنجاز لكل مسار في [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 الجديد في 2.0 حتى الآن: نظام تحليل خاص بعشر درجات للنقلات وكشف الأنماط التكتيكية وتقارير بإصدار، مدرب شخصي بذاكرة أخطاء وتكرار متباعد وخطة تدريب، وخادم مباريات خاص بساعة الخادم ومطابقة وتصنيف Glicko-2 (لم يُنشر بعد).
@@ -57,7 +59,7 @@ npm start -w @arab-chess/server   # خادم المباريات على :8787
 
 ## النشر للتجربة على الجوال
 
-الموقع ثابت بالكامل بعد البناء. أسهل طريقة: ربط المستودع الخاص بـ Vercel أو Netlify أو Cloudflare Pages (مجانية وتدعم المستودعات الخاصة)، فيُنشر تلقائياً مع كل دفع إلى `main`.
+الموقع ثابت بالكامل بعد البناء. أسهل طريقة: ربط المستودع بـ Vercel أو Netlify أو Cloudflare Pages، فيُنشر تلقائياً مع كل دفع إلى `main`.
 
 - **Vercel:** استيراد المستودع، والإعدادات تُقرأ من `vercel.json`.
 - **Netlify:** استيراد المستودع، والإعدادات تُقرأ من `netlify.toml`.
@@ -65,6 +67,7 @@ npm start -w @arab-chess/server   # خادم المباريات على :8787
 
 ## التراخيص
 
-- الكود: مغلق المصدر، جميع الحقوق محفوظة.
-- المحرك: «محرك العرب»، كود أصلي مملوك للمشروع، بلا Stockfish وبلا GPL. انظر `engine/README.md` و`docs/decisions.md`.
-- الأصول: انظر `ASSETS_LICENSES.md`.
+- الكود: مفتوح المصدر برخصة [MIT](LICENSE)، وحقوق النشر محفوظة لـ novence974. تقدر تستخدمه وتعدّله وتوزّعه وحتى تجارياً، بشرط إبقاء إشعار حقوق النشر والرخصة.
+- المحرك: «محرك العرب» مشمول برخصة MIT نفسها، بلا Stockfish وبلا GPL في كود المشروع. انظر `engine/README.md` و`engine/docs/LICENSES.md`.
+- الأصول والبيانات الخارجية تبقى برخصها الأصلية ولا تشملها MIT: مجسم القطع CC BY 4.0 مع النسبة لأصحابه، وHDRI وبيانات Lichess (الافتتاحيات والألغاز) CC0. انظر `ASSETS_LICENSES.md`.
+- برامج GPL الخارجية (مثل Stockfish) ليست جزءاً من هذا المشروع ولا تُوزَّع معه؛ تُستخدم فقط كعمليات منفصلة للاختبار أو التحليل عند الحاجة.

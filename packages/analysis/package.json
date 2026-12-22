@@ -2,6 +2,7 @@
   "name": "@arab-chess/analysis",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Track 2 (Analysis Intelligence): expected score, move classification, tactical motifs, Arabic explanations and versioned game reports. Engine-agnostic: it consumes evaluations, it never searches.",
   "main": "src/index.ts",

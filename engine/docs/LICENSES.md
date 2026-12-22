@@ -1,6 +1,6 @@
 # Dependencies and licenses
 
-محرك العرب (Arab Engine) is proprietary. It is written from scratch; no code, tables, data or networks from any other engine.
+محرك العرب (Arab Engine) is open source under the MIT License (Copyright (c) 2026 novence974; see `../../LICENSE`). It is written from scratch; no code, tables, data or networks from any other engine.
 
 | Component | Use | License |
 |---|---|---|

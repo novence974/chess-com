@@ -2,6 +2,7 @@
   "name": "@arab-chess/server",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Tracks 3 and 6: the authoritative game server. Guests and Supabase Auth accounts, live games over WebSocket with server-owned clocks, matchmaking, invitations, Glicko-2 ratings, post-game analysis with a UCI engine (Stockfish 19) as a separate process, and storage behind an interface (memory or Postgres/Supabase).",
   "scripts": {

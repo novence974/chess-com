@@ -4,7 +4,7 @@ name: Preview deploy (engine branch)
 # Production stays on deploy-netlify.yml (main only). The preview URL is printed in the job summary.
 on:
   push:
-    branches: ['novence974/project-thread-ne16yu']
+    branches: ['preview/**']
   workflow_dispatch:
 
 jobs:

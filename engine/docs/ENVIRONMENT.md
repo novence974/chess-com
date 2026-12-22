@@ -1,6 +1,6 @@
 # Environment (probed 2026-12-10)
 
-Session machine: a novence974 Code cloud container (ephemeral: anything not pushed to git is lost).
+Session machine: a cloud container (ephemeral: anything not pushed to git is lost).
 
 | Item | Value |
 |---|---|
@@ -16,5 +16,5 @@ Session machine: a novence974 Code cloud container (ephemeral: anything not push
 ## Network and policy limits that shape the program
 
 - GitHub, npm and crates.io are reachable through the session proxy; other hosts may be blocked (the deployed site was).
-- **Building or running third-party programs downloaded from the internet (fastchess, cutechess-cli, Stockfish, anchor engines) was refused by the session's safety policy.** Until the owner allows it (a permission rule for Bash in novence974 Code settings) or the work runs on the owner's own machines, the only harness is our own `arab-match`, and no absolute (CCRL-scale) rating or Stockfish match can be measured here.
+- **Building or running third-party programs downloaded from the internet (fastchess, cutechess-cli, Stockfish, anchor engines) was refused by the session's safety policy.** Until the owner allows it (a permission rule for Bash in the session settings) or the work runs on the owner's own machines, the only harness is our own `arab-match`, and no absolute (CCRL-scale) rating or Stockfish match can be measured here.
 - 4 cores: concurrency 3 for matches (physical cores - 1).
