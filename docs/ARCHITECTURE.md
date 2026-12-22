@@ -75,3 +75,14 @@ npm start -w @arab-chess/server   # الخادم على :8787 (Node 22، ذاك�
 - الخادم يحفظ في الذاكرة حتى يُربط مشروع Supabase. الجداول جاهزة في `apps/server/db/schema.sql`.
 - عتبات التصنيف ومعامل النتيجة المتوقعة غير معايرة على مباريات حقيقية. المعايرة تحتاج قياس قوة المحرك أولاً (خيط تقوية المحرك).
 - التطبيق لا يتصل بخادمنا بعد: اللعب الأونلاين الحالي عبر Lichess. الربط يأتي مع النشر.
+
+---
+
+## English summary
+
+Arab Chess is a monorepo: `packages/chess-core` (rules, FEN/PGN), `packages/game-controller`
+(session, clock, save/restore), `packages/engine` plus `engine/` (Arab Engine, Rust to
+WebAssembly), `packages/analysis` and `packages/coach` (move analysis and the personal
+coach), `packages/rating` (Glicko-2), `packages/protocol` (validated network messages),
+`packages/render` (Babylon.js 3D), `apps/web` (the Vite browser app), and `apps/server`
+(Node + WebSocket game server). The Arabic text above is the reference.

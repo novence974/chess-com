@@ -132,3 +132,13 @@ Cloud Run يشغّل الخادمين ويطفئهما عندما لا يحتا�
 ## اختياري لاحقاً: الدخول بحساب Google
 
 يحتاج مشروعاً في Google Cloud وربطه في Supabase من **Authentication ← Providers ← Google**. أجهّز لك خطواته عندما تريد.
+
+---
+
+## English summary
+
+Owner checklist (about 30 minutes): create a Supabase project, create a Google Cloud
+project and run one setup command, copy six values into GitHub secrets, then deployment
+and table creation happen automatically. After that the site gains email sign-in, saved
+games in your account, rated play on the project servers, and server-side analysis.
+The Arabic steps above are the reference.

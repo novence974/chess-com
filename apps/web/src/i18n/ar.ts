@@ -58,7 +58,19 @@ export const ar = {
   'on.abort': 'إلغاء المباراة',
   // settings
   'set.sfx': 'أصوات القطع والساعة', 'set.amb': 'أجواء القاعة', 'set.theme2d': 'ألوان اللوحة ثنائية الأبعاد', 'set.coords': 'إظهار الإحداثيات',
-  'set.premove': 'السماح بالنقلة المسبقة', 'set.anim2d': 'حركة القطع في 2D',
+  'set.premove': 'السماح بالنقلة المسبقة', 'set.anim2d': 'حركة القطع في 2D', 'set.language': 'اللغة / Language',
+  // nav & home chrome
+  'nav.play': 'العب', 'nav.puzzles': 'الألغاز', 'nav.learn': 'تعلّم', 'nav.watch': 'شاهد',
+  'nav.players': 'اللاعبون', 'nav.more': 'المزيد', 'nav.settings': 'الإعدادات', 'nav.gallery': 'القاعات والأطقم',
+  'nav.account': 'حسابي', 'nav.install': 'ثبّت التطبيق', 'nav.quick': 'لعب سريع ١٠ دقائق', 'nav.bots': 'ضد الكمبيوتر',
+  'nav.friend': 'مع صديق على نفس الجهاز', 'nav.resume': 'استكمل مباراتك', 'nav.allPuzzles': 'كل الألغاز',
+  'nav.daily': 'لغز اليوم', 'nav.mistakes': 'مراجعة أخطائي', 'nav.openings': 'الافتتاحيات', 'nav.analysis': 'التحليل',
+  'nav.coach': 'مدربك الشخصي', 'nav.playersRecord': 'سجل اللاعبين وصفحاتهم', 'nav.import': 'استورد مبارياتك من Lichess وChess.com',
+  'nav.challenge': 'تحدَّ لاعباً عبر Lichess', 'home.title': 'العب شطرنج', 'home.start': 'ابدأ اللعب',
+  'home.onlineSub': 'ضد بشر حقيقيين عبر Lichess', 'home.botsSub': 'ثمانية مستويات بطابع بشري، حتى محرك العرب كاملاً',
+  'home.friend': 'مع صديق', 'home.friendSub': 'على نفس الجهاز، ولكل لاعب صفحته',
+  'home.mode2d': '2D تنافسي', 'home.mode3d': '3D طاولة حقيقية', 'home.playersRecord': 'سجل اللاعبين',
+  'home.playersSub': 'أخطاء كل لاعب وتصحيحها، ومدربك الشخصي', 'home.install': 'ثبّت التطبيق على جهازك',
   // shared
   'back': 'رجوع', 'close': 'إغلاق', 'white': 'الأبيض', 'black': 'الأسود', 'loading': 'جارٍ التحميل…',
 } as const;

@@ -62,3 +62,14 @@ npm run dev -w apps/web                        # ثم افتح ‎/?server=ws://
 مع Postgres محلي: `DATABASE_URL=postgres://… npm run migrate -w apps/server` ثم شغّل الخادم بنفس المتغير.
 اختبار المتجر يشغّل Postgres مؤقتاً بنفسه إن وُجد مثبتاً (`apps/server/src/store.test.ts`).
 اختبار Stockfish الحقيقي (`uci-process.test.ts`) يعمل إذا وُجد `stockfish` في PATH أو `STOCKFISH_PATH`، وإلا تُختبر الطبقة بمحرك UCI صغير بديل.
+
+---
+
+## English summary
+
+Technical reference for running the game server and database. Deployment is automated:
+GitHub Actions deploy two Google Cloud Run services from one image (the play server and an
+on-demand analysis service), with keyless Google sign-in via Workload Identity Federation.
+The owner provides a Supabase project and a Google Cloud project once; the step-by-step
+checklist is in [CONNECT.md](CONNECT.md). Secrets live in GitHub/hosting settings only,
+never in the repository. The Arabic text above is the reference.

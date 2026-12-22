@@ -1,4 +1,7 @@
-# Asset licenses
+# رخص الأصول · Asset licenses
+
+الأصول الخارجية تبقى برخصها الأصلية مع النسبة لأصحابها، ولا تشملها رخصة MIT الخاصة بكود المشروع وأصوله الأصلية.
+
 
 | Asset | Path | License | Attribution |
 | --- | --- | --- | --- |
@@ -10,3 +13,5 @@
 CC BY 4.0 requires visible credit: the app shows it in Settings.
 
 Third-party assets above keep their own licenses and are not covered by the MIT License that applies to the project's own code and original assets.
+
+بالعربية: مجسم القطع CC BY 4.0 ويتطلب نسبة ظاهرة لأصحابه (تظهر في إعدادات التطبيق)، وHDRI برخصة CC0، وأطقم 2D ومحرك العرب أصلية برخصة MIT.

@@ -51,3 +51,14 @@ engine/target/release/arab-match --engine ./arab-new --engine ./arab-old --tc 8+
 | 4 | دورات متكررة: بيانات أكثر (مليارات المواقع)، شبكات أكبر، تحسين البحث بـ SPRT | نحو 3300 إلى 3600 (طويل المدى، يحتاج حوسبة كبيرة) |
 
 ملاحظة: نسخة المتصفح أحادية الخيط وأبطأ من النسخة العادية، وشبكة NNUE ستزيد حجم الملف (عادة 10 إلى 40MB)، لذلك قد نوفر نسختين: خفيفة للجوال وكاملة للتحليل.
+
+---
+
+## English summary
+
+Arab Engine is an original chess engine written from scratch in Rust for Arab Chess. It
+contains no code, tables, or networks from Stockfish or any other engine, so it is fully
+owned by the project and covered by the MIT License. In the browser it compiles to
+WebAssembly (about 140KB) and runs in a Web Worker speaking UCI; the same code builds a
+native UCI program for strength testing. Move generation is verified with perft on six
+reference positions. The Arabic text above is the reference.

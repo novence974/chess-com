@@ -44,3 +44,11 @@
     - القيود المعروفة: اتصال المباراة يتجدد كل 60 دقيقة، وتأخر ثوانٍ عند أول دخول بعد هدوء، وحالة الغرف في الذاكرة لذلك نسخة واحدة.
     - تنبيه الميزانية لا يوقف الصرف، والسقف الفعلي هو حد النسخ.
     - Fly.io باقٍ احتياطاً يدوياً حتى تنجح التجربة، وOracle Always Free احتياط إن احتجنا خادماً دائماً.
+
+---
+
+## English summary
+
+Approved, fixed decisions for the project (architecture, server direction, art assets,
+and similar). The Arabic text above is the reference; change a decision by updating this
+file in the same pull request that implements the change.

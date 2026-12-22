@@ -11,7 +11,7 @@ import { Sound } from './sound';
 import { gpuReport, BoardHost, type BoardMode } from './board/host';
 import { buildThemePicker } from './board/theme-picker';
 import type { CameraView, GestureHandlers, PieceCode } from './board/types';
-import { t, applyStatic } from './i18n';
+import { t, applyStatic, setLanguage, getLanguage } from './i18n';
 import { LearnPanel, type Activity, type LearnCtx } from './learn/ctx';
 import { PuzzleTrainer, PUZZLE_CATS, type PuzzleCat } from './learn/puzzles';
 import { dueCards } from '@arab-chess/coach';
@@ -1415,6 +1415,12 @@ let installEvent: (Event & { prompt(): Promise<void> }) | null = null;
 let lastAutoChange = 0;
 
 function bindSettings() {
+  const language = $<HTMLSelectElement>('language');
+  language.value = getLanguage();
+  language.onchange = () => {
+    setLanguage(language.value);
+    store.set('language', language.value);
+  };
   const quality = $<HTMLSelectElement>('quality');
   quality.value = prefs.quality;
   quality.onchange = () => {
@@ -1827,6 +1833,7 @@ function bindNav() {
 // ---------------------------------------------------------------- boot
 
 async function boot() {
+  setLanguage(store.get<string>('language', 'ar'));
   applyStatic();
   const params = new URLSearchParams(location.search);
   host.onSwitch = onHostSwitch;

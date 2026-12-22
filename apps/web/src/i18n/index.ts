@@ -1,11 +1,17 @@
 /**
- * App copy lives in per-language dictionaries so new languages (and LTR layouts) can be
- * added without touching feature code. Arabic is the reference language.
+ * نصوص التطبيق في قواميس لكل لغة، والعربية هي المرجع، والإنجليزية كاملة بجانبها.
+ * App copy lives in per-language dictionaries; Arabic is the reference language and
+ * English is complete beside it. Switching sets <html lang/dir> (RTL for Arabic, LTR
+ * for English).
  * Static HTML uses data-i18n="key" (text) and data-i18n-aria="key" (aria-label).
  */
 import { ar, type Dict } from './ar';
+import { en } from './en';
 
-const DICTS: Record<string, { dir: 'rtl' | 'ltr'; dict: Dict }> = { ar: { dir: 'rtl', dict: ar } };
+const DICTS: Record<string, { dir: 'rtl' | 'ltr'; dict: Dict }> = {
+  ar: { dir: 'rtl', dict: ar },
+  en: { dir: 'ltr', dict: en },
+};
 let lang = 'ar';
 
 export type Key = keyof Dict;
@@ -14,6 +20,10 @@ export type Key = keyof Dict;
 export function t(key: Key, vars?: Record<string, string | number>): string {
   const s = (DICTS[lang]?.dict[key] ?? ar[key] ?? key) as string;
   return vars ? s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? '')) : s;
+}
+
+export function getLanguage(): string {
+  return lang;
 }
 
 export function setLanguage(l: string): void {

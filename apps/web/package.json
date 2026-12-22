@@ -10,7 +10,7 @@
     "prebuild": "node scripts/copy-engine.mjs",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "node --experimental-strip-types --no-warnings --test src/account/*.test.ts src/import/*.test.ts src/online/chat-notify.test.ts src/board/*.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test src/account/*.test.ts src/import/*.test.ts src/online/chat-notify.test.ts src/board/*.test.ts src/i18n/*.test.ts"
   },
   "dependencies": {
     "@arab-chess/chess-core": "*",
