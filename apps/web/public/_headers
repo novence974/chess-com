@@ -1,4 +1,15 @@
-# Netlify / Cloudflare Pages headers
+# Netlify / Cloudflare Pages headers — security first, then caching.
+# CSP allows only what the site uses: own assets, Google Fonts, Lichess,
+# Chess.com public API, Supabase (accounts, when configured) and WASM.
+# script-src keeps 'unsafe-inline' for the small pre-paint theme script in
+# index.html; everything else is locked to the origins below.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lichess.org https://www.chess.com; connect-src 'self' https://lichess.org https://explorer.lichess.ovh https://api.chess.com https://*.supabase.co wss://*.supabase.co; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self' https://lichess.org; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /packs/*
