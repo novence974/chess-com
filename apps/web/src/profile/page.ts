@@ -35,7 +35,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
   return e;
 }
 const link = (href: string, text: string, cls = '') => h('a', { href, class: cls }, text);
-const url = (q: Record<string, string>) => `player.html?${new URLSearchParams(q).toString()}`;
+const url = (q: Record<string, string>) => `player?${new URLSearchParams(q).toString()}`;
 const fmtDate = (t: number) => new Date(t).toLocaleString(getLanguage() === 'en' ? 'en' : 'ar', { dateStyle: 'medium', timeStyle: 'short' });
 const fmtDur = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? 'أقل من دقيقة' : m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? `${m} دقائق` : `${m} دقيقة`; };
 const pct = (v: number | null | undefined) => (v == null ? '–' : `${v.toFixed(1)}%`);
@@ -147,7 +147,7 @@ const ADVICE: Record<MistakeKind, string> = {
 };
 
 function playerView(p: PlayerEntry): void {
-  root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player.html', text: t('player.allPlayers') }), status);
+  root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player', text: t('player.allPlayers') }), status);
   const games = p.games;
   const sides = games.map((g) => sideOf(g, p.key)!);
   const outs = games.map((g, i) => outcome(g, sides[i]!));
@@ -400,4 +400,11 @@ async function main(): Promise<void> {
   void reviewPending(records, reload);
 }
 
-void main();
+void main().catch((err) => {
+  root.replaceChildren(header(t('player.mistakesTitle')),
+    h('section', { class: 'empty' },
+      h('p', {}, L('تعذّر فتح سجلّك المحلي. جرّب تحديث الصفحة، وإن استمرت المشكلة فمتصفحك يحجب التخزين المحلي.', 'Your local record could not be opened. Try reloading; if it persists, your browser is blocking local storage.')),
+      h('p', { class: 'note' }, String((err as Error)?.message ?? err)),
+      link('./player', L('إعادة المحاولة', 'Retry'), 'button primary'),
+      link('./', t('player.playNow'), 'button')));
+});

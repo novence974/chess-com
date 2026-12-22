@@ -562,7 +562,7 @@ async function archiveGame(s: GameSession, r: GameResult): Promise<void> {
 function openPlayerPage() {
   sound.ui();
   const q = lastRecord ? `?${new URLSearchParams({ p: playerKey(lastRecord.player), g: lastRecord.id })}` : '';
-  location.href = `player.html${q}`;
+  location.href = `./player${q}`;
 }
 
 async function endGame(r: GameResult) {
@@ -1509,7 +1509,7 @@ function bindUi() {
   $('reviewBtn').onclick = () => { closeSheets(); host.setCameraView(VIEWS[viewIdx]![0]); };
   $('resultAnalyzeBtn').onclick = () => analyseCurrent();
   $('playerPageBtn').onclick = () => openPlayerPage();
-  $('playersBtn').onclick = () => { sound.ui(); location.href = 'player.html'; };
+  $('playersBtn').onclick = () => { sound.ui(); location.href = './player'; };
   $('analyzeBtn').onclick = () => analyseCurrent();
   $('galleryBtn').onclick = () => { sound.ui(); void openGallery(); };
   $('galleryBtn2').onclick = $('galleryBtn').onclick;
@@ -1769,8 +1769,8 @@ function go(action: string) {
     }
     case 'openings': atHome(); $('openingsBtn').click(); break;
     case 'analysis': atHome(); $('analysisBtn').click(); break;
-    case 'coach': case 'players': saveGame(); location.href = 'player.html'; return;
-    case 'import': saveGame(); location.href = 'player.html?import=1'; return;
+    case 'coach': case 'players': saveGame(); location.href = './player'; return;
+    case 'import': saveGame(); location.href = './player?import=1'; return;
     case 'account': account?.open(); break;
     case 'gallery': $('galleryBtn').click(); break;
     case 'settings': $('homeSettingsBtn').click(); break;
