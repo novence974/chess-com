@@ -2,8 +2,8 @@
 // Hashed build assets are cache-first; packs, engine and fonts are stale-while-revalidate;
 // the page itself is network-first so updates arrive on the next launch.
 // Caching is always best-effort: a cache failure must never fail the request itself.
-const CACHE = 'arab-chess-v10';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'arab-chess-v11';
+const SHELL = ['./', './index.html', './player.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 const put = async (req, res) => {
   try {
@@ -47,7 +47,8 @@ const networkFirst = async (req) => {
     void put(req, res);
     return res;
   } catch {
-    return (await match(req)) || (await match('./index.html'))
+    const fallback = /\/player(\.html)?$/.test(new URL(req.url).pathname) ? './player.html' : './index.html';
+    return (await match(req)) || (await match(fallback))
       || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 };
@@ -63,7 +64,7 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.endsWith('/version.json')) return;
   if (url.origin === location.origin) {
     if (url.pathname.includes('/assets/')) { guard(cacheFirst(req)); return; }
-    if (/\/(packs|arab-engine|env|vendor|icons)\//.test(url.pathname)) { guard(staleWhileRevalidate(req)); return; }
+    if (/\/(packs|arab-engine|env|vendor|icons|data)\//.test(url.pathname)) { guard(staleWhileRevalidate(req)); return; }
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') guard(staleWhileRevalidate(req));

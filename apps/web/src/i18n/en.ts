@@ -191,7 +191,6 @@ export const en: Dict = {
   'set.diag': 'Graphics diagnostics',
   'set.copyDetails': 'Copy details',
   'set.ios': 'To install on iPhone: Share, then “Add to Home Screen”.',
-  'set.archive': 'Previous version of the site (temporary archive)',
   'theme.green': 'Classic green',
   'theme.arabesque': 'Arabesque',
   'theme.walnut': 'Warm wood',

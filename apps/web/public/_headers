@@ -26,5 +26,11 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/player
+  Cache-Control: no-cache
+/player.html
+  Cache-Control: no-cache
+/data/*
+  Cache-Control: public, max-age=86400
 /version.json
   Cache-Control: no-store

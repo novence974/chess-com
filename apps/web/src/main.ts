@@ -1949,7 +1949,7 @@ async function ensureLatestBuild() {
     if (!live || live === __APP_VERSION__) { sessionStorage.removeItem('arab-chess:reloaded-for'); return; }
     if (sessionStorage.getItem('arab-chess:reloaded-for') === live) return; // tried once already this session
     sessionStorage.setItem('arab-chess:reloaded-for', live);
-    // Fetch the new service worker and reload; nothing is wiped here. The previous site stays at ./archive/v1/.
+    // Fetch the new service worker and reload; nothing is wiped here.
     const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
     await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
     location.reload();
