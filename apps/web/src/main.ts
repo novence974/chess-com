@@ -1782,7 +1782,7 @@ const GO_GROUP: Record<string, NavGroup> = {
   quick: 'play', online: 'play', bots: 'play', friend: 'play', resume: 'play',
   puzzles: 'puzzles', daily: 'puzzles', mistakes: 'puzzles',
   openings: 'learn', analysis: 'learn', coach: 'learn',
-  players: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more',
+  players: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more', connectEngine: 'more',
 };
 const QUICK_TCS = ['1+0', '3+2', '5+0', '10+0', '15+10', '30+20'];
 
@@ -1817,6 +1817,7 @@ function go(action: string) {
     case 'coach': case 'players': saveGame(); location.href = './player'; return;
     case 'import': saveGame(); location.href = './player?import=1'; return;
     case 'games': saveGame(); location.href = './player?view=games'; return;
+    case 'connectEngine': saveGame(); location.href = './connect'; return;
     case 'account': account?.open(); break;
     case 'gallery': $('galleryBtn').click(); break;
     case 'settings': $('homeSettingsBtn').click(); break;

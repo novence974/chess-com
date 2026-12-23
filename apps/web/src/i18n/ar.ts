@@ -61,7 +61,7 @@ export const ar = {
   'set.premove': 'السماح بالنقلة المسبقة', 'set.anim2d': 'حركة القطع في 2D', 'set.language': 'اللغة / Language',
   // nav & home chrome
   'nav.play': 'العب', 'nav.puzzles': 'الألغاز', 'nav.learn': 'تعلّم', 'nav.watch': 'شاهد',
-  'nav.players': 'اللاعبون', 'nav.more': 'المزيد', 'nav.settings': 'الإعدادات', 'nav.gallery': 'القاعات والأطقم',
+  'nav.players': 'اللاعبون', 'nav.more': 'المزيد', 'nav.settings': 'الإعدادات', 'nav.connectEngine': 'اربط محركك', 'nav.gallery': 'القاعات والأطقم',
   'nav.account': 'حسابي', 'nav.install': 'ثبّت التطبيق', 'nav.quick': 'لعب سريع ١٠ دقائق', 'nav.bots': 'ضد الكمبيوتر',
   'nav.friend': 'مع صديق على نفس الجهاز', 'nav.resume': 'استكمل مباراتك', 'nav.allPuzzles': 'كل الألغاز',
   'nav.daily': 'لغز اليوم', 'nav.mistakes': 'مراجعة أخطائي', 'nav.openings': 'الافتتاحيات', 'nav.analysis': 'التحليل',

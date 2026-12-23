@@ -64,7 +64,7 @@ export const en: Dict = {
   'set.premove': 'Allow premoves', 'set.anim2d': 'Piece movement in 2D', 'set.language': 'Language / اللغة',
   // nav & home chrome
   'nav.play': 'Play', 'nav.puzzles': 'Puzzles', 'nav.learn': 'Learn', 'nav.watch': 'Watch',
-  'nav.players': 'Players', 'nav.more': 'More', 'nav.settings': 'Settings', 'nav.gallery': 'Rooms and sets',
+  'nav.players': 'Players', 'nav.more': 'More', 'nav.settings': 'Settings', 'nav.connectEngine': 'Connect your engine', 'nav.gallery': 'Rooms and sets',
   'nav.account': 'My account', 'nav.install': 'Install the app', 'nav.quick': 'Quick game, 10 minutes', 'nav.bots': 'Against the computer',
   'nav.friend': 'With a friend on this device', 'nav.resume': 'Resume your game', 'nav.allPuzzles': 'All puzzles',
   'nav.daily': 'Daily puzzle', 'nav.mistakes': 'Review my mistakes', 'nav.openings': 'Openings', 'nav.analysis': 'Analysis',
