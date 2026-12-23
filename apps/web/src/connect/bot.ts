@@ -23,6 +23,12 @@ export function shouldAccept(c: ChallengeLike): boolean {
   return true;
 }
 
+/** Auto-accept an incoming challenge only inside the rating policy and
+ * only while no live game is running. */
+export function canAccept(c: ChallengeLike, inLiveGame: boolean): boolean {
+  return !inLiveGame && shouldAccept(c);
+}
+
 export interface MatchFormat {
   label: string; speed: Speed | 'correspondence';
   limit?: number; inc?: number; daysPerTurn?: number;

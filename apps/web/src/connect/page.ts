@@ -7,7 +7,7 @@
  */
 import { sealVault, openVault, type VaultData } from './vault.js';
 import {
-  shouldAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
+  canAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
@@ -280,8 +280,8 @@ async function matchmake(): Promise<void> {
         if (started) break;
       }
       if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
-        log('لم يقبل أي بوت هذه الجولة؛ إعادة البحث بعد ٣ دقائق');
-        await sleep(3 * 60_000);
+        log('لم يقبل أي بوت هذه الجولة؛ إعادة البحث بعد ٣٠ ثانية');
+        await sleep(30_000);
       }
     }
   } finally { matchmaking = false; }
@@ -304,7 +304,7 @@ async function start(): Promise<void> {
         void (async () => {
           if (e.type === 'challenge') {
             const c = e.challenge as ChallengeLike & { challenger?: { name?: string } };
-            if (shouldAccept(c)) {
+            if (canAccept(c, realtimeGames.size > 0)) {
               await apiJson(`/api/challenge/${c.id}/accept`, form({}));
               log(`قبل تحدي ${c.challenger?.name ?? ''}`);
             } else {

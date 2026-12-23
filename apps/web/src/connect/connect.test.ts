@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sealVault, openVault } from './vault.ts';
 import {
-  shouldAccept, sideToMove, movetimeMs, speedFor, parseOnlineBots, rankBots,
+  shouldAccept, canAccept, sideToMove, movetimeMs, speedFor, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats,
 } from './bot.ts';
 
@@ -29,6 +29,8 @@ test('challenge policy: standard, every speed, rated and casual', () => {
   assert.equal(shouldAccept({ ...base, challenger: { rating: 3801 } }), false);
   assert.equal(shouldAccept({ ...base, challenger: { rating: 2600 } }), true);
   assert.equal(shouldAccept({ ...base, challenger: { rating: 3800 } }), true);
+  assert.equal(canAccept(base, false), true);
+  assert.equal(canAccept(base, true), false, 'no new game while a live game is running');
 });
 
 test('auto-matchmaking: formats cover every allowed speed, owner clock first', () => {
