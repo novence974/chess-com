@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اربط محركك — شطرنج العرب</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #10131a; color: #e8e6df; line-height: 1.9; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-size: 28px; } a { color: #d9b45b; }
+  .card { background: #171c28; border: 1px solid #333a4a; border-radius: 12px; padding: 16px; margin: 16px 0; }
+  label { display: block; margin: 10px 0 4px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #333a4a; background: #0d1017; color: #e8e6df; font-size: 16px; }
+  input[type="checkbox"] { width: auto; }
+  button { padding: 10px 18px; margin: 8px 4px 8px 0; border: 0; border-radius: 8px; background: #d9b45b; color: #171106; font-size: 16px; font-weight: 700; cursor: pointer; }
+  button.ghost { background: #232a3b; color: #e8e6df; }
+  button.danger { background: #7a2e2e; color: #fff; }
+  #status { font-weight: 700; }
+  #log { font-size: 14px; max-height: 260px; overflow: auto; }
+  #log div { border-bottom: 1px solid #232a3b; padding: 4px 0; }
+  .note { background: #1a1f2b; border-inline-start: 4px solid #d9b45b; padding: 10px 14px; border-radius: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">← شطرنج العرب</a></p>
+  <h1>اربط محركك</h1>
+  <p>صفحة صاحب الموقع: محرك العرب يلعب من هذا التبويب ضد بوتات ولاعبي
+  Lichess بالربط الرسمي (Bot API)، بالأزرار فقط — بلا كود وبلا أوامر.</p>
+  <p id="status" role="status"></p>
+
+  <section class="card" id="lockPanel">
+    <h2 id="lockTitle">قفل صاحب الموقع</h2>
+    <p>كلمة سرك تشفّر التوكن والإعدادات على جهازك (PBKDF2 + AES-GCM).
+    بدونها الصفحة مقفلة حتى لو وصلها أحد، ولا شيء يُرسل لأي خادم.</p>
+    <label for="password">كلمة السر</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <div id="password2Wrap">
+      <label for="password2">أعد كلمة السر</label>
+      <input id="password2" type="password" autocomplete="new-password">
+    </div>
+    <button id="unlockBtn" type="button">فتح</button>
+  </section>
+
+  <section class="card" id="panel" hidden>
+    <h2>التشغيل</h2>
+    <p id="account">الحساب: —</p>
+    <p id="tokenState"></p>
+    <label for="token">توكن Lichess بصلاحية bot:play (يُلصق مرة واحدة ويُحفظ مشفراً)</label>
+    <input id="token" type="password" autocomplete="off" placeholder="lip_…">
+    <button id="saveTokenBtn" type="button">حفظ التوكن مشفراً</button>
+    <button id="upgradeBtn" type="button" class="ghost" hidden>ترقية الحساب إلى BOT (نهائية)</button>
+
+    <div class="row">
+      <div>
+        <label for="limitSel">وقت المباراة</label>
+        <select id="limitSel">
+          <option value="60">دقيقة</option>
+          <option value="180" selected>٣ دقائق</option>
+          <option value="300">٥ دقائق</option>
+          <option value="600">١٠ دقائق</option>
+          <option value="900">١٥ دقيقة</option>
+        </select>
+      </div>
+      <div>
+        <label for="incSel">الزيادة لكل نقلة</label>
+        <select id="incSel">
+          <option value="0">بدون زيادة</option>
+          <option value="2" selected>ثانيتان</option>
+          <option value="5">٥ ثوانٍ</option>
+          <option value="10">١٠ ثوانٍ</option>
+        </select>
+      </div>
+    </div>
+    <label><input id="ratedToggle" type="checkbox"> قبول التحديات المصنّفة أيضاً</label>
+
+    <p>
+      <button id="startBtn" type="button">▶ تشغيل البوت</button>
+      <button id="stopBtn" type="button" class="danger" hidden>■ إيقاف</button>
+      <button id="lockBtn" type="button" class="ghost">قفل الصفحة</button>
+    </p>
+    <p>
+      <a id="watchGame" href="#" target="_blank" rel="noopener" hidden>👁 مشاهدة المباراة لايف</a>
+      <a id="watchProfile" href="#" target="_blank" rel="noopener" hidden>صفحة البوت على Lichess</a>
+    </p>
+
+    <h3>تحدَّ خصماً</h3>
+    <div class="row">
+      <div>
+        <label for="aiLevel">ذكاء Lichess</label>
+        <select id="aiLevel">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option selected>8</option>
+        </select>
+        <button id="challengeAiBtn" type="button">تحدي الذكاء</button>
+      </div>
+      <div>
+        <label for="botName">بوت بالاسم</label>
+        <input id="botName" type="text" autocomplete="off" placeholder="اسم البوت على Lichess">
+        <button id="challengeBotBtn" type="button">تحدي البوت</button>
+      </div>
+    </div>
+
+    <h3>السجل</h3>
+    <div id="log"></div>
+    <p><button id="wipeBtn" type="button" class="danger">حذف التوكن والإعدادات من هذا الجهاز</button></p>
+  </section>
+
+  <section class="card">
+    <h2>قبل أول تشغيل</h2>
+    <ol>
+      <li>أنشئ بنفسك حساب Lichess جديداً خاصاً بالبوت، ولا تلعب به أي مباراة قبل الترقية.</li>
+      <li>من إعدادات الحساب أنشئ توكن API بصلاحية <b>bot:play</b>، والصقه فوق مرة واحدة. لا تلصقه بالمحادثة ولا بالمستودع.</li>
+      <li>اضغط «ترقية الحساب إلى BOT» إن ظهر الزر (نهائية لا رجعة)، ثم «تشغيل البوت».</li>
+    </ol>
+    <p class="note">بصدق: البوت يلعب ما دام هذا التبويب مفتوحاً على جهازك؛ إغلاقه يوقف
+    البوت. التشغيل الدائم دون تبويب يحتاج خادماً دائماً (الجسر في
+    <code>tools/lichess-bot/</code> بالمستودع). والموقع ثابت، فكود الصفحة نفسه ظاهر
+    للناس؛ الحماية الحقيقية هي قفل كلمة السر وتشفير التوكن.</p>
+    <h3>حماية أقوى: Cloudflare Access</h3>
+    <p>لمنع الوصول للصفحة أصلاً: من لوحة Cloudflare ← Zero Trust ← Access ←
+    Applications ← Add an application ← Self-hosted، ضع نطاق موقعك ومسار
+    <code>/connect</code>، وسياسة Allow لبريدك فقط. بعدها لا يفتح الصفحة إلا من
+    سجّل دخوله ببريدك، فوق قفل كلمة السر.</p>
+    <h3>حالة المواقع الأخرى</h3>
+    <p>Lichess ✅ ربط رسمي منفّذ هنا. chess.com ❌ لا ربط رسمي لمحرك خارجي ولا
+    نبني أتمتة مخالفة. FICS وICC 🟡 بحساب كمبيوتر وموافقة مسبقة.</p>
+  </section>
+</main>
+<script type="module" src="./src/connect/page.ts"></script>
+</body>
+</html>

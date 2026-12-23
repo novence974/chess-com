@@ -28,6 +28,10 @@
   Cache-Control: no-cache
 /player
   Cache-Control: no-cache
+/connect
+  Cache-Control: no-cache
+/connect.html
+  Cache-Control: no-cache
 /player.html
   Cache-Control: no-cache
 /data/*
