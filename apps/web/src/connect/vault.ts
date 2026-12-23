@@ -4,7 +4,11 @@
  * the owner's password; cipher = AES-256-GCM (WebCrypto). Nothing is sent to
  * any server and nothing secret is stored in plain text.
  */
-export interface VaultData { token: string; acceptRated: boolean; limit: number; inc: number }
+export interface VaultData {
+  token: string; acceptRated: boolean; limit: number; inc: number;
+  /** Auto-challenge online bots on start (default on when absent). */
+  autoMatch?: boolean;
+}
 interface Stored { v: 1; salt: string; iv: string; data: string }
 
 const b64 = (buf: ArrayBuffer | Uint8Array): string =>

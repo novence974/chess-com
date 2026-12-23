@@ -6,7 +6,10 @@
  * while the bot plays; closing it stops the bot.
  */
 import { sealVault, openVault, type VaultData } from './vault.js';
-import { shouldAccept, sideToMove, movetimeMs, type ChallengeLike } from './bot.js';
+import {
+  shouldAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
+  declineText, cancelText, matchFormats, type ChallengeLike, type MatchFormat,
+} from './bot.js';
 
 const LICHESS = 'https://lichess.org';
 const STORE_KEY = 'arab-chess-connect-vault-v1';
@@ -19,6 +22,14 @@ let running = false;
 let abort: AbortController | null = null;
 let wakeLock: { release(): Promise<void> } | null = null;
 const games = new Set<string>();
+const realtimeGames = new Set<string>();
+let myRatings: Record<string, number> = {};
+let matchmaking = false;
+const triedBots = new Map<string, number>(); // username -> last tried epoch ms
+let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void } | null = null;
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const autoMatchOn = (): boolean => vault?.autoMatch !== false;
 
 function log(msg: string): void {
   const el = $('log');
@@ -55,6 +66,9 @@ async function save(): Promise<void> {
 async function checkAccount(): Promise<void> {
   const acc = await apiJson('/api/account');
   me = String(acc.username ?? '');
+  const perfs = (acc.perfs ?? {}) as Record<string, { rating?: number } | undefined>;
+  myRatings = Object.fromEntries(
+    Object.entries(perfs).map(([k, v]) => [k, v?.rating ?? 1500]));
   const title = String(acc.title ?? '');
   $('account').textContent = me
     ? `الحساب: ${me}${title === 'BOT' ? ' · BOT ✅' : ' · ليس BOT بعد'}`
@@ -140,6 +154,7 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
     await stream(`/api/bot/game/stream/${gameId}`, signal, (e) => {
       void (async () => {
         if (e.type === 'gameFull') {
+          if (e.speed !== 'correspondence') realtimeGames.add(gameId);
           const white = e.white as { id?: string } | undefined;
           myColor = white?.id?.toLowerCase() === me.toLowerCase() ? 'white' : 'black';
           initialFen = String(e.initialFen ?? 'startpos');
@@ -153,6 +168,7 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
     if (running) log(`انقطع بث المباراة ${gameId}: ${String(err)}`);
   } finally {
     games.delete(gameId);
+    realtimeGames.delete(gameId);
   }
 
   async function handleState(state: Record<string, unknown> | undefined): Promise<void> {
@@ -177,6 +193,93 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
   }
 }
 
+
+/* ---------- auto-matchmaking: challenge online bots ourselves ---------- */
+
+/** Send one challenge and wait for accept (gameStart) / decline / timeout. */
+async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat): Promise<boolean> {
+  const body: Record<string, string | number | boolean> = {
+    rated: String(rated), color: 'random', variant: 'standard',
+  };
+  if (fmt.daysPerTurn) body.daysPerTurn = fmt.daysPerTurn;
+  else { body['clock.limit'] = fmt.limit ?? 180; body['clock.increment'] = fmt.inc ?? 0; }
+  let res: Record<string, unknown>;
+  try {
+    res = await apiJson(`/api/challenge/${encodeURIComponent(username)}`, form(body));
+  } catch (err) {
+    log(`تعذّر تحدي ${username} (${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}): ${String(err)}`);
+    if (String(err).includes('429')) await sleep(60_000);
+    return false;
+  }
+  const ch = (res.challenge ?? res) as { id?: string };
+  const id = String(ch.id ?? '');
+  log(`أرسل تحدياً إلى ${username} — ${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}`);
+  if (!id) return false;
+  const outcome = await new Promise<'accepted' | 'declined' | 'timeout'>((resolve) => {
+    pending = { id, resolve };
+    setTimeout(() => { if (pending?.id === id) { pending = null; resolve('timeout'); } }, 25_000);
+  });
+  if (outcome === 'timeout' && running) {
+    await apiJson(`/api/challenge/${id}/cancel`, form({})).catch(() => undefined);
+    log(`لم يرد ${username} خلال المهلة، سُحب التحدي وانتقلنا لغيره`);
+  }
+  return outcome === 'accepted';
+}
+
+async function onlineBots(fmt: MatchFormat) {
+  const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const res = await api('/api/bot/online', { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`/api/bot/online → ${res.status}`);
+    return parseOnlineBots(await res.text(), speed);
+  } finally { clearTimeout(timer); }
+}
+
+/**
+ * While running and idle, challenge online bots ourselves, nearest rating
+ * first: rated, then casual, bot after bot; then the next speed format.
+ * Never waits for incoming challenges only.
+ */
+async function matchmake(): Promise<void> {
+  if (matchmaking) return;
+  matchmaking = true;
+  try {
+    while (running && autoMatchOn()) {
+      if (realtimeGames.size > 0) { await sleep(5_000); continue; }
+      const formats = matchFormats(vault?.limit ?? 180, vault?.inc ?? 2);
+      let started = false;
+      for (const fmt of formats) {
+        if (!running || !autoMatchOn() || realtimeGames.size > 0) break;
+        let bots;
+        try { bots = await onlineBots(fmt); } catch (err) {
+          log(`تعذّر جلب البوتات المتصلة: ${String(err)}`);
+          await sleep(30_000); break;
+        }
+        const cutoff = Date.now() - 15 * 60_000;
+        const exclude = new Set([...triedBots].filter(([, t]) => t > cutoff).map(([u]) => u));
+        const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
+        const ranked = rankBots(bots, me, myRatings[speed] ?? 1500, exclude).slice(0, 8);
+        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، نجرّب الأقرب تصنيفاً`);
+        for (const bot of ranked) {
+          if (!running || !autoMatchOn() || realtimeGames.size > 0) break;
+          triedBots.set(bot.username.toLowerCase(), Date.now());
+          if (await sendChallenge(bot.username, true, fmt)) { started = true; break; }
+          if (!running || realtimeGames.size > 0) break;
+          if (await sendChallenge(bot.username, false, fmt)) { started = true; break; }
+          await sleep(2_000);
+        }
+        if (started) break;
+      }
+      if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
+        log('لم يقبل أي بوت هذه الجولة؛ إعادة البحث بعد دقيقة');
+        await sleep(60_000);
+      }
+    }
+  } finally { matchmaking = false; }
+}
+
 async function start(): Promise<void> {
   if (running || !vault) return;
   await checkAccount();
@@ -184,23 +287,33 @@ async function start(): Promise<void> {
   abort = new AbortController();
   $('startBtn').hidden = true;
   $('stopBtn').hidden = false;
-  status('البوت شغال — ينتظر التحديات. خَلِّ هذا التبويب مفتوحاً.');
+  status('البوت شغال — يرسل تحديات للبوتات المتصلة بنفسه ويقبل الواردة. خَلِّ هذا التبويب مفتوحاً.');
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
-  log('بدأ البوت: يقبل التحديات القياسية تلقائياً');
+  log('بدأ البوت: يرسل تحديات بنفسه للبوتات المتصلة (مصنّفة وغير مصنّفة، كل السرعات) ويقبل الواردة القياسية');
+  void matchmake();
   while (running) {
     try {
       await stream('/api/stream/event', abort.signal, (e) => {
         void (async () => {
           if (e.type === 'challenge') {
             const c = e.challenge as ChallengeLike & { challenger?: { name?: string } };
-            if (shouldAccept(c, vault?.acceptRated ?? false)) {
+            if (shouldAccept(c)) {
               await apiJson(`/api/challenge/${c.id}/accept`, form({}));
               log(`قبل تحدي ${c.challenger?.name ?? ''}`);
             } else {
               await apiJson(`/api/challenge/${c.id}/decline`, form({ reason: 'generic' })).catch(() => undefined);
               log(`رفض تحدياً خارج السياسة (${c.challenger?.name ?? ''})`);
             }
+          } else if (e.type === 'challengeDeclined') {
+            log(declineText(e));
+            const id = String((e.challenge as { id?: string } | undefined)?.id ?? '');
+            if (pending && pending.id === id) { const r = pending.resolve; pending = null; r('declined'); }
+          } else if (e.type === 'challengeCanceled') {
+            log(cancelText(e));
+            const id = String((e.challenge as { id?: string } | undefined)?.id ?? '');
+            if (pending && pending.id === id) { const r = pending.resolve; pending = null; r('declined'); }
           } else if (e.type === 'gameStart') {
+            if (pending) { const r = pending.resolve; pending = null; r('accepted'); }
             const g = e.game as { id?: string; gameId?: string };
             const id = g.id ?? g.gameId ?? '';
             if (id && abort) void playGame(id, abort.signal);
@@ -231,7 +344,7 @@ function showPanel(): void {
   $('lockPanel').hidden = true;
   $('panel').hidden = false;
   if (vault) {
-    $<HTMLInputElement>('ratedToggle').checked = vault.acceptRated;
+    $<HTMLInputElement>('autoToggle').checked = vault.autoMatch !== false;
     $<HTMLSelectElement>('limitSel').value = String(vault.limit);
     $<HTMLSelectElement>('incSel').value = String(vault.inc);
     $('tokenState').textContent = vault.token ? 'التوكن محفوظ مشفراً على هذا الجهاز ✅' : 'لم يُحفظ توكن بعد';
@@ -297,12 +410,13 @@ function main(): void {
 
   const settings = (): void => {
     if (!vault) return;
-    vault.acceptRated = $<HTMLInputElement>('ratedToggle').checked;
+    vault.autoMatch = $<HTMLInputElement>('autoToggle').checked;
+    if (running && vault.autoMatch) void matchmake();
     vault.limit = Number($<HTMLSelectElement>('limitSel').value);
     vault.inc = Number($<HTMLSelectElement>('incSel').value);
     void save();
   };
-  for (const id of ['ratedToggle', 'limitSel', 'incSel']) $(id).addEventListener('change', settings);
+  for (const id of ['autoToggle', 'limitSel', 'incSel']) $(id).addEventListener('change', settings);
 
   $('challengeAiBtn').addEventListener('click', () => void (async () => {
     if (!running) { status('شغّل البوت أولاً ثم تحدَّ الذكاء.'); return; }
@@ -317,11 +431,8 @@ function main(): void {
     if (!running) { status('شغّل البوت أولاً ثم تحدَّ بوتاً.'); return; }
     const name = $<HTMLInputElement>('botName').value.trim();
     if (!name) { status('اكتب اسم البوت.'); return; }
-    await apiJson(`/api/challenge/${encodeURIComponent(name)}`, form({
-      rated: 'false', 'clock.limit': vault?.limit ?? 180, 'clock.increment': vault?.inc ?? 2,
-      color: 'random', variant: 'standard',
-    }));
-    log(`أرسل تحدياً إلى ${name}`);
+    const fmt: MatchFormat = { label: 'يدوي', speed: 'blitz', limit: vault?.limit ?? 180, inc: vault?.inc ?? 2 };
+    if (!(await sendChallenge(name, true, fmt))) await sendChallenge(name, false, fmt);
   })().catch((e) => status(String(e))));
 }
 
