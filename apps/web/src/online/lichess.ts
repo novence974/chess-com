@@ -61,6 +61,9 @@ export class LichessClient {
 
   constructor() {
     try { this.token = localStorage.getItem(K.token); const u = localStorage.getItem(K.user); this.user = u ? JSON.parse(u) as LichessUser : null; } catch { /* storage blocked */ }
+    // A BOT account is never usable from the public site: drop any stored
+    // session for one so nobody can reach or control the bot from here.
+    if (this.user?.title === 'BOT') this.dropToken();
   }
 
   get loggedIn(): boolean { return !!this.token; }
@@ -143,6 +146,7 @@ export class LichessClient {
   async fetchAccount(): Promise<LichessUser | null> {
     const res = await this.api('/api/account');
     this.user = await res.json() as LichessUser;
+    if (this.user.title === 'BOT') { this.dropToken(); return null; }
     try { localStorage.setItem(K.user, JSON.stringify({ id: this.user.id, username: this.user.username, perfs: this.user.perfs, title: this.user.title })); } catch { /* ignore */ }
     return this.user;
   }
@@ -167,6 +171,7 @@ export class LichessClient {
 
   /** Account events (game starts, challenges), with automatic reconnection after a drop. */
   startEvents(onEvent: (e: AccountEvent) => void, onStatus: (s: 'connected' | 'reconnecting' | 'stopped' | 'auth') => void): void {
+    if (this.user?.title === 'BOT') { this.dropToken(); onStatus('stopped'); return; }
     this.stopEvents();
     const ac = (this.eventAbort = new AbortController());
     let delay = 1000;
