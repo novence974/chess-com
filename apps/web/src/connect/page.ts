@@ -29,6 +29,7 @@ const triedBots = new Map<string, number>(); // username -> last tried epoch ms
 let onlineCache = { at: 0, text: '' }; // one /api/bot/online fetch reused for every speed
 let rateLimitedUntil = 0; // Lichess 429: stop challenging until this epoch ms
 let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void } | null = null;
+let aiAuto = true; // Lichess AI level 8: automatic, repeats after every game
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const autoMatchOn = (): boolean => vault?.autoMatch !== false;
@@ -242,6 +243,24 @@ async function onlineBots(fmt: MatchFormat) {
   return parseOnlineBots(onlineCache.text, speed);
 }
 
+/** Challenge Lichess AI at fixed level 8 and wait for the game to finish. */
+async function challengeAiAndWait(): Promise<boolean> {
+  if (!running || realtimeGames.size > 0) return false;
+  try {
+    await apiJson('/api/challenge/ai', form({
+      level: 8, 'clock.limit': vault?.limit ?? 180, 'clock.increment': vault?.inc ?? 2, color: 'random',
+    }));
+  } catch (err) {
+    log(`تعذّر تحدي ذكاء Lichess مستوى 8: ${String(err)}`);
+    if (String(err).includes('429')) rateLimitedUntil = Date.now() + 15 * 60_000;
+    return false;
+  }
+  log('تحدى ذكاء Lichess مستوى 8 تلقائياً — يعيد بعد انتهاء كل مباراة');
+  for (let i = 0; i < 20 && running && realtimeGames.size === 0; i++) await sleep(1_000);
+  while (running && realtimeGames.size > 0) await sleep(2_000);
+  return true;
+}
+
 /**
  * While running and idle, challenge online bots ourselves, nearest rating
  * first: rated, then casual, bot after bot; then the next speed format.
@@ -253,7 +272,10 @@ async function matchmake(): Promise<void> {
   try {
     while (running && autoMatchOn()) {
       if (realtimeGames.size > 0) { await sleep(5_000); continue; }
-      if (Date.now() < rateLimitedUntil) { await sleep(30_000); continue; }
+      if (Date.now() < rateLimitedUntil) {
+        if (!aiAuto || !(await challengeAiAndWait())) await sleep(30_000);
+        continue;
+      }
       const formats = matchFormats(vault?.limit ?? 180, vault?.inc ?? 2);
       let started = false;
       for (const fmt of formats) {
@@ -280,8 +302,8 @@ async function matchmake(): Promise<void> {
         if (started) break;
       }
       if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
-        log('لم يقبل أي بوت هذه الجولة؛ إعادة البحث بعد ٣٠ ثانية');
-        await sleep(30_000);
+        log('لم يقبل أي بوت هذه الجولة؛ تحدي ذكاء Lichess مستوى 8 ثم إعادة البحث');
+        if (!aiAuto || !(await challengeAiAndWait())) await sleep(30_000);
       }
     }
   } finally { matchmaking = false; }
@@ -425,14 +447,21 @@ function main(): void {
   };
   for (const id of ['autoToggle', 'limitSel', 'incSel']) $(id).addEventListener('change', settings);
 
-  $('challengeAiBtn').addEventListener('click', () => void (async () => {
-    if (!running) { status('شغّل البوت أولاً ثم تحدَّ الذكاء.'); return; }
-    const level = $<HTMLSelectElement>('aiLevel').value;
-    await apiJson('/api/challenge/ai', form({
-      level, 'clock.limit': vault?.limit ?? 180, 'clock.increment': vault?.inc ?? 2, color: 'random',
-    }));
-    log(`تحدى ذكاء Lichess مستوى ${level}`);
-  })().catch((e) => status(String(e))));
+  const aiBtn = $('challengeAiBtn');
+  const paintAiBtn = (): void => {
+    aiBtn.textContent = aiAuto
+      ? 'ذكاء Lichess مستوى 8: تلقائي ومتكرر ✅ (اضغط للإيقاف)'
+      : 'ذكاء Lichess مستوى 8: متوقف (اضغط للتشغيل التلقائي)';
+  };
+  paintAiBtn();
+  aiBtn.addEventListener('click', () => {
+    aiAuto = !aiAuto;
+    paintAiBtn();
+    log(aiAuto
+      ? 'تحدي الذكاء مستوى 8 صار تلقائياً ومتكرراً بعد كل مباراة. تحذير: لا تشغّل هذا التبويب مع بوت 24/7 بنفس الوقت.'
+      : 'أُوقف تحدي الذكاء التلقائي');
+    if (aiAuto && running) void matchmake();
+  });
 
   $('challengeBotBtn').addEventListener('click', () => void (async () => {
     if (!running) { status('شغّل البوت أولاً ثم تحدَّ بوتاً.'); return; }
