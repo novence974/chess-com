@@ -54,7 +54,7 @@ const prefs = {
   venue: store.get<VenueId>('venue', 'study'),
   board: store.get('board', 'walnut'),
   finish: store.get('finish', 'boxwood'),
-  boardMode: store.get<BoardMode>('boardMode', returning ? '3d' : '2d'),
+  boardMode: store.get<BoardMode>('boardMode', '2d'), // fast 2D first; 3D only when explicitly chosen
   theme2d: store.get('theme2d', 'green'),
   coords: store.get('coords', true),
   premove: store.get('premove', true),
@@ -460,6 +460,7 @@ function startGame(setup: GameSetup, moves: string[] = []) {
   host.setPlayerNames(playerName('w'), playerName('b'));
   viewSide = setup.mode === 'local' ? session.game.turn : setup.humanColor;
   enterGame();
+  if (prefs.boardMode === '3d') void want3d().then(() => { updateModeButtons(); onHostSwitch(); });
   void resyncGame();
   saveGame();
   updateOpening();
@@ -1892,7 +1893,8 @@ async function boot() {
   $('loading').classList.add('done');
   setInterval(gameTick, 100);
   setInterval(updateHud, 500);
-  if (prefs.boardMode === '3d' && params.get('mode') !== '2d') void want3d().then(() => { updateModeButtons(); onHostSwitch(); });
+  // 3D (Babylon + packs, several MB) never loads on the home screen, even for a
+  // returning player who chose it: it starts when a game actually begins.
 
   const auth = await lichess.handleRedirect();
   if (auth === 'ok') { toast(t('on.loginOk'), 2500); openSheet('onlineSheet'); }

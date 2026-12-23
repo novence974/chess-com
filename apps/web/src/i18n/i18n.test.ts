@@ -47,3 +47,10 @@ test('every Arabic static string in index/player is in the dictionary', () => {
   }
   assert.deepEqual(missing, []);
 });
+
+test('applyStatic cannot retrigger its own MutationObserver (render-starving loop)', () => {
+  const src = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+  assert.match(src, /observer\?\.disconnect\(\)/);
+  assert.match(src, /el\.textContent !== value/);
+  assert.match(src, /observer\.observe\(document\.body/);
+});

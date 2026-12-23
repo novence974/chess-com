@@ -68,6 +68,7 @@ export function setLanguage(l: string): void {
 const originalText = new WeakMap<Text, string>();
 const originalAttr = new WeakMap<Element, Map<string, string>>();
 let applying = false;
+let observer: MutationObserver | null = null;
 
 function translateNode(node: Text): void {
   const raw = originalText.get(node) ?? node.data;
@@ -87,18 +88,25 @@ function translateAttrs(el: Element): void {
     if (!BY_ARABIC.has(raw.trim())) continue;
     if (!saved) { saved = new Map(); originalAttr.set(el, saved); }
     saved.set(attr, raw);
-    el.setAttribute(attr, lang === 'ar' ? raw : translateExact(raw, lang));
+    const next = lang === 'ar' ? raw : translateExact(raw, lang);
+    if (value !== next) el.setAttribute(attr, next);
   }
 }
 
 export function applyStatic(root: ParentNode = document): void {
   if (applying || typeof document === 'undefined') return;
   applying = true;
+  // Never let our own writes retrigger the dynamic observer: rewriting identical
+  // text still creates mutations, and an unguarded observer loops in microtasks
+  // forever, starving rendering (both pages hung after their title loaded).
+  observer?.disconnect();
   try {
-    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = t(el.dataset.i18n as Key);
-    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria as Key));
-    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-placeholder]')) el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder as Key));
-    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]')) el.setAttribute('title', t(el.dataset.i18nTitle as Key));
+    const setText = (el: HTMLElement, value: string) => { if (el.textContent !== value) el.textContent = value; };
+    const setAttr = (el: HTMLElement, attr: string, value: string) => { if (el.getAttribute(attr) !== value) el.setAttribute(attr, value); };
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) setText(el, t(el.dataset.i18n as Key));
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) setAttr(el, 'aria-label', t(el.dataset.i18nAria as Key));
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-placeholder]')) setAttr(el, 'placeholder', t(el.dataset.i18nPlaceholder as Key));
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]')) setAttr(el, 'title', t(el.dataset.i18nTitle as Key));
     const scope: Node | null = root instanceof Document ? root.body : (root as Node);
     if (!scope) return;
     if (scope instanceof Element) translateAttrs(scope);
@@ -116,10 +124,10 @@ export function applyStatic(root: ParentNode = document): void {
     }
   } finally {
     applying = false;
+    if (observer && document.body) observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 }
 
-let observer: MutationObserver | null = null;
 /** Translate panels rendered after the language was chosen (sheets, lists, toasts). */
 function watchDynamic(): void {
   if (observer || typeof MutationObserver === 'undefined' || !document.body) return;
