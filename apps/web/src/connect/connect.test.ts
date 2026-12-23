@@ -37,18 +37,20 @@ test('auto-matchmaking: formats cover every allowed speed, owner clock first', (
   assert.equal(speedFor(1800, 10), 'classical');
 });
 
-test('online bots parse and rank by nearest rating, excluding self/tried', () => {
+test('online bots parse and rank only 3000-3800, strongest first', () => {
   const nd = [
-    JSON.stringify({ username: 'chessarab-bot', perfs: { blitz: { rating: 2482, games: 144 } } }),
-    JSON.stringify({ username: 'FarBot', perfs: { blitz: { rating: 3100, games: 9 } } }),
-    JSON.stringify({ username: 'NearBot', perfs: { blitz: { rating: 2500, games: 9 } } }),
-    JSON.stringify({ username: 'TriedBot', perfs: { blitz: { rating: 2480, games: 9 } } }),
+    JSON.stringify({ username: 'chessarab-bot', perfs: { blitz: { rating: 3500, games: 144 } } }),
+    JSON.stringify({ username: 'LowBot', perfs: { blitz: { rating: 2999, games: 9 } } }),
+    JSON.stringify({ username: 'MinBot', perfs: { blitz: { rating: 3000, games: 9 } } }),
+    JSON.stringify({ username: 'MaxBot', perfs: { blitz: { rating: 3800, games: 9 } } }),
+    JSON.stringify({ username: 'OverBot', perfs: { blitz: { rating: 3801, games: 9 } } }),
+    JSON.stringify({ username: 'TriedBot', perfs: { blitz: { rating: 3700, games: 9 } } }),
     'not json',
   ].join('\n');
   const bots = parseOnlineBots(nd, 'blitz');
-  assert.equal(bots.length, 4);
+  assert.equal(bots.length, 6);
   const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']));
-  assert.deepEqual(ranked.map((b) => b.username), ['NearBot', 'FarBot']);
+  assert.deepEqual(ranked.map((b) => b.username), ['MaxBot', 'MinBot']);
 });
 
 test('decline and cancel reasons are explained in Arabic', () => {
@@ -66,7 +68,8 @@ test('side to move and movetime stay sane', () => {
   assert.equal(sideToMove(start, ''), 'white');
   assert.equal(sideToMove(start, 'e2e4'), 'black');
   assert.equal(sideToMove(start, 'e2e4 e7e5'), 'white');
-  assert.ok(movetimeMs(180_000, 2000) <= 2500);
-  assert.ok(movetimeMs(3_000, 0) < 3_000);
-  assert.equal(movetimeMs(0, 0), 1000);
+  assert.ok(movetimeMs(180_000, 2000) <= 200);
+  assert.ok(movetimeMs(3_000, 0) <= 200);
+  assert.ok(movetimeMs(300, 0) < 200);
+  assert.equal(movetimeMs(0, 0), 200);
 });

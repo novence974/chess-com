@@ -260,8 +260,9 @@ async function matchmake(): Promise<void> {
         const cutoff = Date.now() - 15 * 60_000;
         const exclude = new Set([...triedBots].filter(([, t]) => t > cutoff).map(([u]) => u));
         const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
-        const ranked = rankBots(bots, me, myRatings[speed] ?? 1500, exclude).slice(0, 8);
-        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، نجرّب الأقرب تصنيفاً`);
+        const eligible = rankBots(bots, me, myRatings[speed] ?? 1500, exclude);
+        const ranked = eligible.slice(0, 8);
+        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، ${eligible.length} مؤهلاً بتصنيف 3000-3800، نجرّب الأقرب إلى 3800 أولاً`);
         for (const bot of ranked) {
           if (!running || !autoMatchOn() || realtimeGames.size > 0) break;
           triedBots.set(bot.username.toLowerCase(), Date.now());

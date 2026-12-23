@@ -55,9 +55,9 @@ export function sideToMove(initialFen: string, moves: string): 'white' | 'black'
 
 /** Engine think time from the remaining clock: a safe slice, capped. */
 export function movetimeMs(remainingMs: number, incMs: number): number {
-  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 1000;
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 200;
   const slice = remainingMs / 30 + incMs * 0.8;
-  return Math.round(Math.min(2500, Math.max(80, Math.min(slice, remainingMs * 0.4))));
+  return Math.max(1, Math.round(Math.min(200, slice, remainingMs * 0.4)));
 }
 
 /* ---------- auto-matchmaking against online bots ---------- */
@@ -96,18 +96,23 @@ export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
   return bots;
 }
 
+export const OPPONENT_RATING_MIN = 3000;
+export const OPPONENT_RATING_MAX = 3800;
+
 /**
- * Order online bots for challenging: nearest rating first (bots accept
- * challenges near their own rating far more often), excluding ourselves
+ * Order online bots for challenging: only opponents rated 3000-3800 in
+ * the relevant speed, strongest (nearest 3800) first, excluding ourselves
  * and anyone already tried recently.
  */
 export function rankBots(
-  bots: OnlineBot[], me: string, myRating: number, exclude: ReadonlySet<string>,
+  bots: OnlineBot[], me: string, _myRating: number, exclude: ReadonlySet<string>,
 ): OnlineBot[] {
   const mine = me.toLowerCase();
   return bots
-    .filter((b) => b.username.toLowerCase() !== mine && !exclude.has(b.username.toLowerCase()))
-    .sort((a, b) => Math.abs(a.rating - myRating) - Math.abs(b.rating - myRating));
+    .filter((b) => b.username.toLowerCase() !== mine
+      && !exclude.has(b.username.toLowerCase())
+      && b.rating >= OPPONENT_RATING_MIN && b.rating <= OPPONENT_RATING_MAX)
+    .sort((a, b) => b.rating - a.rating);
 }
 
 const DECLINE_AR: Record<string, string> = {
