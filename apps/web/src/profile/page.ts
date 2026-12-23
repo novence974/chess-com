@@ -21,7 +21,7 @@ import { canvasToPngUrl } from './diagram';
 import { figurine } from '../learn/ctx';
 import { ChessGame } from '@arab-chess/chess-core';
 import { pieceUrl, type PieceCode } from '../board/pieces2d';
-import { replaySteps, opponentKind } from './replay';
+import { replaySteps, opponentKind, replayDurationMs, plyAtMs, seekMs, squareCentre } from './replay';
 import { importPanel } from '../import/import-panel.ts';
 import { applyStatic, getLanguage, setLanguage, t } from '../i18n';
 
@@ -399,91 +399,136 @@ const oppLabel = (g: GameRecord) => opponentKind(g) === 'bot'
   : opponentKind(g) === 'online' ? L('لاعب حقيقي أونلاين', 'Real player online') : L('لاعب حقيقي على الجهاز', 'Real player on this device');
 
 /**
- * World-site style replay: board with every piece, move list, play/pause that resumes from
- * the exact ply where it stopped, ±1s/±5s seek, prev/next move, speeds and a progress bar.
- * One ply = one second at 1×. Mistakes show their correction at the current move.
+ * World-site style video replay: starts at exactly 0.000, play/pause resumes from the
+ * exact millisecond where it stopped, ±5s/±60s seek, prev/next move, speeds, and a
+ * left-to-right progress bar. One ply = one second at 1x. No yellow square frames:
+ * at a mistake a red arrow shows the played move and a green arrow the correct move.
  */
 function replayBlock(p: PlayerEntry, g: GameRecord): HTMLElement {
   const side = sideOf(g, p.key) ?? 'w';
   const steps = replaySteps(g);
-  let idx = 0; // current ply; pause keeps it, resume continues from it
+  const duration = replayDurationMs(steps.length);
+  let timeMs = 0; // video clock in milliseconds; pause keeps it, resume continues from it
   let playing = false;
   let speed = 1;
-  let timer: number | undefined;
+  let raf = 0;
+  let lastTs = 0;
+  const idx = () => plyAtMs(timeMs, steps.length);
   const box = h('section', { class: 'card replay' }, h('h2', {}, L('إعادة المباراة كاملة', 'Full game replay')));
   const board = h('div', { class: 'replay-board', dir: 'ltr', role: 'img', 'aria-label': L('رقعة إعادة المباراة', 'Game replay board') });
+  const arrows = h('div', { class: 'replay-arrows', dir: 'ltr', 'aria-hidden': 'true' });
+  const boardWrap = h('div', { class: 'replay-board-wrap', dir: 'ltr' }, board, arrows);
+  const legend = h('p', { class: 'note replay-legend' });
   const info = h('div', { class: 'replay-info' });
-  const progress = h('input', { type: 'range', min: '0', max: String(Math.max(0, steps.length - 1)), step: '1', value: '0', 'aria-label': L('شريط تقدّم الإعادة', 'Replay progress') });
+  const progress = h('input', { type: 'range', min: '0', max: String(duration), step: '1', value: '0', dir: 'ltr', 'aria-label': L('شريط تقدّم الإعادة', 'Replay progress') });
   const clock = h('span', { class: 'replay-clock', dir: 'ltr' });
-  const fmtT = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  const fmtT = (ms: number) => {
+    const t = Math.max(0, Math.round(ms));
+    return `${Math.floor(t / 60000)}:${String(Math.floor(t / 1000) % 60).padStart(2, '0')}.${String(t % 1000).padStart(3, '0')}`;
+  };
   const moveBtns: HTMLButtonElement[] = [];
 
-  const stopTimer = () => { if (timer !== undefined) { clearInterval(timer); timer = undefined; } };
+  const arrowSvg = (played: string, best: string): string => {
+    const ok = (u: string) => /^[a-h][1-8][a-h][1-8]/.test(u);
+    const line = (u: string, color: string, marker: string) => {
+      const a = squareCentre(u.slice(0, 2), side), b = squareCentre(u.slice(2, 4), side);
+      // Shorten the shaft so the arrowhead lands inside the target square.
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const ex = b.x - (dx / len) * 26, ey = b.y - (dy / len) * 26;
+      return `<line x1="${a.x}" y1="${a.y}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width="17" stroke-linecap="round" opacity="0.88" marker-end="url(#${marker})"/>`;
+    };
+    return `<svg viewBox="0 0 800 800" preserveAspectRatio="none"><defs>`
+      + `<marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e04b3a"/></marker>`
+      + `<marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2fa865"/></marker></defs>`
+      + (ok(played) ? line(played, '#e04b3a', 'arr-red') : '')
+      + (ok(best) && best.slice(0, 4) !== played.slice(0, 4) ? line(best, '#2fa865', 'arr-green') : '')
+      + `</svg>`;
+  };
+
   const playBtn = h('button', { type: 'button', class: 'primary' }, `▶ ${L('تشغيل', 'Play')}`);
+  const paintClock = () => {
+    progress.value = String(Math.round(timeMs));
+    clock.textContent = `${fmtT(timeMs)} / ${fmtT(duration)}`;
+  };
   const setPlaying = (on: boolean) => {
     playing = on;
-    playBtn.textContent = on ? `⏸ ${L('إيقاف مؤقت', 'Pause')}` : `▶ ${idx > 0 && idx < steps.length - 1 ? L('استئناف', 'Resume') : L('تشغيل', 'Play')}`;
-    stopTimer();
-    if (!on) return;
-    if (idx >= steps.length - 1) idx = 0;
-    timer = window.setInterval(() => {
-      if (!box.isConnected) { stopTimer(); return; }
-      if (idx >= steps.length - 1) { setPlaying(false); return; }
-      idx++; render();
-      if (idx >= steps.length - 1) setPlaying(false);
-    }, 1000 / speed);
+    cancelAnimationFrame(raf);
+    if (on && timeMs >= duration) timeMs = 0;
+    playBtn.textContent = on ? `⏸ ${L('إيقاف مؤقت', 'Pause')}`
+      : `▶ ${timeMs > 0 && timeMs < duration ? L('استئناف', 'Resume') : L('تشغيل', 'Play')}`;
+    if (!on) { paintClock(); return; }
+    lastTs = performance.now();
+    const tick = (ts: number) => {
+      if (!playing) return;
+      if (!box.isConnected) { playing = false; return; }
+      const before = idx();
+      timeMs = Math.min(duration, timeMs + (ts - lastTs) * speed);
+      lastTs = ts;
+      if (idx() !== before) render(); else paintClock();
+      if (timeMs >= duration) { setPlaying(false); render(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
   };
-  const seek = (deltaSec: number) => { idx = Math.max(0, Math.min(steps.length - 1, idx + Math.round(deltaSec))); render(); };
+  const seek = (deltaSec: number) => { timeMs = seekMs(timeMs, deltaSec, steps.length); render(); };
+  const goPly = (ply: number) => {
+    timeMs = Math.max(0, Math.min(duration, ply * 1000));
+    render();
+  };
   const btn = (label: string, fn: () => void) => { const b = h('button', { type: 'button' }, label); b.onclick = fn; return b; };
   playBtn.onclick = () => setPlaying(!playing);
   const speedSel = h('select', { 'aria-label': L('سرعة التشغيل', 'Playback speed') },
     ...[0.5, 1, 1.5, 2, 4].map((v) => h('option', { value: String(v), ...(v === 1 ? { selected: '' } : {}) }, `${v}×`)));
-  speedSel.onchange = () => { speed = Number(speedSel.value); if (playing) setPlaying(true); };
-  const controls = h('div', { class: 'replay-controls' },
-    btn('⏮', () => { idx = 0; render(); }),
+  speedSel.onchange = () => { speed = Number(speedSel.value); };
+  const controls = h('div', { class: 'replay-controls', dir: 'ltr' },
+    btn('⏮', () => goPly(0)),
+    btn(`−60${L('ث', 's')}`, () => seek(-60)),
     btn(`−5${L('ث', 's')}`, () => seek(-5)),
-    btn(`−1${L('ث', 's')}`, () => seek(-1)),
-    btn('◀', () => seek(-1)),
+    btn('◀', () => goPly(idx() - 1)),
     playBtn,
-    btn('▶|', () => seek(1)),
-    btn(`+1${L('ث', 's')}`, () => seek(1)),
+    btn('▶|', () => goPly(idx() + 1)),
     btn(`+5${L('ث', 's')}`, () => seek(5)),
-    btn('⏭', () => { idx = steps.length - 1; render(); }),
+    btn(`+60${L('ث', 's')}`, () => seek(60)),
+    btn('⏭', () => goPly(steps.length - 1)),
     speedSel, clock);
-  progress.addEventListener('input', () => { idx = Number(progress.value); render(); });
+  progress.addEventListener('input', () => { timeMs = Number(progress.value); render(); });
 
   const list = h('div', { class: 'replay-moves', dir: 'ltr' });
   steps.slice(1).forEach((st, i) => {
     const b = h('button', { type: 'button' }, `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${st.san ?? st.uci}`);
-    b.onclick = () => { idx = st.ply; render(); };
+    b.onclick = () => goPly(st.ply);
     moveBtns.push(b); list.append(b);
   });
 
   function render(): void {
-    const st = steps[idx]!;
+    const cur = idx();
+    const st = steps[cur]!;
     const game = new ChessGame(st.fen);
     const pieces = game.pieces();
-    const from = st.uci?.slice(0, 2), to = st.uci?.slice(2, 4);
     board.replaceChildren();
     const ranks = side === 'w' ? [8,7,6,5,4,3,2,1] : [1,2,3,4,5,6,7,8];
     const files = side === 'w' ? 'abcdefgh' : 'hgfedcba';
     for (const r of ranks) for (const f of files) {
       const sq = `${f}${r}`;
       const pc = pieces.get(sq as never);
-      const cell = h('div', { class: `sq ${((f.charCodeAt(0) - 97) + r) % 2 ? 'light' : 'dark'}${sq === from || sq === to ? ' hl' : ''}` },
+      board.append(h('div', { class: `sq ${((f.charCodeAt(0) - 97) + r) % 2 ? 'light' : 'dark'}` },
         pc ? h('img', { src: pieceUrl(`${pc.color}${pc.type}` as PieceCode), alt: '' }) : null,
-        h('small', {}, sq));
-      board.append(cell);
+        h('small', {}, sq)));
     }
-    progress.value = String(idx);
-    clock.textContent = `${fmtT(idx)} / ${fmtT(Math.max(0, steps.length - 1))}`;
-    moveBtns.forEach((b, i) => b.classList.toggle('on', i + 1 === idx));
-    const mv = g.review?.moves[idx - 1];
+    paintClock();
+    moveBtns.forEach((b, i) => b.classList.toggle('on', i + 1 === cur));
+    const mv = g.review?.moves[cur - 1];
+    const mistake = !!(mv && isMistake(mv.quality) && st.uci);
+    arrows.innerHTML = mistake ? arrowSvg(st.uci!, mv!.bestUci ?? '') : '';
+    legend.textContent = mistake
+      ? L('السهم الأحمر: النقلة الخاطئة التي لُعبت · السهم الأخضر: النقلة الصحيحة المفروض تُلعب.',
+          'Red arrow: the mistaken move played · Green arrow: the correct move that should have been played.')
+      : '';
     const moverName = st.mover ? g.names[st.mover] : '';
     info.replaceChildren(
-      h('p', {}, idx === 0
-        ? L('الموضع الابتدائي — اضغط تشغيل للإعادة من البداية.', 'Start position — press play to replay from the beginning.')
-        : `${L('النقلة', 'Move')} ${Math.ceil(idx / 2)}${idx % 2 ? '' : '…'} ${st.san ?? st.uci} · ${moverName}`),
+      h('p', {}, cur === 0
+        ? L('الموضع الابتدائي — اضغط تشغيل للإعادة من الصفر.', 'Start position — press play to replay from zero.')
+        : `${L('النقلة', 'Move')} ${Math.ceil(cur / 2)}${cur % 2 ? '' : '…'} ${st.san ?? st.uci} · ${moverName}`),
       ...(mv ? [
         h('p', {}, h('span', { class: `q q-${mv.quality}` }, QB[mv.quality]), ` ${QUALITY_AR[mv.quality]} · ${L('التقييم', 'Eval')} `, h('span', { dir: 'ltr' }, fmtEval(mv.evalAfter))),
         ...(isMistake(mv.quality) ? [
@@ -494,11 +539,11 @@ function replayBlock(p: PlayerEntry, g: GameRecord): HTMLElement {
         ? L('التحليل جارٍ؛ الأخطاء وتصحيحها تظهر هنا بعد اكتماله.', 'Analysis is running; mistakes and corrections will appear here.')
         : L('لا تحليل محفوظ لهذه المباراة بعد.', 'No saved analysis for this game yet.'))]),
     );
-    if (!playing) playBtn.textContent = `▶ ${idx > 0 && idx < steps.length - 1 ? L('استئناف من هنا', 'Resume from here') : L('تشغيل', 'Play')}`;
+    if (!playing) playBtn.textContent = `▶ ${timeMs > 0 && timeMs < duration ? L('استئناف من هنا', 'Resume from here') : L('تشغيل', 'Play')}`;
   }
   box.append(
     h('p', { class: 'note' }, `${g.names.w} (${SIDE_AR.w}) ضد ${g.names.b} (${SIDE_AR.b}) · ${oppLabel(g)} · ${g.result.score} · ${g.result.reasonText} · ${g.tcName}${g.opening ? ` · ${g.opening}` : ''} · ${fmtDate(g.endedAt)}`),
-    board, progress, controls, info, list);
+    boardWrap, legend, progress, controls, info, list);
   render();
   return box;
 }
