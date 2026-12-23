@@ -26,6 +26,8 @@ const realtimeGames = new Set<string>();
 let myRatings: Record<string, number> = {};
 let matchmaking = false;
 const triedBots = new Map<string, number>(); // username -> last tried epoch ms
+let onlineCache = { at: 0, text: '' }; // one /api/bot/online fetch reused for every speed
+let rateLimitedUntil = 0; // Lichess 429: stop challenging until this epoch ms
 let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void } | null = null;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -208,7 +210,7 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
     res = await apiJson(`/api/challenge/${encodeURIComponent(username)}`, form(body));
   } catch (err) {
     log(`تعذّر تحدي ${username} (${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}): ${String(err)}`);
-    if (String(err).includes('429')) await sleep(60_000);
+    if (String(err).includes('429')) rateLimitedUntil = Date.now() + 15 * 60_000;
     return false;
   }
   const ch = (res.challenge ?? res) as { id?: string };
@@ -228,13 +230,16 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
 
 async function onlineBots(fmt: MatchFormat) {
   const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15_000);
-  try {
-    const res = await api('/api/bot/online', { signal: ctrl.signal });
-    if (!res.ok) throw new Error(`/api/bot/online → ${res.status}`);
-    return parseOnlineBots(await res.text(), speed);
-  } finally { clearTimeout(timer); }
+  if (Date.now() - onlineCache.at > 5 * 60_000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15_000);
+    try {
+      const res = await api('/api/bot/online', { signal: ctrl.signal });
+      if (!res.ok) throw new Error(`/api/bot/online → ${res.status}`);
+      onlineCache = { at: Date.now(), text: await res.text() };
+    } finally { clearTimeout(timer); }
+  }
+  return parseOnlineBots(onlineCache.text, speed);
 }
 
 /**
@@ -248,34 +253,35 @@ async function matchmake(): Promise<void> {
   try {
     while (running && autoMatchOn()) {
       if (realtimeGames.size > 0) { await sleep(5_000); continue; }
+      if (Date.now() < rateLimitedUntil) { await sleep(30_000); continue; }
       const formats = matchFormats(vault?.limit ?? 180, vault?.inc ?? 2);
       let started = false;
       for (const fmt of formats) {
-        if (!running || !autoMatchOn() || realtimeGames.size > 0) break;
+        if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
         let bots;
         try { bots = await onlineBots(fmt); } catch (err) {
           log(`تعذّر جلب البوتات المتصلة: ${String(err)}`);
           await sleep(30_000); break;
         }
-        const cutoff = Date.now() - 15 * 60_000;
+        const cutoff = Date.now() - 2 * 60 * 60_000;
         const exclude = new Set([...triedBots].filter(([, t]) => t > cutoff).map(([u]) => u));
         const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
         const eligible = rankBots(bots, me, myRatings[speed] ?? 1500, exclude);
-        const ranked = eligible.slice(0, 8);
-        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، ${eligible.length} مؤهلاً بتصنيف 3000-3800، نجرّب الأقرب إلى 3800 أولاً`);
+        const ranked = eligible.slice(0, 4);
+        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، ${eligible.length} مؤهلاً بتصنيف 2600-3800، نجرّب الأقرب إلى 3800 أولاً`);
         for (const bot of ranked) {
-          if (!running || !autoMatchOn() || realtimeGames.size > 0) break;
+          if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           triedBots.set(bot.username.toLowerCase(), Date.now());
           if (await sendChallenge(bot.username, true, fmt)) { started = true; break; }
-          if (!running || realtimeGames.size > 0) break;
+          if (!running || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           if (await sendChallenge(bot.username, false, fmt)) { started = true; break; }
-          await sleep(2_000);
+          await sleep(10_000);
         }
         if (started) break;
       }
       if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
-        log('لم يقبل أي بوت هذه الجولة؛ إعادة البحث بعد دقيقة');
-        await sleep(60_000);
+        log('لم يقبل أي بوت هذه الجولة؛ إعادة البحث بعد ٣ دقائق');
+        await sleep(3 * 60_000);
       }
     }
   } finally { matchmaking = false; }

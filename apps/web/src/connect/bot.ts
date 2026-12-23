@@ -15,7 +15,7 @@ export interface ChallengeLike {
  */
 export function shouldAccept(c: ChallengeLike): boolean {
   const rating = c.challenger?.rating;
-  if (typeof rating !== 'number' || rating < 3000 || rating > 3800) return false;
+  if (typeof rating !== 'number' || rating < 2600 || rating > 3800) return false;
   if (c.variant?.key && c.variant.key !== 'standard') return false;
   if (c.speed === 'ultraBullet') return false;
   const limit = c.timeControl?.limit;
@@ -99,11 +99,11 @@ export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
   return bots;
 }
 
-export const OPPONENT_RATING_MIN = 3000;
+export const OPPONENT_RATING_MIN = 2600;
 export const OPPONENT_RATING_MAX = 3800;
 
 /**
- * Order online bots for challenging: only opponents rated 3000-3800 in
+ * Order online bots for challenging: only opponents rated 2600-3800 in
  * the relevant speed, strongest (nearest 3800) first, excluding ourselves
  * and anyone already tried recently.
  */
