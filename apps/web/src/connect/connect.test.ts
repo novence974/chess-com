@@ -15,7 +15,7 @@ test('vault seals and opens only with the owner password', async () => {
 });
 
 test('challenge policy: standard, every speed, rated and casual', () => {
-  const base = { id: 'x', variant: { key: 'standard' }, speed: 'blitz', timeControl: { type: 'clock', limit: 180 } };
+  const base = { id: 'x', variant: { key: 'standard' }, speed: 'blitz', timeControl: { type: 'clock', limit: 180 }, challenger: { rating: 3400 } };
   assert.equal(shouldAccept(base), true);
   assert.equal(shouldAccept({ ...base, rated: true }), true);
   assert.equal(shouldAccept({ ...base, speed: 'bullet', timeControl: { type: 'clock', limit: 60 } }), true);
@@ -25,6 +25,10 @@ test('challenge policy: standard, every speed, rated and casual', () => {
   assert.equal(shouldAccept({ ...base, variant: { key: 'crazyhouse' } }), false);
   assert.equal(shouldAccept({ ...base, speed: 'ultraBullet' }), false);
   assert.equal(shouldAccept({ ...base, timeControl: { type: 'clock', limit: 15 } }), false);
+  assert.equal(shouldAccept({ ...base, challenger: { rating: 2999 } }), false);
+  assert.equal(shouldAccept({ ...base, challenger: { rating: 3801 } }), false);
+  assert.equal(shouldAccept({ ...base, challenger: { rating: 3000 } }), true);
+  assert.equal(shouldAccept({ ...base, challenger: { rating: 3800 } }), true);
 });
 
 test('auto-matchmaking: formats cover every allowed speed, owner clock first', () => {

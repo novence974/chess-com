@@ -4,6 +4,7 @@ export interface ChallengeLike {
   id: string; rated?: boolean;
   variant?: { key?: string }; speed?: string;
   timeControl?: { type?: string; limit?: number };
+  challenger?: { rating?: number };
 }
 
 /**
@@ -13,6 +14,8 @@ export interface ChallengeLike {
  * plays standard rules only; ultra-bullet is forbidden for bots by Lichess.
  */
 export function shouldAccept(c: ChallengeLike): boolean {
+  const rating = c.challenger?.rating;
+  if (typeof rating !== 'number' || rating < 3000 || rating > 3800) return false;
   if (c.variant?.key && c.variant.key !== 'standard') return false;
   if (c.speed === 'ultraBullet') return false;
   const limit = c.timeControl?.limit;
