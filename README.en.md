@@ -2,11 +2,11 @@
 
 [العربية](README.md) · [License](LICENSE) · [Contributing](CONTRIBUTING.md)
 
-**▶ Try it now, free in your browser: https://novence974.github.io/chess-com/** — no install and no account, on desktop and mobile. Primary hosting is free Cloudflare Pages (`arab-chess.pages.dev`) with the backup link above; deployment steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
+**▶ Try it now, free in your browser: https://arab-chess.pages.dev** — no install and no account, on desktop and mobile. Primary hosting is free Cloudflare Pages; deployment steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 An open-source Arabic chess platform, built for Arabic speakers everywhere: play against the computer, a friend, or online, and learn for free in Arabic, from the browser on desktop and mobile.
 
-It has a fast competitive 2D board and a realistic 3D over-the-board table, and you can switch between them mid-game without losing the clock or the move list. Learning is always free: openings explained in Arabic, more than 4,600 tactical puzzles, game analysis by the project's own chess engine (Arab Engine), and a personal coach that tracks your mistakes and trains you on them.
+It has a fast competitive 2D board and a realistic 3D over-the-board table, and you can switch between them mid-game without losing the clock or the move list. Learning is always free: openings explained in Arabic, 4,549 tactical puzzles, game analysis by the project's own chess engine (Arab Engine), and a personal coach that tracks your mistakes and trains you on them.
 
 **Open source under the MIT License** — Copyright (c) 2026 novence974. You may use, modify, distribute, and even sell it, as long as you keep the copyright and license notice. See [LICENSE](LICENSE) (Arabic translation: [LICENSE.ar.md](LICENSE.ar.md)).
 
@@ -77,9 +77,9 @@ Architecture details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), prog
 
 ## What is in it today
 
-- **Play:** four rooms, five boards, five piece sets, a 3D chess clock, time controls from bullet to classical, premoves, take-back, resign and draw offers, automatic save/resume, and an installable PWA that works offline after the first visit.
+- **Play:** four rooms, five 3D boards and five 3D piece sets, plus 12 2D board themes and 10 2D piece styles, a 3D chess clock, time controls from bullet to classical, premoves, take-back, resign and draw offers, automatic save/resume, and an installable PWA that works offline after the first visit.
 - **Online:** via Lichess (secure OAuth sign-in from the browser): opponent search, friend challenges, chat, and draw offers. The project's own game server is in development and not deployed yet.
-- **Learn:** 13 openings with original Arabic explanations and a line explorer, more than 4,600 puzzles in 13 categories plus a daily puzzle, ten-grade move analysis with tactical pattern detection and accuracy, and a personal coach with mistake memory and spaced repetition.
+- **Learn:** 13 openings with original Arabic explanations and a line explorer, 4,549 puzzles in 13 categories plus a daily puzzle, ten-grade move analysis with tactical pattern detection and accuracy, and a personal coach with mistake memory and spaced repetition.
 - **Import/export:** FIDE-standard PGN/FEN, and importing your games from Lichess and Chess.com.
 
 ## Deploy

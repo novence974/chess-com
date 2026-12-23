@@ -35,7 +35,7 @@ async function player(name, query = '') {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${WEB}/?mode=2d&server=${encodeURIComponent(SERVER)}${query}`);
+  await page.goto(`http://localhost:${WEB}/?mode=2d&e2e=1&server=${encodeURIComponent(SERVER)}${query}`);
   await page.waitForFunction(() => window.__arabChess);
   return { page, errors };
 }

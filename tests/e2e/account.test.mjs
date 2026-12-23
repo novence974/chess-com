@@ -89,7 +89,7 @@ async function device(name) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${WEB}/?mode=2d&server=${encodeURIComponent(SERVER)}`);
+  await page.goto(`http://localhost:${WEB}/?mode=2d&e2e=1&server=${encodeURIComponent(SERVER)}`);
   await page.waitForFunction(() => window.__arabChess);
   return { page, errors, ctx };
 }

@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
-// The build's version: the commit on CI, a timestamp locally. Baked into the app and written to version.json,
+// The build's version: the commit on Cloudflare Pages (CF_PAGES_COMMIT_SHA) or CI (GITHUB_SHA), a timestamp locally. Baked into the app and written to version.json,
 // so an open page can tell when the site has a newer build than the one it is running.
-const VERSION = (process.env.GITHUB_SHA ?? '').slice(0, 7) || `dev-${Date.now().toString(36)}`;
+const VERSION = (process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7) || `dev-${Date.now().toString(36)}`;
 const BUILT = new Date().toISOString().slice(0, 16).replace('T', ' ');
 const versionFile = (): Plugin => ({
   name: 'version-json', apply: 'build',

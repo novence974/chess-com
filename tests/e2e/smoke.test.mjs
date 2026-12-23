@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const PORT = 4179;
-const APP_URL = `http://localhost:${PORT}/?gl=webgl2`;
+const APP_URL = `http://localhost:${PORT}/?gl=webgl2&e2e=1`;
 let server, browser;
 
 before(async () => {

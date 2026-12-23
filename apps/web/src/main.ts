@@ -19,6 +19,7 @@ import { loadCards, recordAnswer } from './coach/memory-store';
 type PuzzleCat = 'mix' | 'mate1' | 'mate2' | 'mate3' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'sacrifice' | 'hanging' | 'backrank' | 'deflection' | 'endgame';
 const PUZZLE_CATS: readonly PuzzleCat[] = ['mix', 'mate1', 'mate2', 'mate3', 'fork', 'pin', 'skewer', 'discovered', 'sacrifice', 'hanging', 'backrank', 'deflection', 'endgame'];
 import { newId, saveRecord, getRecord, playerKey, type GameRecord } from './profile/archive';
+import { ACTIVE_PERSON_KEY, activePersonName } from './profile/profiles';
 
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
 import { ArabServerClient, tcFromId, tcId, type ServerMessage, type ServerConn } from './online/arab-server';
@@ -97,7 +98,8 @@ let online: {
 
 /** Player names, for each player's own page (سجل اللاعبين). */
 const names = {
-  me: store.get('nameMe', 'أنا'),
+  // The active person chosen on the player page wins, so games are never filed under somebody else.
+  me: activePersonName(store.get('nameMe', 'أنا')),
   w: store.get('nameW', 'لاعب الأبيض'),
   b: store.get('nameB', 'لاعب الأسود'),
 };
@@ -880,7 +882,7 @@ function buildSetup(mode?: 'ai' | 'local') {
     const id = k === 'me' ? 'nameMe' : k === 'w' ? 'nameW' : 'nameB';
     const input = $<HTMLInputElement>(id);
     input.value = names[k];
-    input.onchange = () => { names[k] = input.value.trim() || names[k]; input.value = names[k]; store.set(id, names[k]); };
+    input.onchange = () => { names[k] = input.value.trim() || names[k]; input.value = names[k]; store.set(id, names[k]); if (k === 'me') { try { localStorage.setItem(ACTIVE_PERSON_KEY, playerKey(names.me)); } catch { /* storage may be blocked */ } } };
   }
   seg('segMode', draft.mode === 'online' ? 'ai' : draft.mode, (v) => { draft.mode = v as 'ai' | 'local'; refreshFields(); });
   seg('segColor', draft.colorChoice, (v) => { draft.colorChoice = v as 'w' | 'b' | 'r'; });
@@ -1923,7 +1925,9 @@ async function boot() {
   const goTo = params.get('go');
   if (goTo && goTo in GO_GROUP) go(goTo);
   if (params.has('play')) startGame({ mode: 'ai', humanColor: 'w', level: 3, tc: params.get('tc') ?? 'none', manualClock: false });
-  (window as unknown as { __arabChess: unknown }).__arabChess = {
+  // Test hook only: dev builds, or an explicit ?e2e=1 flag (the e2e suite drives the
+  // production build through it). Never exposed to ordinary visitors.
+  if (import.meta.env.DEV || params.get('e2e') === '1') (window as unknown as { __arabChess: unknown }).__arabChess = {
     host, get view() { return host.v3; }, get session() { return session; }, get engineState() { return engineState; },
     startGame, undo, goHome, setBoardMode, openAnalysis, puzzles, openings,
     move: (f: Square, t2: Square, p?: PieceType) => commitMove(f, t2, p, false),

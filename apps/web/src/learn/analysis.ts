@@ -85,6 +85,7 @@ export class Analysis implements Activity {
   private async runAll(): Promise<void> {
     const e = this.engine!;
     this.running = true; this.stopFlag = false;
+    this.renderActions();
     const movetime = this.ctx.isMobile ? 220 : 380;
     for (let i = 0; i < this.nodes.length; i++) {
       if (this.stopFlag) break;
@@ -105,6 +106,8 @@ export class Analysis implements Activity {
       if (i % 4 === 0) this.renderGraph();
     }
     this.running = false;
+    this.renderActions();
+    if (this.stopFlag) this.ctx.panel.setSub(t('an.stopped'));
     if (!this.stopFlag) {
       this.ctx.panel.setSub(this.opening || t('an.done'));
       this.render();
@@ -357,6 +360,7 @@ export class Analysis implements Activity {
       { label: t('an.nextMistake'), onClick: () => this.nextMistake() },
     ];
     if (bad && !this.variation) acts.push({ label: t('an.retry'), onClick: () => void this.startRetry() });
+    if (this.running) acts.push({ label: t('an.stop'), onClick: () => { this.stop(); this.ctx.panel.setSub(t('an.stopped')); } });
     acts.push({
       label: t('an.playFrom'), onClick: () => {
         const g = this.boardGame();

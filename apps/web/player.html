@@ -6,7 +6,13 @@
   <title>سجل اللاعبين · شطرنج العرب</title>
   <meta name="description" content="صفحة كل لاعب في شطرنج العرب: قيم كل مباراة، أخطاؤه في كل نقلة وتصحيحها بتحليل محرك العرب، مع صورة للخطأ وصورة للتصحيح." />
   <meta name="theme-color" content="#0b0907" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="شطرنج العرب" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet" />
@@ -23,8 +29,8 @@
         <div class="sn-fly"><b data-i18n="nav.puzzles">الألغاز</b><a href="./?go=puzzles">كل الألغاز</a><a href="./?go=daily">لغز اليوم</a><a href="./?go=mistakes">مراجعة أخطائي</a></div></div>
       <div class="sn-group"><a class="sn-item" href="./?go=openings"><i aria-hidden="true">♘</i><span data-i18n="nav.learn">تعلّم</span></a>
         <div class="sn-fly"><b data-i18n="nav.learn">تعلّم</b><a href="./?go=openings">الافتتاحيات</a><a href="./?go=analysis">التحليل</a><a href="./player">مدربك الشخصي</a></div></div>
-      <div class="sn-group"><a class="sn-item" href="./player"><i aria-hidden="true">◉</i><span data-i18n="nav.watch">شاهد</span></a>
-        <div class="sn-fly"><b data-i18n="nav.watch">شاهد</b><p class="note">مشاهدة المباريات المباشرة والبطولات قادمة مع خوادمنا.</p></div></div>
+      <div class="sn-group"><a class="sn-item" href="./"><i aria-hidden="true">◉</i><span data-i18n="nav.watch">شاهد</span></a>
+        <div class="sn-fly"><b data-i18n="nav.watch">شاهد</b><p class="note" data-i18n="nav.watchNote">مشاهدة المباريات المباشرة والبطولات غير متاحة بعد؛ ستأتي لاحقاً.</p></div></div>
       <div class="sn-group"><a class="sn-item on" href="./player"><i aria-hidden="true">♚</i><span data-i18n="nav.players">اللاعبون</span></a>
         <div class="sn-fly"><b data-i18n="nav.players">اللاعبون</b><a href="./player" data-i18n="nav.mistakesPage">أخطاؤك وتصحيحها (صفحة اللاعب)</a><a href="./player?import=1">استورد مبارياتك</a><a href="./?go=online">تحدَّ لاعباً عبر Lichess</a></div></div>
       <div class="sn-group"><a class="sn-item" href="./?go=settings"><i aria-hidden="true">⋯</i><span data-i18n="nav.more">المزيد</span></a>

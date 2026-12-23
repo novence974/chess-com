@@ -202,3 +202,17 @@ test('detector: an opponent error given back is a missed opportunity; findings c
   assert.equal(skillCounts(fs).opportunity, 3);
   assert.equal(SKILL_OF['ignored-threat'], 'threat-awareness');
 });
+
+test('analyseGame stops promptly when shouldStop turns true (stop button)', async () => {
+  let evaluated = 0;
+  const ev: Evaluator = {
+    engine: { name: 'fake', version: 'test' },
+    settings: { movetimeMs: 1, depth: 1, multiPv: 1 },
+    evaluate: async (): Promise<PositionEval> => { evaluated++; return { eval: 0, best: 'e2e4', pv: ['e2e4'] }; },
+  };
+  await assert.rejects(
+    analyseGame({ gameId: 'stop', startFen: START, moves: ['e2e4', 'e7e5', 'g1f3'] }, ev,
+      { shouldStop: () => evaluated >= 2 }),
+    /stopped/);
+  assert.equal(evaluated, 2);
+});

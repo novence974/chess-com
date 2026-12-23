@@ -42,3 +42,29 @@ test('PIN is stored hashed, verifies only the right PIN, and locks the profile',
   assert.equal(validPin('123'), false);
   assert.equal(validPin('1234'), true);
 });
+
+test('active person: games and imports file under the chosen person, never somebody else', async () => {
+  const { activePersonKey, activePersonName, belongsToLocked, reviewablePending } = await import('./profiles.ts');
+  const storage = (v: string | null) => ({ getItem: () => v });
+  assert.equal(activePersonKey(storage('سارة')), 'سارة');
+  assert.equal(activePersonKey(storage(null)), null);
+  // Chosen person wins over the old saved name; matching key keeps the display name.
+  assert.equal(activePersonName('أنا', storage('سارة')), 'سارة');
+  assert.equal(activePersonName('Sara', storage('sara')), 'Sara');
+  assert.equal(activePersonName('أنا', storage(null)), 'أنا');
+
+  // Locked people's pending games are not reviewed or written until they unlock.
+  const lockedSara = await withPin(newProfile('سارة')!, '1234');
+  const openMe = newProfile('أنا')!;
+  const pending = [
+    { ...game('mine', 'أنا', 'محرك العرب', ['w']), status: 'pending' as const },
+    { ...game('hers', 'سارة', 'محرك العرب', ['w']), status: 'pending' as const },
+    { ...game('done', 'أنا', 'محرك العرب', ['w']), status: 'done' as const },
+  ];
+  assert.deepEqual(reviewablePending(pending, [openMe, lockedSara], new Set()).map((g) => g.id), ['mine']);
+  assert.deepEqual(
+    reviewablePending(pending, [openMe, lockedSara], new Set([lockedSara.key])).map((g) => g.id),
+    ['mine', 'hers']);
+  assert.equal(belongsToLocked(pending[1]!, new Set([lockedSara.key])), true);
+  assert.equal(belongsToLocked(pending[0]!, new Set([lockedSara.key])), false);
+});

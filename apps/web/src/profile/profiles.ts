@@ -42,6 +42,41 @@ export function profileGames(records: GameRecord[], key: string): GameRecord[] {
 export const isLocked = (p: LocalProfile, unlocked: ReadonlySet<string>): boolean =>
   !!p.pinHash && !unlocked.has(p.key);
 
+/** localStorage key of the person currently active on this device (set on the player page). */
+export const ACTIVE_PERSON_KEY = 'arab-chess:active-person';
+
+/** The active person's key, or null when nobody was chosen yet. Storage is injectable for tests. */
+export function activePersonKey(storage: Pick<Storage, 'getItem'> | null = globalThis.localStorage ?? null): string | null {
+  try { return storage?.getItem(ACTIVE_PERSON_KEY)?.trim() || null; } catch { return null; }
+}
+
+/**
+ * The name new games/imports must be recorded under: the active person when one is chosen,
+ * so a game is never filed under somebody else. The stored key is the normalised name;
+ * when it matches the saved display name, keep that display name.
+ */
+export function activePersonName(savedName: string, storage?: Pick<Storage, 'getItem'> | null): string {
+  const key = storage === undefined ? activePersonKey() : activePersonKey(storage);
+  if (!key) return savedName;
+  return playerKey(savedName) === key ? savedName : key;
+}
+
+/** Keys of profiles whose PIN lock is currently shut. */
+export function lockedProfileKeys(profiles: LocalProfile[], unlocked: ReadonlySet<string>): Set<string> {
+  return new Set(profiles.filter((p) => isLocked(p, unlocked)).map((p) => p.key));
+}
+
+/** True when a human side of this game belongs to a locked profile: do not review or write into it. */
+export function belongsToLocked(rec: GameRecord, locked: ReadonlySet<string>): boolean {
+  return rec.humans.some((c) => locked.has(playerKey(rec.names[c])));
+}
+
+/** Pending games that may be reviewed now: locked people's games wait until they unlock. */
+export function reviewablePending(records: GameRecord[], profiles: LocalProfile[], unlocked: ReadonlySet<string>): GameRecord[] {
+  const locked = lockedProfileKeys(profiles, unlocked);
+  return records.filter((r) => r.status === 'pending' && !belongsToLocked(r, locked));
+}
+
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 

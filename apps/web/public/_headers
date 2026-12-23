@@ -32,5 +32,7 @@
   Cache-Control: no-cache
 /data/*
   Cache-Control: public, max-age=86400
+/404.html
+  Cache-Control: no-cache
 /version.json
   Cache-Control: no-store

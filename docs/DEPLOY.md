@@ -12,7 +12,7 @@
    - Project name: `arab-chess` (يصير الرابط `https://arab-chess.pages.dev`)
    - Production branch: `main`
    - Framework preset: `None`
-   - Build command: `npm run build`
+   - Build command: أمر البناء الحالي في Cloudflare (تعتيم خفيف بعد البناء، مثبّت الإصدار؛ انظر القسم التالي)
    - Build output directory: `apps/web/dist`
    - Root directory: `/` (اتركه فارغاً)
 ٤. متغيرات البيئة (اختيارية لكن موصى بها): `NODE_VERSION` = `22`. لا أسرار مطلوبة للموقع الثابت؛ متغيرات `VITE_*` الخاصة بالخادم والحسابات تُضاف لاحقاً عند تشغيلهما.
@@ -20,9 +20,17 @@
 
 ملف `wrangler.toml` في جذر المستودع يوثّق اسم المشروع ومجلد الإخراج لمن يفضّل النشر بأداة Wrangler.
 
-## الاحتياطي: GitHub Pages
+### أمر البناء في Cloudflare والتعتيم الخفيف
 
-ملف `.github/workflows/deploy-pages.yml` ينشر الموقع نفسه إلى https://novence974.github.io/chess-com/ مع كل دفع إلى `main`، بعد تفعيل مرة واحدة من **Settings > Pages > Build and deployment > Source: GitHub Actions**. البناء يستخدم مساراً نسبياً (`base: './'`) فيعمل من المسار الفرعي ومن جذر النطاق معاً.
+أمر البناء المضبوط في مشروع Cloudflare Pages `arab-chess` (إعداد في Cloudflare فقط، لا في المستودع) هو:
+
+```bash
+npm run build && npm install --no-save --no-audit --no-fund javascript-obfuscator@5.12.2 && for f in apps/web/dist/assets/main-*.js apps/web/dist/assets/player-*.js apps/web/dist/assets/analysis-*.js apps/web/dist/assets/profiles-*.js apps/web/dist/assets/classify-*.js apps/web/dist/assets/openings-*.js apps/web/dist/assets/puzzles-*.js apps/web/dist/assets/review-*.js; do ./node_modules/.bin/javascript-obfuscator $f --output $f.obf.js --compact true --control-flow-flattening false --identifier-names-generator mangled --rename-globals false --string-array false --split-strings false --numbers-to-expressions false --simplify true && node --check $f.obf.js && mv $f.obf.js $f || exit 1; done && find apps/web/dist -name '*.map' -delete
+```
+
+هذا تعتيم خفيف (mangling أسماء محلية وضغط) لحزم كودنا فقط، بلا تشفير نصوص وبلا تغيير أسماء عامة، ويتحقق بـ `node --check` بعد كل ملف. إصدار `javascript-obfuscator` مثبّت (`5.12.2`) حتى لا يتغيّر البناء فجأة مع إصدار جديد؛ حدّثه يدوياً بعد تجربة محلية. البناء المحلي (`npm run build`) لا يعتّم شيئاً. رقم إصدار الموقع يأتي من `CF_PAGES_COMMIT_SHA` الذي يضعه Cloudflare، فيظهر في `version.json` وأسفل الموقع.
+
+لا يوجد نشر GitHub Pages حالياً: لا ملف `deploy-pages.yml` في المستودع، ورابط `github.io` القديم لا يعمل؛ الرابط الرسمي هو https://arab-chess.pages.dev . البناء يستخدم مساراً نسبياً (`base: './'`) فيعمل من جذر النطاق ومن مسار فرعي معاً إن أُضيف ناشر آخر لاحقاً.
 
 ---
 
@@ -36,15 +44,17 @@ Source: https://developers.cloudflare.com/pages/platform/limits/
 
 Owner steps once: create a free Cloudflare account, Workers & Pages > Create > Pages >
 Connect to Git, pick `novence974/chess-com`, then set project name `arab-chess`,
-production branch `main`, framework preset `None`, build command `npm run build`,
-output directory `apps/web/dist`, root directory `/`, and environment variable
+production branch `main`, framework preset `None`, build command as documented
+in the Arabic section above (build plus light, version-pinned obfuscation of our own
+chunks, configured in Cloudflare only), output directory `apps/web/dist`, root
+directory `/`, and environment variable
 `NODE_VERSION=22`. No secrets are needed for the static site. Save and Deploy, then
 open `https://arab-chess.pages.dev`.
 
-Backup host: **GitHub Pages** via `.github/workflows/deploy-pages.yml` at
-https://novence974.github.io/chess-com/ after enabling Settings > Pages > Source:
-GitHub Actions once. The relative Vite base (`./`) makes the same build work from a
-subpath and from a domain root.
+There is no GitHub Pages deployment: no `deploy-pages.yml` exists in the repository
+and the old `github.io` link does not work. The official link is
+https://arab-chess.pages.dev . The relative Vite base (`./`) makes the same build
+work from a domain root and from a subpath if another host is added later.
 
 ---
 

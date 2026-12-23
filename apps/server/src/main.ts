@@ -2,7 +2,7 @@
  * Entry point. Configuration from the environment:
  *   PORT            default 8787
  *   ARAB_SECRET     HMAC secret for player tokens (required when NODE_ENV=production)
- *   ALLOWED_ORIGINS comma-separated browser origins allowed to connect (production)
+ *   ALLOWED_ORIGINS comma-separated browser origins allowed to connect (required in production)
  *   DATABASE_URL    Postgres (Supabase) connection string; without it, storage is in memory
  *   DATABASE_SSL    "1" to connect over TLS (Supabase)
  *   SUPABASE_URL         project URL; enables sign-in (tokens checked against the project's keys)
@@ -23,10 +23,14 @@ import { UciProcessEngine } from './uci-process.ts';
 import { AnalysisQueue } from './analysis-queue.ts';
 import { remoteRunner } from './analysis-run.ts';
 import { engineEvaluator } from '@arab-chess/analysis';
+import { allowedOrigins } from './config.ts';
 
 const prod = process.env.NODE_ENV === 'production';
 const secret = process.env.ARAB_SECRET ?? (prod ? '' : randomBytes(32).toString('hex'));
 if (!secret) { console.error('ARAB_SECRET is required in production'); process.exit(1); }
+let origins: string[];
+try { origins = allowedOrigins(process.env); }
+catch (err) { console.error((err as Error).message); process.exit(1); }
 
 const store: Store = process.env.DATABASE_URL
   ? new PostgresStore(process.env.DATABASE_URL, { ssl: process.env.DATABASE_SSL === '1' })
@@ -60,7 +64,7 @@ const s = await startServer({
   store,
   auth,
   analysis,
-  origins: (process.env.ALLOWED_ORIGINS ?? '').split(',').map((x) => x.trim()).filter(Boolean),
+  origins,
 });
 console.log(`arab-chess server on :${s.port}`);
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { engine?.quit(); void s.close().then(() => process.exit(0)); });

@@ -12,7 +12,7 @@ import { GRADE_BADGE, GRADES, MOTIF_AR, SKILL_AR, SKILL_OF, summarise, timeInsig
 import { buildProfile, dueCards, memoryStats, progressNotes, THEME_AR, trainingPlan } from '@arab-chess/coach';
 import { syncCards } from '../coach/memory-store';
 import { allProfiles, allReports, allRecords, getReport, getRecord, groupPlayers, playerKey, saveProfile, saveRecord, saveReport, sideOf, deleteRecord, type GameRecord, type MistakeKind, type MoveReview, type PlayerEntry, type Quality } from './archive';
-import { isLocked, migrateProfiles, newProfile, validPin, verifyPin, withPin, withoutPin, type LocalProfile } from './profiles';
+import { activePersonKey, isLocked, migrateProfiles, newProfile, reviewablePending, validPin, verifyPin, withPin, withoutPin, type LocalProfile } from './profiles';
 import { SupabaseAuth, authErrorText } from '../account/auth';
 import { syncWithSupabase } from '../account/supabase-sync';
 import { reviewGame, fmtEval, isMistake, KIND_AR, PHASE_AR, QUALITY_AR } from './review';
@@ -29,6 +29,11 @@ document.title = `${t('player.mistakesTitle')} · ${getLanguage() === 'en' ? 'Ar
 const L = (ar: string, en: string) => (getLanguage() === 'en' ? en : ar);
 
 const root = document.getElementById('app')!;
+
+// Offline/install from a direct landing on this page too, not only via the play page.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js').catch(() => undefined); });
+}
 const params = new URLSearchParams(location.search);
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string | null | undefined | false)[]): HTMLElementTagNameMap[K] {
@@ -57,31 +62,46 @@ let engine: ChessEngine | null = null;
 const status = h('div', { class: 'review-status', hidden: '' });
 
 let reviewing = false;
+let reviewStop = false;
 async function reviewPending(records: GameRecord[], rerender: () => void): Promise<void> {
   if (reviewing) return;
   reviewing = true;
+  reviewStop = false;
   try { await reviewAll(records, rerender); } finally { reviewing = false; }
 }
 async function reviewAll(records: GameRecord[], rerender: () => void): Promise<void> {
-  const pending = records.filter((r) => r.status === 'pending');
+  // Locked people's pending games are not reviewed (or written) until they unlock.
+  const pending = reviewablePending(records, profiles, unlocked);
   if (!pending.length) return;
+  const label = h('span', { role: 'status' });
+  const stopBtn = h('button', { type: 'button' }, t('an.stop'));
+  stopBtn.onclick = () => { reviewStop = true; stopBtn.disabled = true; };
+  status.replaceChildren(label, stopBtn);
   status.hidden = false;
   try {
     if (!engine) { engine = createArabEngine(document.baseURI); await engine.init(); }
     for (const [i, r] of pending.entries()) {
+      if (reviewStop) break;
       const fresh = await getRecord(r.id);
       if (!fresh || fresh.status !== 'pending') continue;
-      await reviewGame(fresh, engine, {
-        movetimeMs: matchMedia('(max-width: 700px)').matches ? 200 : 320,
-        onProgress: (d, t) => { status.textContent = `محرك العرب يحلّل المباراة ${i + 1} من ${pending.length}… ${Math.round((d / t) * 100)}%`; },
-      });
+      try {
+        await reviewGame(fresh, engine, {
+          movetimeMs: matchMedia('(max-width: 700px)').matches ? 200 : 320,
+          shouldStop: () => reviewStop,
+          onProgress: (d, t) => { label.textContent = `محرك العرب يحلّل المباراة ${i + 1} من ${pending.length}… ${Math.round((d / t) * 100)}%`; },
+        });
+      } catch (err) {
+        if ((err as Error).message === 'stopped') break; // stays pending; nothing half-written
+        throw err;
+      }
       await saveRecord(fresh);
       Object.assign(r, fresh);
       rerender();
     }
-    status.hidden = true;
+    if (reviewStop) { status.replaceChildren(h('span', { role: 'status' }, t('an.stopped'))); }
+    else status.hidden = true;
   } catch (err) {
-    status.textContent = `تعذّر التحليل: ${(err as Error).message}`;
+    status.replaceChildren(h('span', { role: 'status' }, `تعذّر التحليل: ${(err as Error).message}`));
   }
 }
 
@@ -233,7 +253,11 @@ function accountPanel(personKey: string): HTMLElement {
 }
 
 function playersView(players: PlayerEntry[]): void {
-  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), peopleBar(), status, importPanel((n) => afterImport(n)));
+  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), peopleBar(), status, importPanel((n) => afterImport(n), () => {
+    const key = activePersonKey();
+    const prof = key ? profileOf(key) : undefined;
+    return prof && isLocked(prof, unlocked) ? t('importPanel.locked') : null;
+  }));
   if (!players.length) {
     root.append(h('section', { class: 'empty' },
       h('p', {}, t('player.empty')),

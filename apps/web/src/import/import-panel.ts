@@ -3,6 +3,7 @@
  * into this device's archive and are analysed like games played here.
  */
 import { allRecords, saveRecord } from '../profile/archive.ts';
+import { activePersonName } from '../profile/profiles.ts';
 import { fetchChessCom, fetchLichess, importErrorText, newOnly, SITE_AR, type Site } from './import-games.ts';
 import { t } from '../i18n/index.ts';
 
@@ -17,10 +18,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
 
 /** This device's player name (the one the game app uses), so imported games join that player's page. */
 function myName(): string {
-  try { return (JSON.parse(localStorage.getItem('arab-chess:nameMe') ?? 'null') as string | null) || 'أنا'; } catch { return 'أنا'; }
+  let saved = 'أنا';
+  try { saved = (JSON.parse(localStorage.getItem('arab-chess:nameMe') ?? 'null') as string | null) || 'أنا'; } catch { /* keep default */ }
+  // The active person wins: imported games join their record, never somebody else's.
+  return activePersonName(saved);
 }
 
-export function importPanel(onImported: (count: number) => void): HTMLElement {
+/** `guard` returns an error message when importing must not write now (e.g. the active record is PIN-locked). */
+export function importPanel(onImported: (count: number) => void, guard?: () => string | null): HTMLElement {
   const last = (() => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}') as { site?: Site; user?: string; max?: string }; } catch { return {}; } })();
   const site = el('select', { 'aria-label': t('importPanel.site') },
     el('option', { value: 'lichess' }, 'Lichess'), el('option', { value: 'chesscom' }, 'Chess.com'));
@@ -37,6 +42,8 @@ export function importPanel(onImported: (count: number) => void): HTMLElement {
     el('div', { class: 'import-row' }, site, user, max, go), note);
 
   go.onclick = async () => {
+    const blocked = guard?.();
+    if (blocked) { note.textContent = blocked; return; }
     const name = user.value.trim();
     if (!/^[A-Za-z0-9_-]{2,30}$/.test(name)) { note.textContent = t('importPanel.badName'); return; }
     localStorage.setItem(LAST, JSON.stringify({ site: site.value, user: name, max: max.value }));
