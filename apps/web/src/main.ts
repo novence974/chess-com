@@ -18,7 +18,7 @@ import { loadCards, recordAnswer } from './coach/memory-store';
 // Learning modules (puzzles, openings, analysis) load on demand, not in the first download.
 type PuzzleCat = 'mix' | 'mate1' | 'mate2' | 'mate3' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'sacrifice' | 'hanging' | 'backrank' | 'deflection' | 'endgame';
 const PUZZLE_CATS: readonly PuzzleCat[] = ['mix', 'mate1', 'mate2', 'mate3', 'fork', 'pin', 'skewer', 'discovered', 'sacrifice', 'hanging', 'backrank', 'deflection', 'endgame'];
-import { newId, saveRecord, getRecord, playerKey, type GameRecord } from './profile/archive';
+import { newId, saveRecord, getRecord, allRecords, gameFingerprint, isDuplicateGame, playerKey, type GameRecord } from './profile/archive';
 import { ACTIVE_PERSON_KEY, activePersonName } from './profile/profiles';
 
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
@@ -528,24 +528,29 @@ let reviewQueue: Promise<void> = Promise.resolve();
 let lastRecord: { id: string; player: string } | null = null;
 
 /** Save a finished game to the players' archive with all its values, then review it in the background. */
+const archivedSessions = new WeakSet<object>();
 async function archiveGame(s: GameSession, r: GameResult): Promise<void> {
-  if (s.moves.length < 2) return;
+  if (s.moves.length < 2 || archivedSessions.has(s)) return;
+  archivedSessions.add(s);
   const mode = s.setup.mode;
   let recNames: { w: string; b: string };
   let humans: Color[];
-  if (mode === 'local') { recNames = { w: names.w, b: names.b }; humans = ['w', 'b']; }
-  else if (mode === 'online' && online) { recNames = { ...online.names }; humans = [online.color]; }
-  else {
+  let owners: Partial<Record<Color, string>>;
+  if (mode === 'local') { recNames = { w: names.w, b: names.b }; humans = ['w', 'b']; owners = { ...recNames }; }
+  else if (mode === 'online' && online) {
+    // Keep both real online names; file the game under the active local person.
+    recNames = { ...online.names }; humans = [online.color]; owners = { [online.color]: names.me };
+  } else {
     const hc = humanColor();
     const bot = `محرك العرب · ${levelById(s.setup.level).name}`;
     recNames = hc === 'w' ? { w: names.me, b: bot } : { w: bot, b: names.me };
-    humans = [hc];
+    humans = [hc]; owners = { [hc]: names.me };
   }
   const tc = timeControlById(s.setup.tc);
   const startFen = s.setup.fen ?? START_FEN;
   const moves = s.game.historyUci();
   const rec: GameRecord = {
-    id: newId(), names: recNames, humans, mode,
+    id: newId(), names: recNames, humans, owners, mode,
     level: mode === 'ai' ? s.setup.level : undefined, levelName: mode === 'ai' ? levelById(s.setup.level).name : undefined,
     startFen, moves, sans: s.game.history(),
     result: { score: r.score, winner: r.winner, reason: r.reason, reasonText: reasonText(r) },
@@ -554,10 +559,14 @@ async function archiveGame(s: GameSession, r: GameResult): Promise<void> {
     spentMs: s.stamps.map((x) => x.spentMs),
     status: 'pending',
   };
+  rec.fingerprint = gameFingerprint(rec);
+  try {
+    if (isDuplicateGame(await allRecords(), rec.fingerprint)) return;
+  } catch { /* archive read unavailable; save below still guards by id */ }
   try { const { classify } = await import('./learn/classify'); const c = await classify(startFen, moves); if (c) rec.opening = `${c.eco} · ${c.name}`; } catch { /* book unavailable offline */ }
   try { await saveRecord(rec); } catch (err) { console.warn('[arab-chess] archive unavailable', err); return; }
   const me = humans[0]!;
-  lastRecord = { id: rec.id, player: recNames[me] };
+  lastRecord = { id: rec.id, player: owners[me] ?? recNames[me] };
   $('playerPageBtn').hidden = false;
   // Review one game at a time with a second engine, so a new game is never slowed by it.
   reviewQueue = reviewQueue.then(async () => {
@@ -1807,6 +1816,7 @@ function go(action: string) {
     case 'analysis': atHome(); $('analysisBtn').click(); break;
     case 'coach': case 'players': saveGame(); location.href = './player'; return;
     case 'import': saveGame(); location.href = './player?import=1'; return;
+    case 'games': saveGame(); location.href = './player?view=games'; return;
     case 'account': account?.open(); break;
     case 'gallery': $('galleryBtn').click(); break;
     case 'settings': $('homeSettingsBtn').click(); break;

@@ -69,7 +69,7 @@ export const en: Dict = {
   'nav.friend': 'With a friend on this device', 'nav.resume': 'Resume your game', 'nav.allPuzzles': 'All puzzles',
   'nav.daily': 'Daily puzzle', 'nav.mistakes': 'Review my mistakes', 'nav.openings': 'Openings', 'nav.analysis': 'Analysis',
   'nav.coach': 'Your personal coach', 'nav.playersRecord': 'Player records and pages', 'nav.import': 'Import your games from Lichess and Chess.com',
-  'nav.challenge': 'Challenge a player via Lichess', 'nav.mistakesPage': 'Your mistakes & corrections (player page)',
+  'nav.challenge': 'Challenge a player via Lichess', 'nav.mistakesPage': 'Your mistakes & corrections (player page)', 'nav.gamesReview': 'Game reviews',
   'player.localOnly': 'Your data stays local in your browser only: your games, mistakes and corrections are stored on this device and are not sent to a server.',
   'player.empty': 'No saved games yet. After every game your result is saved here with all its values, and Arab Engine analyses it: your mistakes, the correction for each one, and a picture of the mistake and of its correction.',
   'player.playNow': 'Play a game now', 'player.record': 'Player records', 'player.allPlayers': 'All players',

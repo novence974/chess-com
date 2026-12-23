@@ -68,7 +68,7 @@ export function lockedProfileKeys(profiles: LocalProfile[], unlocked: ReadonlySe
 
 /** True when a human side of this game belongs to a locked profile: do not review or write into it. */
 export function belongsToLocked(rec: GameRecord, locked: ReadonlySet<string>): boolean {
-  return rec.humans.some((c) => locked.has(playerKey(rec.names[c])));
+  return rec.humans.some((c) => locked.has(playerKey(rec.owners?.[c] ?? rec.names[c])));
 }
 
 /** Pending games that may be reviewed now: locked people's games wait until they unlock. */

@@ -66,7 +66,7 @@ export const ar = {
   'nav.friend': 'مع صديق على نفس الجهاز', 'nav.resume': 'استكمل مباراتك', 'nav.allPuzzles': 'كل الألغاز',
   'nav.daily': 'لغز اليوم', 'nav.mistakes': 'مراجعة أخطائي', 'nav.openings': 'الافتتاحيات', 'nav.analysis': 'التحليل',
   'nav.coach': 'مدربك الشخصي', 'nav.playersRecord': 'سجل اللاعبين وصفحاتهم', 'nav.import': 'استورد مبارياتك من Lichess وChess.com',
-  'nav.challenge': 'تحدَّ لاعباً عبر Lichess', 'nav.mistakesPage': 'أخطاؤك وتصحيحها (صفحة اللاعب)',
+  'nav.challenge': 'تحدَّ لاعباً عبر Lichess', 'nav.mistakesPage': 'أخطاؤك وتصحيحها (صفحة اللاعب)', 'nav.gamesReview': 'مراجعة المباريات',
   'player.localOnly': 'بياناتك محلية في متصفحك فقط: مبارياتك وأخطاؤك وتصحيحها محفوظة على هذا الجهاز، ولا تُرسل إلى خادم.',
   'player.empty': 'لا توجد مباريات محفوظة بعد. بعد كل مباراة تُحفظ نتيجتك هنا بكل قيمها، ويحلّلها محرك العرب: أخطاؤك، وتصحيح كل خطأ، وصورة للخطأ وأخرى لتصحيحه.',
   'player.playNow': 'العب مباراة الآن', 'player.record': 'سجل اللاعبين', 'player.allPlayers': 'كل اللاعبين',

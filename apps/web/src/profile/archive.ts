@@ -60,6 +60,10 @@ export interface GameRecord {
   names: { w: string; b: string };
   /** Which sides are people whose page should show the game. */
   humans: Color[];
+  /** Local person who owns each human side (online names stay the real opponent names). */
+  owners?: Partial<Record<Color, string>>;
+  /** Stable fingerprint of one finished session, so auto-saving never duplicates it. */
+  fingerprint?: string;
   mode: 'ai' | 'local' | 'online';
   level?: number;
   levelName?: string;
@@ -143,7 +147,7 @@ export function groupPlayers(records: GameRecord[]): PlayerEntry[] {
   const map = new Map<string, PlayerEntry>();
   for (const r of records) {
     for (const c of r.humans) {
-      const name = r.names[c];
+      const name = r.owners?.[c] ?? r.names[c];
       const key = playerKey(name);
       let e = map.get(key);
       if (!e) { e = { name, key, games: [] }; map.set(key, e); }
@@ -155,8 +159,15 @@ export function groupPlayers(records: GameRecord[]): PlayerEntry[] {
 
 /** The side a player had in a game (null if they did not play it). */
 export function sideOf(r: GameRecord, key: string): Color | null {
-  for (const c of r.humans) if (playerKey(r.names[c]) === key) return c;
+  for (const c of r.humans) if (playerKey(r.owners?.[c] ?? r.names[c]) === key) return c;
   return null;
 }
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Fingerprint of one finished session: same session re-saved is the same game, a rematch is not. */
+export function gameFingerprint(r: Pick<GameRecord, 'names' | 'mode' | 'startFen' | 'moves' | 'startedAt' | 'result'>): string {
+  return [r.mode, r.startedAt, r.names.w, r.names.b, r.startFen, r.moves.join(' '), r.result.score].join('|');
+}
+export const isDuplicateGame = (records: GameRecord[], fingerprint: string) =>
+  records.some((r) => (r.fingerprint ?? gameFingerprint(r)) === fingerprint);

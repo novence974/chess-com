@@ -19,6 +19,9 @@ import { reviewGame, fmtEval, isMistake, KIND_AR, PHASE_AR, QUALITY_AR } from '.
 import { correctionImage, mistakeImage, moveLabel } from './images';
 import { canvasToPngUrl } from './diagram';
 import { figurine } from '../learn/ctx';
+import { ChessGame } from '@arab-chess/chess-core';
+import { pieceUrl, type PieceCode } from '../board/pieces2d';
+import { replaySteps, opponentKind } from './replay';
 import { importPanel } from '../import/import-panel.ts';
 import { applyStatic, getLanguage, setLanguage, t } from '../i18n';
 
@@ -253,7 +256,7 @@ function accountPanel(personKey: string): HTMLElement {
 }
 
 function playersView(players: PlayerEntry[]): void {
-  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), peopleBar(), status, importPanel((n) => afterImport(n), () => {
+  root.replaceChildren(header(t('player.mistakesTitle')), h('p', { class: 'note local-only' }, t('player.localOnly')), peopleBar(), h('p', {}, link('player?view=games', `▶ ${t('nav.gamesReview')}`, 'button primary')), status, importPanel((n) => afterImport(n), () => {
     const key = activePersonKey();
     const prof = key ? profileOf(key) : undefined;
     return prof && isLocked(prof, unlocked) ? t('importPanel.locked') : null;
@@ -313,7 +316,7 @@ const ADVICE: Record<MistakeKind, string> = {
 function playerView(p: PlayerEntry): void {
   const prof = profileOf(p.key);
   root.replaceChildren(header(L(`صفحة ${p.name}`, `${p.name}'s page`), { href: 'player', text: t('player.allPlayers') }),
-    peopleBar(p.key), ...(prof ? [pinControls(prof), accountPanel(p.key)] : []), status);
+    peopleBar(p.key), h('p', {}, link(url({ p: p.key, view: 'games' }), `▶ ${t('nav.gamesReview')}`, 'button primary')), ...(prof ? [pinControls(prof), accountPanel(p.key)] : []), status);
   const games = p.games;
   const sides = games.map((g) => sideOf(g, p.key)!);
   const outs = games.map((g, i) => outcome(g, sides[i]!));
@@ -386,6 +389,149 @@ function playerView(p: PlayerEntry): void {
   });
   table.append(tb);
   root.append(h('section', { class: 'card' }, h('h2', {}, L('المباريات', 'Games')), table));
+}
+
+
+// ------------------------------------------------------------------ full game replay
+
+const oppLabel = (g: GameRecord) => opponentKind(g) === 'bot'
+  ? L(`بوت${g.levelName ? ` · ${g.levelName}` : ''}`, `Bot${g.levelName ? ` · ${g.levelName}` : ''}`)
+  : opponentKind(g) === 'online' ? L('لاعب حقيقي أونلاين', 'Real player online') : L('لاعب حقيقي على الجهاز', 'Real player on this device');
+
+/**
+ * World-site style replay: board with every piece, move list, play/pause that resumes from
+ * the exact ply where it stopped, ±1s/±5s seek, prev/next move, speeds and a progress bar.
+ * One ply = one second at 1×. Mistakes show their correction at the current move.
+ */
+function replayBlock(p: PlayerEntry, g: GameRecord): HTMLElement {
+  const side = sideOf(g, p.key) ?? 'w';
+  const steps = replaySteps(g);
+  let idx = 0; // current ply; pause keeps it, resume continues from it
+  let playing = false;
+  let speed = 1;
+  let timer: number | undefined;
+  const box = h('section', { class: 'card replay' }, h('h2', {}, L('إعادة المباراة كاملة', 'Full game replay')));
+  const board = h('div', { class: 'replay-board', dir: 'ltr', role: 'img', 'aria-label': L('رقعة إعادة المباراة', 'Game replay board') });
+  const info = h('div', { class: 'replay-info' });
+  const progress = h('input', { type: 'range', min: '0', max: String(Math.max(0, steps.length - 1)), step: '1', value: '0', 'aria-label': L('شريط تقدّم الإعادة', 'Replay progress') });
+  const clock = h('span', { class: 'replay-clock', dir: 'ltr' });
+  const fmtT = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  const moveBtns: HTMLButtonElement[] = [];
+
+  const stopTimer = () => { if (timer !== undefined) { clearInterval(timer); timer = undefined; } };
+  const playBtn = h('button', { type: 'button', class: 'primary' }, `▶ ${L('تشغيل', 'Play')}`);
+  const setPlaying = (on: boolean) => {
+    playing = on;
+    playBtn.textContent = on ? `⏸ ${L('إيقاف مؤقت', 'Pause')}` : `▶ ${idx > 0 && idx < steps.length - 1 ? L('استئناف', 'Resume') : L('تشغيل', 'Play')}`;
+    stopTimer();
+    if (!on) return;
+    if (idx >= steps.length - 1) idx = 0;
+    timer = window.setInterval(() => {
+      if (!box.isConnected) { stopTimer(); return; }
+      if (idx >= steps.length - 1) { setPlaying(false); return; }
+      idx++; render();
+      if (idx >= steps.length - 1) setPlaying(false);
+    }, 1000 / speed);
+  };
+  const seek = (deltaSec: number) => { idx = Math.max(0, Math.min(steps.length - 1, idx + Math.round(deltaSec))); render(); };
+  const btn = (label: string, fn: () => void) => { const b = h('button', { type: 'button' }, label); b.onclick = fn; return b; };
+  playBtn.onclick = () => setPlaying(!playing);
+  const speedSel = h('select', { 'aria-label': L('سرعة التشغيل', 'Playback speed') },
+    ...[0.5, 1, 1.5, 2, 4].map((v) => h('option', { value: String(v), ...(v === 1 ? { selected: '' } : {}) }, `${v}×`)));
+  speedSel.onchange = () => { speed = Number(speedSel.value); if (playing) setPlaying(true); };
+  const controls = h('div', { class: 'replay-controls' },
+    btn('⏮', () => { idx = 0; render(); }),
+    btn(`−5${L('ث', 's')}`, () => seek(-5)),
+    btn(`−1${L('ث', 's')}`, () => seek(-1)),
+    btn('◀', () => seek(-1)),
+    playBtn,
+    btn('▶|', () => seek(1)),
+    btn(`+1${L('ث', 's')}`, () => seek(1)),
+    btn(`+5${L('ث', 's')}`, () => seek(5)),
+    btn('⏭', () => { idx = steps.length - 1; render(); }),
+    speedSel, clock);
+  progress.addEventListener('input', () => { idx = Number(progress.value); render(); });
+
+  const list = h('div', { class: 'replay-moves', dir: 'ltr' });
+  steps.slice(1).forEach((st, i) => {
+    const b = h('button', { type: 'button' }, `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${st.san ?? st.uci}`);
+    b.onclick = () => { idx = st.ply; render(); };
+    moveBtns.push(b); list.append(b);
+  });
+
+  function render(): void {
+    const st = steps[idx]!;
+    const game = new ChessGame(st.fen);
+    const pieces = game.pieces();
+    const from = st.uci?.slice(0, 2), to = st.uci?.slice(2, 4);
+    board.replaceChildren();
+    const ranks = side === 'w' ? [8,7,6,5,4,3,2,1] : [1,2,3,4,5,6,7,8];
+    const files = side === 'w' ? 'abcdefgh' : 'hgfedcba';
+    for (const r of ranks) for (const f of files) {
+      const sq = `${f}${r}`;
+      const pc = pieces.get(sq as never);
+      const cell = h('div', { class: `sq ${((f.charCodeAt(0) - 97) + r) % 2 ? 'light' : 'dark'}${sq === from || sq === to ? ' hl' : ''}` },
+        pc ? h('img', { src: pieceUrl(`${pc.color}${pc.type}` as PieceCode), alt: '' }) : null,
+        h('small', {}, sq));
+      board.append(cell);
+    }
+    progress.value = String(idx);
+    clock.textContent = `${fmtT(idx)} / ${fmtT(Math.max(0, steps.length - 1))}`;
+    moveBtns.forEach((b, i) => b.classList.toggle('on', i + 1 === idx));
+    const mv = g.review?.moves[idx - 1];
+    const moverName = st.mover ? g.names[st.mover] : '';
+    info.replaceChildren(
+      h('p', {}, idx === 0
+        ? L('الموضع الابتدائي — اضغط تشغيل للإعادة من البداية.', 'Start position — press play to replay from the beginning.')
+        : `${L('النقلة', 'Move')} ${Math.ceil(idx / 2)}${idx % 2 ? '' : '…'} ${st.san ?? st.uci} · ${moverName}`),
+      ...(mv ? [
+        h('p', {}, h('span', { class: `q q-${mv.quality}` }, QB[mv.quality]), ` ${QUALITY_AR[mv.quality]} · ${L('التقييم', 'Eval')} `, h('span', { dir: 'ltr' }, fmtEval(mv.evalAfter))),
+        ...(isMistake(mv.quality) ? [
+          h('p', { class: 'why' }, h('b', {}, `${L('الخطأ', 'Mistake')}: `), mv.why ?? ''),
+          h('p', { class: 'fixtext' }, h('b', {}, `${L('التصحيح — المفروض', 'Correction — should have been')}: `), mv.fix ?? mv.bestSan),
+        ] : []),
+      ] : [h('p', { class: 'note' }, g.status === 'pending'
+        ? L('التحليل جارٍ؛ الأخطاء وتصحيحها تظهر هنا بعد اكتماله.', 'Analysis is running; mistakes and corrections will appear here.')
+        : L('لا تحليل محفوظ لهذه المباراة بعد.', 'No saved analysis for this game yet.'))]),
+    );
+    if (!playing) playBtn.textContent = `▶ ${idx > 0 && idx < steps.length - 1 ? L('استئناف من هنا', 'Resume from here') : L('تشغيل', 'Play')}`;
+  }
+  box.append(
+    h('p', { class: 'note' }, `${g.names.w} (${SIDE_AR.w}) ضد ${g.names.b} (${SIDE_AR.b}) · ${oppLabel(g)} · ${g.result.score} · ${g.result.reasonText} · ${g.tcName}${g.opening ? ` · ${g.opening}` : ''} · ${fmtDate(g.endedAt)}`),
+    board, progress, controls, info, list);
+  render();
+  return box;
+}
+
+/** «مراجعة المباريات»: every saved game of the active person, newest first, full replay each. */
+function gamesReviewView(p: PlayerEntry): void {
+  root.replaceChildren(header(L('مراجعة المباريات', 'Game reviews'), { href: url({ p: p.key }), text: L(`صفحة ${p.name}`, `${p.name}'s page`) }),
+    peopleBar(p.key), status,
+    h('p', { class: 'note local-only' }, L('كل مباراة جديدة ضد بوت أو لاعب حقيقي تُسجّل هنا تلقائياً فور انتهائها، بإعادة كاملة وأخطائها وتصحيحها. بياناتك محلية على هذا الجهاز.',
+      'Every new game against a bot or a real player is saved here automatically when it ends, with a full replay, mistakes and corrections. Your data stays on this device.')));
+  if (!p.games.length) {
+    root.append(h('section', { class: 'empty' },
+      h('p', {}, L('لا مباريات محفوظة بعد. العب مباراة ضد البوت أو لاعب، وستظهر هنا مباشرة بعد انتهائها.', 'No saved games yet. Play against the bot or a player and it will appear here right after it ends.')),
+      link('./', t('player.playNow'), 'button primary')));
+    return;
+  }
+  for (const g of p.games) {
+    const s = sideOf(g, p.key) ?? 'w';
+    const opp: Color = s === 'w' ? 'b' : 'w';
+    const o = outcome(g, s);
+    const slot = h('div');
+    const open = h('button', { type: 'button', class: 'primary' }, L('إعادة المباراة', 'Replay game'));
+    open.onclick = () => {
+      if (slot.childElementCount) { slot.replaceChildren(); open.textContent = L('إعادة المباراة', 'Replay game'); }
+      else { slot.append(replayBlock(p, g)); open.textContent = L('إغلاق الإعادة', 'Close replay'); }
+    };
+    root.append(h('section', { class: 'card game-card' },
+      h('h2', {}, `${g.names.w} ضد ${g.names.b}`),
+      h('p', {}, `${oppLabel(g)} · ${L('خصمك', 'Opponent')}: ${g.names[opp]} · ${OUT_AR[o]} (${g.result.score}) · ${g.result.reasonText}`),
+      h('p', { class: 'note' }, `${fmtDate(g.endedAt)} · ${g.tcName} · ${Math.ceil(g.moves.length / 2)} ${L('نقلة', 'moves')}${g.opening ? ` · ${g.opening}` : ''}${g.review ? ` · ${L('الدقة', 'Accuracy')} ${pct(g.review.sides[s].accuracy)}` : ` · ${L('التحليل جارٍ', 'Analysing…')}`}`),
+      h('div', { class: 'import-row' }, open, link(url({ p: p.key, g: g.id }), L('الأخطاء وتصحيحها بالتفصيل', 'Mistakes & corrections in detail'), 'button')),
+      slot));
+  }
 }
 
 function evalGraph(moves: MoveReview[]): SVGElement {
@@ -471,6 +617,7 @@ async function gameView(p: PlayerEntry, g: GameRecord): Promise<void> {
   root.append(h('section', { class: 'card' }, h('h2', {}, L('قيم المباراة', 'Game values')),
     h('dl', { class: 'info' }, ...info.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))));
 
+  root.append(replayBlock(p, g));
   if (!g.review) {
     root.append(h('section', { class: 'card' }, h('p', {}, g.status === 'failed' ? 'تعذّر تحليل هذه المباراة.' : 'محرك العرب يحلّل هذه المباراة الآن، وستظهر الأخطاء وتصحيحها هنا خلال لحظات.')));
     return;
@@ -544,19 +691,24 @@ async function main(): Promise<void> {
   for (const p of profiles) await saveProfile(p).catch(() => undefined);
   const render = () => {
     const players = groupPlayers(records);
-    const key = params.get('p');
+    const key = params.get('p') ?? (params.get('view') === 'games' ? activePersonKey() : null);
     let p = key ? players.find((x) => x.key === playerKey(key)) : undefined;
     if (!p && key) {
       const prof = profileOf(playerKey(key));
       if (prof) p = { name: prof.name, key: prof.key, games: [] };
     }
-    if (!p) { playersView(players); return; }
+    if (!p) {
+      if (params.get('view') === 'games' && profiles.length) {
+        const prof = profiles[0]!;
+        p = { name: prof.name, key: prof.key, games: [] };
+      } else { playersView(players); return; }
+    }
     const prof = profileOf(p.key);
     if (prof && isLocked(prof, unlocked)) { lockScreen(prof); return; }
     localStorage.setItem('arab-chess:active-person', p.key);
     const gid = params.get('g');
     const g = gid ? p.games.find((x) => x.id === gid) : undefined;
-    if (g) void gameView(p, g); else playerView(p);
+    if (g) void gameView(p, g); else if (params.get('view') === 'games') gamesReviewView(p); else playerView(p);
   };
   rerender = render;
   const reload = () => { void allRecords().then((r) => { records = r; render(); }); };
