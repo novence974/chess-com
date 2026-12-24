@@ -446,3 +446,33 @@ html[class] .plate .ptime { font-size: 20px; font-weight: 700; }
   html[class] .ledger-top { display: none; }
   html[class] .tabbar button, html[class] .tabbar a { font-size: 12px; padding-top: 6px; }
 }
+
+/* ---------------- layout repair: no clipped rail, board below the top strip ----
+   The rail keeps a fixed width and its text wraps inside it; below 1280px it
+   collapses to the icon rail (extras hidden) instead of squeezing register
+   rows into a narrow column. The play panel sits below the ledger top strip. */
+html[class] .sidenav { overflow: hidden auto; }
+html[class] .sn-brand, html[class] .sn-sys, html[class] .sn-user, html[class] .sn-items { min-width: 0; }
+html[class] .sn-brand-tx { min-width: 0; }
+html[class] .sn-brand b { white-space: normal; overflow-wrap: anywhere; }
+html[class] .sn-sys-row { gap: 10px; flex-wrap: wrap; }
+html[class] .sn-sys-sub { overflow-wrap: anywhere; }
+html[class] .sn-user-h small { display: block; line-height: 1.5; overflow-wrap: anywhere; }
+@media (min-width: 1280px) and (min-aspect-ratio: 6/5) { html[class] { --nav-w: 236px; } }
+@media not all and (min-width: 1280px) and (min-aspect-ratio: 6/5) {
+  html[class] .sn-brand-tx, html[class] .sn-sys, html[class] .sn-user, html[class] .sn-ledger { display: none; }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .play-panel {
+    width: min(380px, 32vw); max-height: calc(100dvh - 86px);
+    top: calc(54px + (100dvh - 54px) / 2);
+  }
+  html[class] .ledger-top { height: 54px; box-sizing: border-box; }
+}
+
+@media not all and (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] body.on-home .home {
+    overflow-y: auto; align-items: flex-start;
+    padding-top: calc(var(--bs) + 30px);
+  }
+}

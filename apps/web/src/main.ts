@@ -823,17 +823,19 @@ function layout() {
   if (screen === 'home') {
     // The board rests beside the play panel on wide screens, and above it on phones.
     const card = document.querySelector('.home-card')!.getBoundingClientRect();
-    if (wide) { sideW = card.right + 8; tH = 0; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
+    if (wide) { sideW = innerWidth >= 1200 ? Math.max(420, innerWidth - navW - 580) : card.right + 8; tH = 54; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
   }
   const evalW = screen === 'learn' && !$('evalBar').hidden ? 22 : 0;
   const pad = wide ? 18 : 6;
   const availW = innerWidth - sideW - navW - pad * 2 - evalW;
   const availH = innerHeight - tH - bH - pad * 2;
-  const size = Math.max(160, Math.floor(Math.min(availW, availH) / 8) * 8);
+  const cap = screen === 'home' && wide ? (innerWidth >= 1200 ? 520 : 720) : Infinity;
+  const fitH = screen === 'home' && !wide ? Infinity : availH;
+  const size = Math.max(160, Math.floor(Math.min(availW, fitH, cap) / 8) * 8);
   const wrap = $('board2d');
   wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
   const left = Math.round(wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
-  const topPx = Math.round(tH + pad + (availH - size) / 2);
+  const topPx = screen === 'home' ? (wide ? 76 : 12) : Math.round(tH + pad + (availH - size) / 2);
   wrap.style.left = `${left}px`;
   wrap.style.top = `${topPx}px`;
   const ev = $('evalBar');

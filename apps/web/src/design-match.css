@@ -119,3 +119,16 @@ html[class] body.site-page .replay-board { border-color: rgba(211,176,120,.55); 
   html[class] body.site-page main { padding-inline: 12px; }
   html[class] body.site-page .top h1 { font-size: 24px; }
 }
+
+/* layout repair: hero/register column beside the board, never over it */
+@media (min-width: 1200px) and (min-aspect-ratio: 6/5) {
+  html[class] body.on-home .play-panel { display: none; }
+  html[class] .ledger-home {
+    left: 24px; right: auto; width: min(700px, calc(100vw - var(--ledger-rail) - 600px));
+    grid-template-columns: 1fr; max-height: calc(100dvh - var(--ledger-top) - 36px); overflow-y: auto; padding-inline-end: 4px;
+  }
+  html[class] .ledger-hero { text-align: start; padding-top: 18px; }
+  html[class] .ledger-kicker::after { margin-inline: 0; }
+  html[class] .ledger-hero-sub { margin-inline: 0; }
+  html[class] .ledger-hero-actions { justify-content: flex-start; }
+}
