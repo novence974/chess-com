@@ -848,7 +848,7 @@ function layoutSoon() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnim
 // ---------------------------------------------------------------- sheets
 
 const SHEETS = ['setupSheet', 'gallerySheet', 'settingsSheet', 'moreSheet', 'movesSheet', 'promoSheet', 'confirmSheet', 'resultSheet',
-  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet', 'navSheet', 'accountSheet'];
+  'learnSheet', 'openingsSheet', 'openingDetailSheet', 'puzzleSheet', 'importSheet', 'onlineSheet', 'chatSheet', 'navSheet', 'accountSheet', 'botSheet', 'tournamentsSheet'];
 function openSheet(id: string) {
   closeFlyouts();
   for (const s of SHEETS) $(s).hidden = s !== id;
@@ -1196,8 +1196,8 @@ async function startOnline(gameId: string) {
     if (ev.type === 'gameFull') {
       const g = ev as GameFull;
       const color: Color = g.white.id === me ? 'w' : 'b';
-      const nm = (p: GameFull['white']) => p.aiLevel ? `Stockfish ${p.aiLevel}` : `${p.title ? `${p.title} ` : ''}${p.name ?? '?'}${p.rating ? ` (${p.rating})` : ''}`;
-      const inf = (p: GameFull['white']): PlayerInfo => p.aiLevel ? { name: `Stockfish ${p.aiLevel}` } : { name: p.name ?? '?', title: p.title ?? undefined, rating: p.rating ?? undefined };
+      const nm = (p: GameFull['white']) => p.aiLevel ? `Lichess AI ${p.aiLevel}` : `${p.title ? `${p.title} ` : ''}${p.name ?? '?'}${p.rating ? ` (${p.rating})` : ''}`;
+      const inf = (p: GameFull['white']): PlayerInfo => p.aiLevel ? { name: `Lichess AI ${p.aiLevel}` } : { name: p.name ?? '?', title: p.title ?? undefined, rating: p.rating ?? undefined };
       online = { via: 'lichess', id: g.id, color, abort, names: { w: nm(g.white), b: nm(g.black) }, info: { w: inf(g.white), b: inf(g.black) }, serverMoves: [], status: g.state.status, drawAsked: false, chat: [] };
       setChatUnread(0);
       const tc = g.clock ? `${g.clock.initial / 60000}+${g.clock.increment / 1000}` : 'none';
@@ -1799,7 +1799,7 @@ const GO_GROUP: Record<string, NavGroup> = {
   quick: 'play', online: 'play', bots: 'play', friend: 'play', resume: 'play',
   puzzles: 'puzzles', daily: 'puzzles', mistakes: 'puzzles',
   openings: 'learn', analysis: 'learn', coach: 'learn',
-  players: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more', connectEngine: 'more',
+  bot: 'watch', tournaments: 'watch', players: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more', connectEngine: 'more',
 };
 const QUICK_TCS = ['1+0', '3+2', '5+0', '10+0', '15+10', '30+20'];
 
@@ -1835,6 +1835,8 @@ function go(action: string) {
     case 'import': saveGame(); location.href = './player?import=1'; return;
     case 'games': saveGame(); location.href = './player?view=games'; return;
     case 'connectEngine': saveGame(); location.href = './connect'; return;
+    case 'bot': openSheet('botSheet'); void loadBotStatus(); break;
+    case 'tournaments': openSheet('tournamentsSheet'); break;
     case 'account': account?.open(); break;
     case 'gallery': $('galleryBtn').click(); break;
     case 'settings': $('homeSettingsBtn').click(); break;
@@ -1894,6 +1896,50 @@ function bindNav() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFlyouts(); });
 }
 
+// ---------------------------------------------------------------- ledger home (approved designs)
+async function loadBotStatus(): Promise<void> {
+  const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  try {
+    const res = await fetch('https://lichess.org/api/user/chessarab-bot');
+    if (!res.ok) throw new Error(String(res.status));
+    const u = await res.json() as { count?: { all?: number }; perfs?: Record<string, { rating?: number; games?: number }>; online?: boolean; playing?: boolean };
+    const ratings = Object.values(u.perfs ?? {}).map((x) => x.rating ?? 0).filter(Boolean);
+    set('ledgerBotGames', String(u.count?.all ?? '—')); set('botSheetGames', String(u.count?.all ?? '—'));
+    const best = ratings.length ? String(Math.max(...ratings)) : '—';
+    set('ledgerBotRating', best); set('botSheetRating', best);
+    const state = u.playing ? t('ledger.liveBot') : u.online ? t('ledger.botSub') : t('ledger.botSub');
+    set('ledgerBotStatus', state); set('botSheetStatus', state);
+  } catch { set('ledgerBotStatus', t('ledger.botFail')); set('botSheetStatus', t('ledger.botFail')); }
+}
+async function renderLedgerHome(): Promise<void> {
+  const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const pz = store.get<{ rating?: number; streak?: number }>('puzzles', {});
+  set('ledgerStatPuzzle', String(pz.rating ?? 1200)); set('ledgerStatStreak', String(pz.streak ?? 0));
+  set('ledgerPuzzleRating', String(pz.rating ?? 1200)); set('ledgerPuzzleStreak', String(pz.streak ?? 0));
+  try {
+    const key = playerKey(names.me);
+    const mine = (await allRecords()).filter((r) => r.humans.some((c) => playerKey(r.owners?.[c] ?? r.names[c]) === key));
+    set('ledgerStatGames', String(mine.length));
+    const wins = mine.filter((r) => r.humans.some((c) => playerKey(r.owners?.[c] ?? r.names[c]) === key && r.result.winner === c)).length;
+    set('ledgerStatWin', mine.length ? `${Math.round((wins / mine.length) * 100)}%` : '—');
+    const body = document.getElementById('ledgerRecentBody');
+    if (body && mine.length) {
+      const table = document.createElement('table');
+      const head = document.createElement('thead');
+      head.innerHTML = `<tr><th>#</th><th>${t('ledger.opponent')}</th><th>${t('ledger.result')}</th><th>${t('ledger.date')}</th></tr>`;
+      const tb = document.createElement('tbody');
+      mine.slice(0, 6).forEach((r, i) => {
+        const c = r.humans.find((x) => playerKey(r.owners?.[x] ?? r.names[x]) === key) ?? 'w';
+        const tr = document.createElement('tr');
+        const cells = [String(i + 1).padStart(2, '0'), r.names[c === 'w' ? 'b' : 'w'], r.result.score, new Date(r.endedAt).toLocaleDateString(getLanguage() === 'ar' ? 'ar' : 'en')];
+        cells.forEach((v, j) => { const td = document.createElement('td'); td.textContent = v; if (j === 2) td.className = r.result.winner === c ? 'win' : r.result.winner ? 'loss' : ''; tr.append(td); });
+        tb.append(tr);
+      });
+      table.append(head, tb); body.replaceChildren(table);
+    }
+  } catch { /* archive unavailable: the register keeps its honest empty state */ }
+}
+
 // ---------------------------------------------------------------- boot
 
 async function boot() {
@@ -1914,6 +1960,8 @@ async function boot() {
   await host.setPosition(session ? piecesMap() : startPieces(), false);
   if (session) { const lm = session.lastMove; host.markLastMove(lm?.from ?? null, lm?.to ?? null); }
   updateHome();
+  void renderLedgerHome();
+  void loadBotStatus();
   updateModeButtons();
   layout();
   // 2D is ready: no waiting for any 3D download.

@@ -3,3 +3,4 @@
 @import './shell.css';
 @import './classic.css';
 @import './ledger.css'; /* «لوحة المدير» — the approved look, last so it re-skins both stored skins */
+@import './design-match.css'; /* ten approved ledger pages: composition match */

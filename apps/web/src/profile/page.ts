@@ -271,6 +271,20 @@ function playersView(players: PlayerEntry[]): void {
       link('./', t('player.playNow'), 'button primary')));
     return;
   }
+  // Ledger leaderboard (approved design 05): device records only, locked people excluded.
+  const board = h('section', { class: 'ledger-leaderboard' }, h('h2', {}, L('اللاعبون على هذا الجهاز', 'Players on this device')));
+  const table = h('table', { class: 'games' }, h('thead', {}, h('tr', {},
+    ...[L('الترتيب', 'Rank'), L('اللاعب', 'Player'), L('المباريات', 'Games'), L('فوز / تعادل / خسارة', 'W / D / L'), L('الدقة', 'Accuracy')].map((x) => h('th', {}, x)))));
+  const tb = h('tbody');
+  players.filter((p) => { const pr = profileOf(p.key); return !(pr && isLocked(pr, unlocked)); }).forEach((p, i) => {
+    const w = p.games.filter((g) => outcome(g, sideOf(g, p.key)!) === 'win').length;
+    const d = p.games.filter((g) => outcome(g, sideOf(g, p.key)!) === 'draw').length;
+    const accs = p.games.map((g) => g.review?.sides[sideOf(g, p.key)!].accuracy).filter((x): x is number => x != null);
+    const avg = accs.length ? accs.reduce((a, b) => a + b, 0) / accs.length : null;
+    tb.append(h('tr', {}, h('td', {}, String(i + 1).padStart(2, '0')), h('td', {}, link(url({ p: p.key }), p.name)),
+      h('td', {}, String(p.games.length)), h('td', {}, `${w} / ${d} / ${p.games.length - w - d}`), h('td', {}, pct(avg))));
+  });
+  table.append(tb); board.append(table); root.append(board);
   const list = h('section', { class: 'players' });
   for (const p of players) {
     const prof = profileOf(p.key);

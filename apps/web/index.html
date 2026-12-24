@@ -47,7 +47,7 @@
         <div class="sn-fly" role="menu"><b data-i18n="nav.learn">تعلّم</b>
           <button type="button" data-go="openings" data-i18n="nav.openings">الافتتاحيات</button><button type="button" data-go="analysis" data-i18n="nav.analysis">التحليل</button><button type="button" data-go="coach" data-i18n="nav.coach">مدربك الشخصي</button></div></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="watch"><i aria-hidden="true">◉</i><span data-i18n="nav.watch">شاهد</span></button>
-        <div class="sn-fly" role="menu"><b data-i18n="nav.watch">شاهد</b><p class="note" data-i18n="nav.watchNote">مشاهدة المباريات المباشرة والبطولات غير متاحة بعد؛ ستأتي لاحقاً.</p></div></div>
+        <div class="sn-fly" role="menu"><b data-i18n="nav.watch">شاهد</b><button type="button" data-go="bot" data-i18n="ledger.bot">البوت</button><button type="button" data-go="tournaments" data-i18n="ledger.tournaments">البطولات</button></div></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="social"><i aria-hidden="true">♚</i><span data-i18n="nav.players">اللاعبون</span></button>
         <div class="sn-fly" role="menu"><b data-i18n="nav.players">اللاعبون</b>
           <button type="button" data-go="players" data-i18n="nav.mistakesPage">أخطاؤك وتصحيحها (صفحة اللاعب)</button><button type="button" data-go="players" data-i18n="nav.playersRecord">سجل اللاعبين وصفحاتهم</button><button type="button" data-go="games" data-i18n="nav.gamesReview">مراجعة المباريات</button><button type="button" data-go="import" data-i18n="nav.import">استورد مبارياتك من Lichess وChess.com</button><button type="button" data-go="online" data-i18n="nav.challenge">تحدَّ لاعباً عبر Lichess</button></div></div>
@@ -113,6 +113,37 @@
         <button id="installBtn" type="button" class="ghost" hidden data-i18n="home.install">ثبّت التطبيق على جهازك</button>
       </div>
       <p class="venue-note" id="venueNote"></p>
+    </div>
+    <div class="ledger-home" aria-label="Arab Chess ledger">
+      <div class="ledger-hero">
+        <p class="ledger-kicker" data-i18n="ledger.kicker">منصة الشطرنج العربية</p>
+        <h2>شطرنج العرب</h2>
+        <p class="ledger-hero-sub" data-i18n="ledger.heroSub">العب ضد المحرك، حل الألغاز، وتابع مباريات البوت مباشرة</p>
+        <div class="ledger-hero-actions">
+          <button type="button" class="primary" data-go="quick" data-i18n="home.start">ابدأ اللعب</button>
+          <button type="button" data-go="daily" data-i18n="ledger.daily">لغز اليوم</button>
+        </div>
+        <p class="ledger-hero-note"><span data-i18n="ledger.engineNote">محرك العرب على جهازك</span> · <span data-i18n="ledger.freeNote">مجاني — بدون تحميل</span></p>
+      </div>
+      <aside class="ledger-live" aria-label="Bot">
+        <p class="ledger-live-h"><span class="live-dot" aria-hidden="true"></span><b data-i18n="ledger.liveBot">مباراة البوت المباشرة</b><span dir="ltr">chessarab-bot</span></p>
+        <p id="ledgerBotStatus" class="note" data-i18n="ledger.botLoading">نجلب حالة البوت من Lichess…</p>
+        <div class="ledger-live-stats">
+          <span><small data-i18n="ledger.botGames">مباريات البوت</small><b id="ledgerBotGames">—</b></span>
+          <span><small data-i18n="ledger.botRating">أعلى تصنيف ظاهر</small><b id="ledgerBotRating">—</b></span>
+        </div>
+        <a class="button ledger-watch" href="https://lichess.org/@/chessarab-bot/tv" target="_blank" rel="noopener" data-i18n="ledger.watchBot">شاهد البوت على Lichess</a>
+      </aside>
+      <div class="ledger-stats" role="list">
+        <span role="listitem"><small data-i18n="ledger.localGames">مباريات هذا الجهاز</small><b id="ledgerStatGames">—</b></span>
+        <span role="listitem"><small data-i18n="ledger.winRate">نسبة الفوز</small><b id="ledgerStatWin">—</b></span>
+        <span role="listitem"><small data-i18n="ledger.puzzleRating">تصنيف الألغاز</small><b id="ledgerStatPuzzle">—</b></span>
+        <span role="listitem"><small data-i18n="ledger.streak">سلسلة الألغاز</small><b id="ledgerStatStreak">—</b></span>
+      </div>
+      <section class="ledger-recent" aria-labelledby="ledgerRecentTitle">
+        <header><h3 id="ledgerRecentTitle" data-i18n="ledger.recent">آخر المباريات على هذا الجهاز</h3><a href="./player?view=games" data-i18n="ledger.viewAll">عرض الكل</a></header>
+        <div id="ledgerRecentBody"><p class="note" data-i18n="ledger.recentEmpty">لا مباريات محفوظة بعد على هذا الجهاز. ابدأ مباراة وستظهر هنا.</p></div>
+      </section>
     </div>
   </section>
 
@@ -319,7 +350,7 @@
 
   <section id="puzzleSheet" class="sheet wide" role="dialog" aria-labelledby="puzzleTitle" hidden>
     <h2 id="puzzleTitle">الألغاز التكتيكية</h2>
-    <p class="note"><span id="puzzleRating"></span> · آلاف الألغاز محفوظة على جهازك، من قاعدة ألغاز Lichess المفتوحة.</p>
+    <div class="ledger-stats ledger-puzzle-stats"><span><small data-i18n="ledger.puzzleRating">تصنيف الألغاز</small><b id="ledgerPuzzleRating">—</b></span><span><small data-i18n="ledger.streak">سلسلة الألغاز</small><b id="ledgerPuzzleStreak">—</b></span></div><p class="note"><span id="puzzleRating"></span> · آلاف الألغاز محفوظة على جهازك، من قاعدة ألغاز Lichess المفتوحة.</p>
     <button id="dailyBtn" type="button" class="primary">لغز اليوم من Lichess</button>
     <div id="puzzleCats" class="cats"></div>
     <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>
@@ -367,7 +398,7 @@
 
   <!-- Account (Supabase sign-in; history kept in the account) -->
   <section id="accountSheet" class="sheet" role="dialog" aria-labelledby="accountTitle" hidden>
-    <h2 id="accountTitle">حسابي</h2>
+    <h2 id="accountTitle" data-i18n="ledger.accountSecurity">إعدادات الحساب والأمان</h2><p class="note ledger-security-sub" data-i18n="ledger.securitySub">البريد وكلمة المرور وGoogle وجلسة هذا الجهاز</p>
     <div id="acctOut">
       <p class="note">سجّل الدخول ليُحفظ تصنيفك ومبارياتك وتحليلاتها وذاكرة أخطائك في حسابك، وتجدها على أي جهاز. اللعب بلا حساب يبقى متاحاً دائماً.</p>
       <label class="field"><span class="label">البريد الإلكتروني</span><input id="acctEmail" type="email" dir="ltr" autocomplete="email" inputmode="email" /></label>
@@ -397,6 +428,19 @@
     <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>
   </section>
 
+  <section id="botSheet" class="sheet wide ledger-page" role="dialog" aria-labelledby="botTitle" hidden>
+    <h2 id="botTitle"><span data-i18n="ledger.bot">البوت</span> · <span dir="ltr">chessarab-bot</span></h2>
+    <p class="note" data-i18n="ledger.botSub">بوت شطرنج العرب على Lichess</p>
+    <div class="ledger-stats"><span><small data-i18n="ledger.botGames">مباريات البوت</small><b id="botSheetGames">—</b></span><span><small data-i18n="ledger.botRating">أعلى تصنيف ظاهر</small><b id="botSheetRating">—</b></span></div>
+    <p id="botSheetStatus" class="note" data-i18n="ledger.botLoading">نجلب حالة البوت من Lichess…</p>
+    <div class="actions"><a class="button primary" href="https://lichess.org/@/chessarab-bot" target="_blank" rel="noopener" data-i18n="ledger.challengeBot">تحدَّ البوت</a><a class="button" href="https://lichess.org/@/chessarab-bot/tv" target="_blank" rel="noopener" data-i18n="ledger.watchBot">شاهد البوت على Lichess</a><button type="button" data-close data-i18n="close">إغلاق</button></div>
+  </section>
+  <section id="tournamentsSheet" class="sheet wide ledger-page" role="dialog" aria-labelledby="tournamentsTitle" hidden>
+    <h2 id="tournamentsTitle" data-i18n="ledger.tournaments">البطولات</h2>
+    <p class="note" data-i18n="ledger.tournamentsSub">بطولات مجدولة ومباشرة — التسجيل والنتائج والجوائز</p>
+    <div class="ledger-empty-register"><p data-i18n="ledger.tournamentsEmpty">لا بطولة مجدولة الآن. لن نعرض بطولات أو جوائز وهمية؛ ستظهر هنا البطولات الحقيقية عند جدولتها.</p></div>
+    <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>
+  </section>
   <section id="chatSheet" class="sheet compact" role="dialog" aria-label="المحادثة" hidden>
     <h2>المحادثة</h2>
     <p id="chatOff" class="note" hidden>المحادثة متوقفة: لا تظهر رسائل الخصم ولا تصلك تنبيهاتها.</p>
