@@ -383,3 +383,66 @@ html[class] body.ledger-doc th { color: var(--faint); font-size: 12.5px; border-
 html[class] body.ledger-doc th, html[class] body.ledger-doc td { border-bottom: 1px solid rgba(211,176,120,.10); padding: 7px 8px; text-align: start; white-space: nowrap; }
 html[class] body.ledger-doc tbody tr:nth-child(even) td { background: var(--led-row); }
 @media (max-width: 560px) { html[class] body.ledger-doc .row { grid-template-columns: 1fr; } }
+
+/* ---------------- design-match layer: the ten approved ledger pages ----------
+   Right rail with brand + manager-ledger subtitle, system-status register,
+   guest card and LEDGER/OPS-01 footer; top strip with live clock; big serif
+   titles with brass underline; stat bands and ruled tables (already above). */
+@media (min-width: 1200px) and (min-aspect-ratio: 6/5) { html[class] { --nav-w: 252px; } }
+html[class] .sn-brand { align-items: center; gap: 12px; }
+html[class] .sn-brand-tx { display: grid; line-height: 1.25; }
+html[class] .sn-brand-tx small { color: var(--brass); font-size: 12.5px; letter-spacing: .4px; }
+html[class] .sn-brand-tx small::before, html[class] .sn-brand-tx small::after { content: ' — '; color: var(--faint); }
+@media not all and (min-width: 1200px) and (min-aspect-ratio: 6/5) {
+  html[class] .sn-brand-tx, html[class] .sn-sys, html[class] .sn-user, html[class] .sn-ledger { display: none; }
+}
+html[class] .sn-sys { margin-top: 18px; padding: 14px 16px 10px; border-top: 1px solid rgba(211,176,120,.18); }
+html[class] .sn-sys-h { margin: 0 0 8px; color: var(--faint); font-size: 12.5px; }
+html[class] .sn-sys-row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; color: var(--ink); font-size: 14.5px; }
+html[class] .sn-sys-row.dim { color: var(--faint); font-size: 13px; border-top: 1px solid rgba(211,176,120,.12); padding-top: 8px; margin-top: 10px; }
+html[class] .sn-dot { width: 9px; height: 9px; border-radius: 50%; background: #57d977; box-shadow: 0 0 8px rgba(87,217,119,.7); }
+html[class] .sn-sys-sub { margin: 0; color: var(--muted); font-size: 13px; text-align: end; }
+html[class] .sn-user { margin: 14px 12px 0; border: 1px solid rgba(211,176,120,.28); border-radius: 3px; padding: 12px; }
+html[class] .sn-user-h { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; }
+html[class] .sn-user-h b { display: block; color: var(--ink); }
+html[class] .sn-user-h small { color: var(--faint); font-size: 12px; }
+html[class] .sn-ava { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--brass); border-radius: 3px; color: var(--brass-2); font: 700 18px 'Reem Kufi', sans-serif; }
+html[class] .sn-signin { display: block; text-align: center; padding: 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); text-decoration: none; font-weight: 600; }
+html[class] .sn-signin:hover { border-color: var(--brass); color: var(--brass-2); background: var(--led-amber-soft); }
+html[class] .sn-ledger { margin: 12px 0 2px; text-align: center; color: var(--faint); font-size: 11.5px; letter-spacing: 1.6px; }
+
+/* top strip: breadcrumb line + live clock, wide screens only */
+html[class] .ledger-top { display: none; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .ledger-top {
+    position: fixed; top: 0; right: var(--nav-w); left: 0; z-index: 3;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 10px 22px; border-bottom: 1px solid rgba(211,176,120,.18);
+    background: linear-gradient(rgba(18,27,23,.92), rgba(18,27,23,.75));
+    color: var(--muted); font-size: 13.5px; pointer-events: none;
+  }
+  html[class] .lt-clock { color: var(--brass-2); font-variant-numeric: tabular-nums; }
+  html[class] body.in-game .ledger-top, html[class] body.in-learn .ledger-top { display: none; }
+}
+
+/* home hero in the panel, like the approved home page */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .play-panel .logo { display: grid; justify-items: start; gap: 2px; margin-bottom: 6px; }
+  html[class] .play-panel .logo .mark { font-size: 30px; }
+  html[class] .play-panel .logo h1 { font-size: 40px; line-height: 1.2; margin: 0; color: var(--ink); }
+  html[class] .pp-title { font-size: 21px; }
+}
+/* big page titles with the brass tick, sheets and player pages */
+html[class] .sheet h2 { font-size: 26px; }
+html[class] body.site-page .top h1 { font-size: 34px; }
+html[class] body.site-page .top h1::after {
+  content: ''; position: absolute; bottom: -1px; inset-inline-start: 0; width: 64px; height: 2px; background: var(--brass);
+}
+/* move register header + eval figures in brass, play page */
+html[class] .side-moves .sp-title { font-size: 20px; }
+html[class] .plate .ptime { font-size: 20px; font-weight: 700; }
+/* mobile: bottom tab bar like the approved phone page */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .ledger-top { display: none; }
+  html[class] .tabbar button, html[class] .tabbar a { font-size: 12px; padding-top: 6px; }
+}

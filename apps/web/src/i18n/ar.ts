@@ -60,7 +60,7 @@ export const ar = {
   'set.sfx': 'أصوات القطع والساعة', 'set.amb': 'أجواء القاعة', 'set.theme2d': 'ألوان اللوحة ثنائية الأبعاد', 'set.coords': 'إظهار الإحداثيات',
   'set.premove': 'السماح بالنقلة المسبقة', 'set.anim2d': 'حركة القطع في 2D', 'set.language': 'اللغة / Language',
   // nav & home chrome
-  'nav.play': 'العب', 'nav.puzzles': 'الألغاز', 'nav.learn': 'تعلّم', 'nav.watch': 'شاهد',
+  'nav.home': 'الرئيسية', 'nav.play': 'العب', 'nav.ledgerSub': 'صفحة المدير', 'nav.sysState': 'حالة النظام', 'nav.botNow': 'البوت يعمل الآن', 'nav.guest': 'زائر', 'nav.guestSub': 'تصفح كضيف أو سجّل دخولك', 'nav.signIn': 'تسجيل الدخول', 'nav.tz': 'المنطقة الزمنية', 'nav.guestInitial': 'ز', 'nav.taglineAll': 'شطرنج للجميع — من الهواة إلى المحترفين', 'nav.puzzles': 'الألغاز', 'nav.learn': 'تعلّم', 'nav.watch': 'شاهد',
   'nav.players': 'اللاعبون', 'nav.more': 'المزيد', 'nav.settings': 'الإعدادات', 'nav.connectEngine': 'اربط محركك', 'nav.gallery': 'القاعات والأطقم',
   'nav.account': 'حسابي', 'nav.install': 'ثبّت التطبيق', 'nav.quick': 'لعب سريع ١٠ دقائق', 'nav.bots': 'ضد الكمبيوتر',
   'nav.friend': 'مع صديق على نفس الجهاز', 'nav.resume': 'استكمل مباراتك', 'nav.allPuzzles': 'كل الألغاز',

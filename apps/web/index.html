@@ -32,8 +32,9 @@
 
   <!-- Site navigation: the same sections on every screen (sidebar on wide screens, tab bar on phones). -->
   <nav id="sidenav" class="sidenav" aria-label="أقسام شطرنج العرب">
-    <a class="sn-brand" href="./" data-nav="home"><span class="mark">♞</span><b>شطرنج العرب</b></a>
+    <a class="sn-brand" href="./" data-nav="home"><span class="mark">♞</span><span class="sn-brand-tx"><b>شطرنج العرب</b><small data-i18n="nav.ledgerSub">صفحة المدير</small></span></a>
     <div class="sn-items">
+      <div class="sn-group"><a class="sn-item on" href="./" data-nav="home"><i aria-hidden="true">⌂</i><span data-i18n="nav.home">الرئيسية</span></a></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="play"><i aria-hidden="true">♟</i><span data-i18n="nav.play">العب</span></button>
         <div class="sn-fly" role="menu"><b>العب</b>
           <button type="button" data-go="quick" data-i18n="nav.quick">لعب سريع ١٠ دقائق</button><button type="button" data-go="online" data-i18n="home.online">العب أونلاين</button>
@@ -54,6 +55,18 @@
         <div class="sn-fly" role="menu"><b data-i18n="nav.more">المزيد</b>
           <button type="button" data-go="account" hidden data-i18n="nav.account">حسابي</button><button type="button" data-go="gallery" data-i18n="nav.gallery">القاعات والأطقم</button><button type="button" data-go="settings" data-i18n="nav.settings">الإعدادات</button><button type="button" data-go="connectEngine" data-i18n="nav.connectEngine">اربط محركك</button><button type="button" data-go="install" hidden data-i18n="nav.install">ثبّت التطبيق</button></div></div>
     </div>
+    
+    <div class="sn-sys" aria-label="حالة النظام">
+      <p class="sn-sys-h" data-i18n="nav.sysState">حالة النظام</p>
+      <p class="sn-sys-row"><span data-i18n="nav.botNow">البوت يعمل الآن</span><i class="sn-dot" aria-hidden="true"></i></p>
+      <p class="sn-sys-sub" dir="ltr">chessarab-bot</p>
+      <p class="sn-sys-row dim"><span data-i18n="nav.tz">المنطقة الزمنية</span><span dir="ltr">GMT+3</span></p>
+    </div>
+    <div class="sn-user">
+      <p class="sn-user-h"><span class="sn-ava" aria-hidden="true" data-i18n="nav.guestInitial">ز</span><span><b data-i18n="nav.guest">زائر</b><small data-i18n="nav.guestSub">تصفح كضيف أو سجّل دخولك</small></span></p>
+      <a class="sn-signin" href="./admin" data-i18n="nav.signIn">تسجيل الدخول</a>
+    </div>
+    <p class="sn-ledger" dir="ltr">LEDGER / OPS-01</p>
     <div class="sn-foot"><button type="button" class="sn-item mode-toggle" aria-label="بدّل بين 2D و3D">3D</button></div>
   </nav>
   <nav id="tabbar" class="tabbar" aria-label="الأقسام">
@@ -69,6 +82,7 @@
     <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>
   </section>
 
+  <div class="ledger-top" aria-hidden="true"><span class="lt-crumb" data-i18n="nav.taglineAll">شطرنج للجميع — من الهواة إلى المحترفين</span><span class="lt-clock" id="ledgerClock" dir="ltr"></span></div>
   <!-- Home: the play page -->
   <section id="home" class="home" aria-label="العب">
     <div class="home-card play-panel">

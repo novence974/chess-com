@@ -21,8 +21,9 @@
 <body class="site-page">
   <!-- The same site navigation as the play page; here its entries are links back into it. -->
   <nav id="sidenav" class="sidenav" aria-label="أقسام شطرنج العرب">
-    <a class="sn-brand" href="./"><span class="mark">♞</span><b>شطرنج العرب</b></a>
+    <a class="sn-brand" href="./"><span class="mark">♞</span><span class="sn-brand-tx"><b>شطرنج العرب</b><small data-i18n="nav.ledgerSub">صفحة المدير</small></span></a>
     <div class="sn-items">
+      <div class="sn-group"><a class="sn-item" href="./"><i aria-hidden="true">⌂</i><span data-i18n="nav.home">الرئيسية</span></a></div>
       <div class="sn-group"><a class="sn-item" href="./"><i aria-hidden="true">♟</i><span data-i18n="nav.play">العب</span></a>
         <div class="sn-fly"><b data-i18n="nav.play">العب</b><a href="./?go=quick">لعب سريع</a><a href="./?go=online">العب أونلاين</a><a href="./?go=bots">ضد الكمبيوتر</a><a href="./?go=friend">مع صديق على نفس الجهاز</a></div></div>
       <div class="sn-group"><a class="sn-item" href="./?go=puzzles"><i aria-hidden="true">♛</i><span data-i18n="nav.puzzles">الألغاز</span></a>
@@ -36,6 +37,18 @@
       <div class="sn-group"><a class="sn-item" href="./?go=settings"><i aria-hidden="true">⋯</i><span data-i18n="nav.more">المزيد</span></a>
         <div class="sn-fly"><b data-i18n="nav.more">المزيد</b><a href="./?go=gallery">القاعات والأطقم</a><a href="./?go=settings">الإعدادات</a></div></div>
     </div>
+
+    <div class="sn-sys" aria-label="حالة النظام">
+      <p class="sn-sys-h" data-i18n="nav.sysState">حالة النظام</p>
+      <p class="sn-sys-row"><span data-i18n="nav.botNow">البوت يعمل الآن</span><i class="sn-dot" aria-hidden="true"></i></p>
+      <p class="sn-sys-sub" dir="ltr">chessarab-bot</p>
+      <p class="sn-sys-row dim"><span data-i18n="nav.tz">المنطقة الزمنية</span><span dir="ltr">GMT+3</span></p>
+    </div>
+    <div class="sn-user">
+      <p class="sn-user-h"><span class="sn-ava" aria-hidden="true" data-i18n="nav.guestInitial">ز</span><span><b data-i18n="nav.guest">زائر</b><small data-i18n="nav.guestSub">تصفح كضيف أو سجّل دخولك</small></span></p>
+      <a class="sn-signin" href="./admin" data-i18n="nav.signIn">تسجيل الدخول</a>
+    </div>
+    <p class="sn-ledger" dir="ltr">LEDGER / OPS-01</p>
   </nav>
   <nav class="tabbar" aria-label="الأقسام">
     <a href="./"><i aria-hidden="true">♟</i><span data-i18n="nav.play">العب</span></a>

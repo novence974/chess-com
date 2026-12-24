@@ -1992,4 +1992,16 @@ async function ensureLatestBuild() {
 document.getElementById('appVersion')!.textContent = `${__APP_VERSION__} · ${__APP_BUILT__}`;
 void ensureLatestBuild();
 
+// Ledger top strip clock (the manager-ledger designs carry a live date/time).
+(() => {
+  const el = document.getElementById('ledgerClock');
+  if (!el) return;
+  const tick = () => {
+    const d = new Date();
+    el.textContent = d.toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      + ' · ' + d.toLocaleTimeString('en-GB', { hour12: false });
+  };
+  tick(); setInterval(tick, 1000);
+})();
+
 void boot();

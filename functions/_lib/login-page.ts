@@ -32,44 +32,54 @@ export function loginPage(o: LoginPageOpts): string {
 <meta name="robots" content="noindex, nofollow">
 <title>دخول المدير — شطرنج العرب</title>
 <style>
-  :root{--felt:#16211d;--panel:#1d2b26;--panel2:#22332c;--copper:#d3b078;--ivory:#f0eadb;--sage:#c9cfc0;--line:#3d4f45}
+  :root{--felt:#16211d;--panel:#1d2b26;--panel2:#22332c;--copper:#d3b078;--copper2:#e6cda0;--ivory:#f0eadb;--sage:#c9cfc0;--line:rgba(211,176,120,.32)}
   *{box-sizing:border-box}
-  body{font-family:system-ui,sans-serif;margin:0;background:var(--felt);color:var(--ivory);line-height:1.9}
-  .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid var(--copper);background:var(--panel)}
-  .brand{font-weight:800;font-size:20px;color:var(--ivory);text-decoration:none}
-  .brand span{color:var(--copper)}
-  .ledger-no{color:var(--sage);font-size:13px;letter-spacing:1px}
-  main{max-width:520px;margin:0 auto;padding:36px 18px 56px}
-  h1{font-size:30px;margin:6px 0 2px}
-  .sub{color:var(--sage);margin:0 0 8px}
-  a{color:var(--copper)}
-  .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--copper);border-radius:4px;padding:22px;margin:16px 0;box-shadow:0 12px 32px rgba(0,0,0,.35)}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px}
-  .tabs button{margin:0;border-radius:0;background:var(--panel2);color:var(--sage);padding:12px;font-size:16px}
-  .tabs button.active{background:var(--copper);color:#1d2419}
+  body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;margin:0;color:var(--ivory);line-height:1.9;min-height:100dvh;
+    background:
+      linear-gradient(90deg, rgba(211,176,120,.07) 0 12%, transparent 22% 78%, rgba(211,176,120,.07) 88% 100%),
+      repeating-conic-gradient(rgba(211,176,120,.045) 0% 25%, transparent 0% 50%) 0 0/96px 96px,
+      var(--felt)}
+  main{max-width:560px;margin:0 auto;padding:44px 18px 30px;text-align:center}
+  .mark{display:grid;place-items:center;width:88px;height:88px;margin:0 auto 10px;border:1px solid var(--copper);border-radius:3px;font-size:52px;color:var(--copper2)}
+  h1{font-size:46px;margin:0;line-height:1.25}
+  h1 span{color:var(--copper)}
+  .sub{color:var(--sage);margin:4px 0 22px}
+  .sub::before,.sub::after{content:' — ';color:var(--copper)}
+  a{color:var(--copper2)}
+  .card{background:rgba(29,43,38,.94);border:1px solid var(--line);border-radius:3px;padding:26px 28px;margin:16px 0;text-align:start;box-shadow:0 18px 48px rgba(0,0,0,.4)}
+  .card h2{text-align:center;font-size:27px;margin:0 0 14px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
+  .tabs button{margin:0;border-radius:0;background:transparent;color:var(--sage);padding:11px;font-size:15.5px;border:0}
+  .tabs button.active{background:rgba(211,176,120,.16);color:var(--copper2);box-shadow:inset 0 -2px 0 var(--copper)}
   label{display:block;margin:12px 0 4px;color:var(--sage)}
-  input{width:100%;padding:12px;border-radius:4px;border:1px solid var(--line);background:#101814;color:var(--ivory);font-size:16px}
-  input:focus{outline:2px solid var(--copper);outline-offset:1px}
-  button{padding:12px 18px;margin:10px 4px 6px 0;border:0;border-radius:4px;background:var(--copper);color:#1d2419;font-size:16px;font-weight:800;cursor:pointer}
-  button.ghost{background:var(--panel2);color:var(--ivory);border:1px solid var(--line)}
+  input{width:100%;padding:13px;border-radius:3px;border:1px solid var(--line);background:#101814;color:var(--ivory);font-size:16px}
+  input:focus{outline:1px solid var(--copper);outline-offset:1px}
+  button{padding:13px 18px;margin:12px 4px 6px 0;border:1px solid var(--copper2);border-radius:3px;background:var(--copper);color:#1d2419;font-size:16.5px;font-weight:800;cursor:pointer}
+  button:hover{background:#dec08c}
+  button.ghost{background:transparent;color:var(--ivory);border:1px solid var(--line);font-weight:600}
+  button.ghost:hover{border-color:var(--copper);color:var(--copper2)}
   .wide{width:100%;margin-inline:0}
   .row{display:flex;flex-wrap:wrap;gap:6px}
-  #msg{font-weight:700;min-height:1.9em;color:var(--copper)}
-  .note{border-inline-start:4px solid var(--copper);background:var(--panel2);padding:10px 14px;border-radius:4px}
-  .foot{color:var(--sage);font-size:13px;text-align:center}
+  .or{display:flex;align-items:center;gap:14px;color:var(--sage);margin:14px 0 2px}
+  .or::before,.or::after{content:'';flex:1;border-top:1px solid var(--line)}
+  #msg{font-weight:700;min-height:1.9em;color:var(--copper2)}
+  .note{border-inline-start:3px solid var(--copper);background:var(--panel2);padding:10px 14px;border-radius:3px;text-align:start}
+  .foot{color:var(--sage);font-size:13px}
+  .ledger-foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:26px;padding-top:12px;color:var(--sage);font-size:12.5px;letter-spacing:1px}
 </style>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="./">شطرنج <span>العرب</span></a><span class="ledger-no">سجل المدير · ADMIN LEDGER</span></header>
 <main>
-  <h1>دخول المدير</h1>
-  <p class="sub">Admin sign-in · لوحة المدير لصاحب الموقع فقط</p>
+  <div class="mark" aria-hidden="true">♞</div>
+  <h1>شطرنج <span>العرب</span></h1>
+  <p class="sub">سجل مبارياتك وأخطاؤك وتصحيحها</p>
   ${o.notAdmin
     ? '<p class="note">أنت مسجّل الدخول، لكن حسابك ليس مديراً. هذه الصفحة لمدير الموقع فقط. سجّل الخروج ثم ادخل بحساب المدير إن كان لك حساب آخر.</p>'
     : '<p>هذه الصفحة لمدير الموقع فقط، ولا تظهر أدواتها إلا بعد تسجيل الدخول بحساب المدير.</p>'}
   <p id="msg" role="status"></p>
 
   <section class="card" id="loginCard">
+    <h2>دخول المدير</h2>
     <div class="tabs" role="tablist">
       <button id="tabIn" type="button" class="active">تسجيل الدخول</button>
       <button id="tabUp" type="button">إنشاء حساب جديد</button>
@@ -90,7 +100,8 @@ export function loginPage(o: LoginPageOpts): string {
       <button id="verifyCode" type="button">تأكيد الرمز</button>
     </div>
     <div id="googleRow" hidden>
-      <button id="google" type="button" class="ghost wide">المتابعة بحساب Google</button>
+      <p class="or">أو</p>
+      <button id="google" type="button" class="ghost wide">الدخول بحساب Google</button>
     </div>
     <div id="signOutRow" hidden>
       <button id="signOut" type="button" class="ghost">تسجيل الخروج من هذا الحساب</button>
@@ -104,6 +115,7 @@ export function loginPage(o: LoginPageOpts): string {
     <button id="setPassword" type="button">حفظ كلمة المرور</button>
   </section>
   <p class="foot">أول مرة؟ أنشئ حسابك من تبويب «إنشاء حساب جديد» أو بـGoogle، ثم يُمنح حسابك دور المدير. · New here? Create your account first.</p>
+  <div class="ledger-foot"><span dir="ltr">LEDGER / OPS-01</span><span>شطرنج العرب — سجل المدير</span></div>
 </main>
 <script>
 var CFG = ${cfg};

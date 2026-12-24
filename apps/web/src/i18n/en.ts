@@ -63,7 +63,7 @@ export const en: Dict = {
   'set.sfx': 'Piece and clock sounds', 'set.amb': 'Room ambience', 'set.theme2d': '2D board colors', 'set.coords': 'Show coordinates',
   'set.premove': 'Allow premoves', 'set.anim2d': 'Piece movement in 2D', 'set.language': 'Language / اللغة',
   // nav & home chrome
-  'nav.play': 'Play', 'nav.puzzles': 'Puzzles', 'nav.learn': 'Learn', 'nav.watch': 'Watch',
+  'nav.home': 'Home', 'nav.play': 'Play', 'nav.ledgerSub': 'Manager ledger', 'nav.sysState': 'System status', 'nav.botNow': 'Bot running now', 'nav.guest': 'Guest', 'nav.guestSub': 'Browse as guest or sign in', 'nav.signIn': 'Sign in', 'nav.tz': 'Time zone', 'nav.guestInitial': 'G', 'nav.taglineAll': 'Chess for everyone — from hobbyists to professionals', 'nav.puzzles': 'Puzzles', 'nav.learn': 'Learn', 'nav.watch': 'Watch',
   'nav.players': 'Players', 'nav.more': 'More', 'nav.settings': 'Settings', 'nav.connectEngine': 'Connect your engine', 'nav.gallery': 'Rooms and sets',
   'nav.account': 'My account', 'nav.install': 'Install the app', 'nav.quick': 'Quick game, 10 minutes', 'nav.bots': 'Against the computer',
   'nav.friend': 'With a friend on this device', 'nav.resume': 'Resume your game', 'nav.allPuzzles': 'All puzzles',
