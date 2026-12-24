@@ -61,7 +61,7 @@ const prefs = {
   board: store.get('board', 'walnut'),
   finish: store.get('finish', 'boxwood'),
   boardMode: store.get<BoardMode>('boardMode', '2d'), // fast 2D first; 3D only when explicitly chosen
-  theme2d: store.get('theme2d', 'walnut') === 'green' ? 'walnut' : store.get('theme2d', 'walnut'),
+  theme2d: store.get('theme2d', 'green'),
   coords: store.get('coords', true),
   premove: store.get('premove', true),
   anim2d: store.get('anim2d', true),
@@ -1525,7 +1525,7 @@ function bindSettings() {
     store.set('skin', v);
     document.documentElement.classList.toggle('skin-classic', v === 'classic');
     document.documentElement.classList.toggle('skin-walnut', v === 'walnut');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#252320' : '#100e0c');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#252320' : '#302e2b');
     layout();
   });
 
