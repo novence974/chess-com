@@ -32,12 +32,12 @@ export function loginPage(o: LoginPageOpts): string {
 <meta name="robots" content="noindex, nofollow">
 <title>دخول المدير — شطرنج العرب</title>
 <style>
-  :root{--felt:#16211d;--panel:#1d2b26;--panel2:#22332c;--copper:#d3b078;--copper2:#e6cda0;--ivory:#f0eadb;--sage:#c9cfc0;--line:rgba(211,176,120,.32)}
+  :root{--felt:#100e0c;--panel:#171411;--panel2:#211c16;--copper:#c9a35f;--copper2:#ecd9ae;--ivory:#f2e7d0;--sage:#cbbfa5;--line:rgba(201,163,95,.32)}
   *{box-sizing:border-box}
   body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;margin:0;color:var(--ivory);line-height:1.9;min-height:100dvh;
     background:
-      linear-gradient(90deg, rgba(211,176,120,.07) 0 12%, transparent 22% 78%, rgba(211,176,120,.07) 88% 100%),
-      repeating-conic-gradient(rgba(211,176,120,.045) 0% 25%, transparent 0% 50%) 0 0/96px 96px,
+      linear-gradient(90deg, rgba(201,163,95,.07) 0 12%, transparent 22% 78%, rgba(201,163,95,.07) 88% 100%),
+      repeating-conic-gradient(rgba(201,163,95,.045) 0% 25%, transparent 0% 50%) 0 0/96px 96px,
       var(--felt)}
   main{max-width:560px;margin:0 auto;padding:44px 18px 30px;text-align:center}
   .mark{display:grid;place-items:center;width:88px;height:88px;margin:0 auto 10px;border:1px solid var(--copper);border-radius:3px;font-size:52px;color:var(--copper2)}
@@ -50,12 +50,12 @@ export function loginPage(o: LoginPageOpts): string {
   .card h2{text-align:center;font-size:27px;margin:0 0 14px}
   .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
   .tabs button{margin:0;border-radius:0;background:transparent;color:var(--sage);padding:11px;font-size:15.5px;border:0}
-  .tabs button.active{background:rgba(211,176,120,.16);color:var(--copper2);box-shadow:inset 0 -2px 0 var(--copper)}
+  .tabs button.active{background:rgba(201,163,95,.16);color:var(--copper2);box-shadow:inset 0 -2px 0 var(--copper)}
   label{display:block;margin:12px 0 4px;color:var(--sage)}
-  input{width:100%;padding:13px;border-radius:3px;border:1px solid var(--line);background:#101814;color:var(--ivory);font-size:16px}
+  input{width:100%;padding:13px;border-radius:3px;border:1px solid var(--line);background:#12100e;color:var(--ivory);font-size:16px}
   input:focus{outline:1px solid var(--copper);outline-offset:1px}
-  button{padding:13px 18px;margin:12px 4px 6px 0;border:1px solid var(--copper2);border-radius:3px;background:var(--copper);color:#1d2419;font-size:16.5px;font-weight:800;cursor:pointer}
-  button:hover{background:#dec08c}
+  button{padding:13px 18px;margin:12px 4px 6px 0;border:1px solid var(--copper2);border-radius:3px;background:var(--copper);color:#171310;font-size:16.5px;font-weight:800;cursor:pointer}
+  button:hover{background:#dfb96e}
   button.ghost{background:transparent;color:var(--ivory);border:1px solid var(--line);font-weight:600}
   button.ghost:hover{border-color:var(--copper);color:var(--copper2)}
   .wide{width:100%;margin-inline:0}
@@ -250,7 +250,7 @@ export function notActivatedPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>الحسابات غير مفعّلة بعد — شطرنج العرب</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#16211d;color:#f0eadb;line-height:1.9}main{max-width:560px;margin:0 auto;padding:32px 18px}a{color:#d3b078}</style>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#100e0c;color:#f2e7d0;line-height:1.9}main{max-width:560px;margin:0 auto;padding:32px 18px}a{color:#c9a35f}</style>
 </head>
 <body><main>
 <p><a href="./">← شطرنج العرب</a></p>

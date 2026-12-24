@@ -1,7 +1,7 @@
 @import '../shell.css';
 :root {
-  --bg: #16211d; --ink: #f0eadb; --muted: #c9cfc0; --faint: #a8b3a4; --brass: #d3b078; --brass-2: #e6cda0;
-  --panel: #1d2b26; --line: rgba(211, 176, 120, .28); --bad: #e04b3a; --mis: #e07a2e; --ina: #d2a92a; --good: #2fa865;
+  --bg: #100e0c; --ink: #f2e7d0; --muted: #cbbfa5; --faint: #a99a80; --brass: #c9a35f; --brass-2: #ecd9ae;
+  --panel: #171411; --line: rgba(201, 163, 95, .28); --bad: #e04b3a; --mis: #e07a2e; --ina: #d2a92a; --good: #2fa865;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 'IBM Plex Sans Arabic', system-ui, sans-serif; }
@@ -12,11 +12,11 @@ main { max-width: 1100px; margin: 0 auto; padding: 12px 14px 60px; }
 .top h1 { font: 700 22px 'Reem Kufi', sans-serif; margin: 0; flex: 1; }
 .brand { display: flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font: 700 17px 'Reem Kufi', sans-serif; }
 .brand .mark { color: var(--brass); font-size: 22px; }
-.back, .button { display: inline-block; padding: 7px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); background: #1a2822; }
-.button.primary { background: var(--brass); color: #1d2419; border-color: var(--brass); font-weight: 600; }
-button { font: inherit; color: var(--ink); background: #1a2822; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.back, .button { display: inline-block; padding: 7px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); background: #1a1613; }
+.button.primary { background: var(--brass); color: #171310; border-color: var(--brass); font-weight: 600; }
+button { font: inherit; color: var(--ink); background: #1a1613; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
 button.danger { border-color: #e0715c80; color: #f0a596; }
-.review-status { background: #d3b07822; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
+.review-status { background: #c9a35f22; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
 .empty { text-align: center; padding: 50px 10px; color: var(--muted); }
 .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .player-card { display: grid; gap: 2px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--ink); }
@@ -42,7 +42,7 @@ th { color: var(--muted); font-weight: 500; }
 .games tr.win td:nth-child(4) { color: #8fd18b; }
 .games tr.loss td:nth-child(4) { color: #f0a596; }
 .scroll { max-height: 520px; overflow: auto; }
-.moves tr.mine { background: #d3b0780d; }
+.moves tr.mine { background: #c9a35f0d; }
 .moves tr.mine.inaccuracy, .moves tr.mine.mistake, .moves tr.mine.blunder { cursor: pointer; }
 .q { display: inline-block; min-width: 28px; text-align: center; border-radius: 6px; font-weight: 700; padding: 0 4px; color: #fff; direction: ltr; }
 .q-brilliant { background: #1ba1a1; } .q-best { background: var(--good); } .q-good { background: #5f8f5c; }
@@ -55,7 +55,7 @@ dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .diagram { margin: 0; }
 .diagram img { width: 100%; border-radius: 10px; display: block; }
-.diagram .ph { aspect-ratio: 560 / 720; display: grid; place-items: center; color: var(--muted); background: #18241f; border-radius: 10px; }
+.diagram .ph { aspect-ratio: 560 / 720; display: grid; place-items: center; color: var(--muted); background: #171411; border-radius: 10px; }
 .diagram figcaption { margin-top: 6px; }
 .actions { display: flex; justify-content: flex-end; }
 @media (max-width: 700px) {
@@ -71,15 +71,15 @@ dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
 .import-row input { flex: 1 1 160px; min-width: 0; }
 .import-row select, .import-row input, .import-row button { min-height: 40px; }
 .people .import-row { margin: 6px 0; }
-.people input { min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1a2822; color: var(--ink); font: inherit; }
-.people button.primary { background: var(--brass); color: #1d2419; border-color: var(--brass); font-weight: 600; }
+.people input { min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1a1613; color: var(--ink); font: inherit; }
+.people button.primary { background: var(--brass); color: #171310; border-color: var(--brass); font-weight: 600; }
 
 .replay-board-wrap { position:relative; max-width:520px; margin:10px auto; }
-.replay-board { display:grid; grid-template-columns:repeat(8,1fr); border:6px solid #24352d; border-radius:10px; overflow:hidden; }
+.replay-board { display:grid; grid-template-columns:repeat(8,1fr); border:6px solid #241d16; border-radius:10px; overflow:hidden; }
 .replay-board .sq { position:relative; aspect-ratio:1; display:grid; place-items:center; }
-.replay-board .sq.light { background:#f0eadb; } .replay-board .sq.dark { background:#a27c55; }
+.replay-board .sq.light { background:#f2e7d0; } .replay-board .sq.dark { background:#a27c55; }
 .replay-board .sq img { width:92%; height:92%; }
-.replay-board .sq small { position:absolute; left:3px; top:1px; font-size:10px; color:#24352daa; }
+.replay-board .sq small { position:absolute; left:3px; top:1px; font-size:10px; color:#241d16aa; }
 .replay-arrows { position:absolute; inset:6px; pointer-events:none; }
 .replay-arrows svg { width:100%; height:100%; display:block; }
 .replay-legend { text-align:center; min-height:1.2em; margin:2px 0; }
@@ -89,5 +89,5 @@ dl.info dt { color: var(--muted); } dl.info dd { margin: 0; }
 .replay-clock { color:var(--muted); font-variant-numeric:tabular-nums; }
 .replay-moves { display:flex; flex-wrap:wrap; gap:4px; max-height:160px; overflow:auto; margin-top:8px; }
 .replay-moves button { padding:4px 8px; font-size:13px; }
-.replay-moves button.on { background:var(--brass); color:#1d2419; font-weight:700; }
+.replay-moves button.on { background:var(--brass); color:#171310; font-weight:700; }
 .replay-info .why { color:#f3c3b8; } .replay-info .fixtext { color:#bfe6c3; }

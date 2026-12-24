@@ -61,7 +61,7 @@ const prefs = {
   board: store.get('board', 'walnut'),
   finish: store.get('finish', 'boxwood'),
   boardMode: store.get<BoardMode>('boardMode', '2d'), // fast 2D first; 3D only when explicitly chosen
-  theme2d: store.get('theme2d', 'green'),
+  theme2d: store.get('theme2d', 'walnut') === 'green' ? 'walnut' : store.get('theme2d', 'walnut'),
   coords: store.get('coords', true),
   premove: store.get('premove', true),
   anim2d: store.get('anim2d', true),
@@ -823,19 +823,19 @@ function layout() {
   if (screen === 'home') {
     // The board rests beside the play panel on wide screens, and above it on phones.
     const card = document.querySelector('.home-card')!.getBoundingClientRect();
-    if (wide) { sideW = innerWidth >= 1200 ? Math.max(420, innerWidth - navW - 580) : card.right + 8; tH = 54; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
+    if (wide) { sideW = innerWidth >= 1200 ? Math.max(360, Math.min(540, (innerWidth - navW) * 0.40)) : card.right + 8; tH = 54; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
   }
   const evalW = screen === 'learn' && !$('evalBar').hidden ? 22 : 0;
   const pad = wide ? 18 : 6;
   const availW = innerWidth - sideW - navW - pad * 2 - evalW;
   const availH = innerHeight - tH - bH - pad * 2;
-  const cap = screen === 'home' && wide ? (innerWidth >= 1200 ? 520 : 720) : Infinity;
+  const cap = screen === 'home' ? (wide ? (innerWidth >= 1200 ? Math.min(540, (innerWidth - navW) * 0.40, innerHeight * 0.58) : 720) : innerHeight * 0.44) : Infinity;
   const fitH = screen === 'home' && !wide ? Infinity : availH;
   const size = Math.max(160, Math.floor(Math.min(availW, fitH, cap) / 8) * 8);
   const wrap = $('board2d');
   wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
-  const left = Math.round(wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
-  const topPx = screen === 'home' ? (wide ? 76 : 12) : Math.round(tH + pad + (availH - size) / 2);
+  const left = Math.round(screen === 'home' && wide && innerWidth >= 1200 ? innerWidth - navW - size - 24 : wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
+  const topPx = screen === 'home' ? (wide && innerWidth >= 1200 ? 150 : wide ? 76 : 12) : Math.round(tH + pad + (availH - size) / 2);
   wrap.style.left = `${left}px`;
   wrap.style.top = `${topPx}px`;
   const ev = $('evalBar');
@@ -1525,7 +1525,7 @@ function bindSettings() {
     store.set('skin', v);
     document.documentElement.classList.toggle('skin-classic', v === 'classic');
     document.documentElement.classList.toggle('skin-walnut', v === 'walnut');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#252320' : '#16211d');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#252320' : '#100e0c');
     layout();
   });
 
