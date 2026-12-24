@@ -2,9 +2,11 @@
  * Sign-in with Supabase Auth, spoken to directly over its REST API (no Supabase library: a few
  * kilobytes instead of a large bundle, and no lock-in beyond the standard endpoints).
  *
- * Methods: a six-digit code sent by email (no password to remember or leak), and, when the
- * project enables it, Google. The session (access and refresh tokens) is kept in localStorage
- * and refreshed shortly before it expires.
+ * Methods: email + password (sign up / sign in / reset), a six-digit code sent by email, and,
+ * when the project enables it, Google. The session (access and refresh tokens) is kept in
+ * localStorage and refreshed shortly before it expires; server-session.ts additionally mirrors
+ * it into HttpOnly cookies so Pages Functions can gate /admin and /connect server-side.
+ * Only the public anon/publishable key is ever used here — never service_role.
  */
 
 export interface AuthSession { accessToken: string; refreshToken: string; expiresAt: number; user: { id: string; email?: string } }
@@ -40,6 +42,48 @@ export class SupabaseAuth {
   }
 
   get signedIn(): boolean { return !!this.session; }
+
+  /**
+   * Create an account with email + password. Returns the session when the project signs the
+   * user in immediately, or null when email confirmation is required first (the confirmation
+   * link returns to `returnTo` with tokens in the hash, taken by takeRedirect).
+   */
+  async signUp(email: string, password: string, returnTo?: string): Promise<AuthSession | null> {
+    assertEmail(email); assertPassword(password);
+    const r = await this.call<TokenReply & { id?: string }>('/auth/v1/signup', {
+      email: email.trim(), password,
+      ...(returnTo ? { options: { emailRedirectTo: returnTo } } : {}),
+    });
+    return r.access_token && r.refresh_token ? this.store(r) : null;
+  }
+
+  /** Sign in with email + password. */
+  async signInPassword(email: string, password: string): Promise<AuthSession> {
+    assertEmail(email);
+    if (!password) throw new AuthError('validation_failed', 'Password required');
+    const r = await this.call<TokenReply>('/auth/v1/token?grant_type=password', {
+      email: email.trim(), password,
+    });
+    return this.store(r);
+  }
+
+  /**
+   * Email a password-reset link. It returns to `returnTo` with type=recovery tokens in the
+   * hash; pass that access token to updatePassword. Supabase answers the same whether or not
+   * the email is registered, so this never reveals which emails have accounts.
+   */
+  async resetPassword(email: string, returnTo: string): Promise<void> {
+    assertEmail(email);
+    await this.call('/auth/v1/recover', { email: email.trim(), options: { redirectTo: returnTo } });
+  }
+
+  /** Set a new password. With no token, uses the current session's. */
+  async updatePassword(password: string, accessToken?: string): Promise<void> {
+    assertPassword(password);
+    const token = accessToken ?? await this.accessToken();
+    if (!token) throw new AuthError('signed-out', 'No session');
+    await this.call('/auth/v1/user', { password }, token, 'PUT');
+  }
 
   /** Email a one-time code (also creates the account on first use). */
   async sendCode(email: string): Promise<void> {
@@ -111,11 +155,11 @@ export class SupabaseAuth {
     this.onChange(s);
   }
 
-  private async call<T = unknown>(path: string, body?: unknown, bearer?: string): Promise<T> {
+  private async call<T = unknown>(path: string, body?: unknown, bearer?: string, method?: string): Promise<T> {
     let res: Response;
     try {
       res = await this.http(`${this.url}${path}`, {
-        method: body === undefined ? 'GET' : 'POST',
+        method: method ?? (body === undefined ? 'GET' : 'POST'),
         headers: { apikey: this.anonKey, 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
@@ -128,12 +172,28 @@ export class SupabaseAuth {
   }
 }
 
+export function assertEmail(email: string): void {
+  if (!/^\S+@\S+\.\S+$/.test(email.trim()) || email.trim().length > 254) {
+    throw new AuthError('email_address_invalid', 'Invalid email');
+  }
+}
+
+export function assertPassword(password: string): void {
+  if (password.length < 8 || password.length > 256) {
+    throw new AuthError('weak_password', 'Password must be at least 8 characters');
+  }
+}
+
 /** Arabic message for an auth error. */
 export function authErrorText(e: unknown): string {
   const code = e instanceof AuthError ? e.code : '';
   if (code === 'network') return 'لا يوجد اتصال. حاول مرة أخرى.';
-  if (code === 'otp_expired' || code === 'invalid_grant' || code === 'http-403') return 'الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.';
-  if (code === 'over_email_send_rate_limit' || code === 'http-429') return 'طلبات كثيرة. انتظر دقيقة ثم حاول.';
+  if (code === 'otp_expired' || code === 'http-403') return 'الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.';
+  if (code === 'invalid_credentials' || code === 'invalid_grant') return 'البريد أو كلمة المرور غير صحيحة.';
+  if (code === 'user_already_exists' || code === 'email_exists') return 'هذا البريد مسجّل من قبل؛ سجّل الدخول أو استرجع كلمة المرور.';
+  if (code === 'weak_password') return 'كلمة المرور قصيرة؛ ٨ أحرف على الأقل.';
+  if (code === 'email_not_confirmed') return 'أكّد بريدك من الرسالة التي وصلتك، ثم سجّل الدخول.';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || code === 'http-429') return 'طلبات كثيرة. انتظر دقيقة ثم حاول.';
   if (code === 'email_address_invalid' || code === 'validation_failed') return 'البريد الإلكتروني غير صالح.';
   return 'تعذّر تسجيل الدخول. حاول مرة أخرى.';
 }

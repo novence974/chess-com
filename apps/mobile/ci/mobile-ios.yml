@@ -1,0 +1,129 @@
+# شطرنج العرب — بناء IPA آيفون مجاناً على GitHub Actions (macOS runner)
+# انسخ هذا الملف إلى .github/workflows/mobile-ios.yml لتفعيله.
+# ملاحظة: دفع ملفات workflows قد يُرفض (403) إن لم يملك التوكن صلاحية workflows؛
+# عندها يضيفه حمد بنفسه من واجهة GitHub (Add file) أو يمنح الصلاحية.
+# macOS runner مجاني للمستودعات العامة؛ في الخاصة يُحسب من الدقائق (×10).
+#
+# بدون أسرار توقيع: ينتج IPA غير موقّع (لا يُثبَّت على آيفون عادي مباشرة،
+# لكنه يُعاد توقيعه بأدوات مثل AltStore/Sideloadly بحساب Apple ID الشخصي).
+# لتوقيع IPA بشهادة حمد: يضيف هو بنفسه الأسرار التالية في
+# Settings → Secrets and variables → Actions (لا تُرسل في الشات ولا تدخل الريبو):
+#   IOS_CERTIFICATE_P12_BASE64        — شهادة .p12 مشفرة base64
+#   IOS_CERTIFICATE_PASSWORD          — كلمة سر الشهادة
+#   IOS_PROVISIONING_PROFILE_BASE64   — ملف .mobileprovision مشفر base64
+#                                        (يجب أن يغطي com.novence974.arabchess)
+#   IOS_TEAM_ID                       — معرّف الفريق (10 أحرف)
+#   IOS_EXPORT_METHOD                 — اختياري: development (افتراضي) أو
+#                                        ad-hoc أو app-store-connect
+#   SUPABASE_URL / SUPABASE_ANON_KEY  — نفس مشروع Supabase الخاص بالموقع
+#                                        (anon key عام فقط، لا service_role أبداً)
+name: Mobile iOS (IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/mobile/**'
+      - 'apps/web/**'
+      - '.github/workflows/mobile-ios.yml'
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build web (same Supabase project as the site)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          [ -n "$SUPABASE_URL" ] && echo "VITE_SUPABASE_URL=$SUPABASE_URL" >> "$GITHUB_ENV" || true
+          [ -n "$SUPABASE_ANON_KEY" ] && echo "VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> "$GITHUB_ENV" || true
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install mobile deps and sync
+        working-directory: apps/mobile
+        run: |
+          npm ci --workspaces=false --no-audit --no-fund
+          ./node_modules/.bin/cap sync ios
+
+      - name: Archive unsigned (always works, no certificate needed)
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App-unsigned.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            archive
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/App-unsigned.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/Payload/"
+          (cd "$RUNNER_TEMP" && zip -qry arab-chess-unsigned.ipa Payload)
+
+      - name: Import signing certificate (only if secrets exist)
+        env:
+          P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [ -z "$P12_BASE64" ]; then
+            echo "No iOS signing secrets: unsigned IPA only. Add the secrets listed at the top of this file to get a signed IPA."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$P12_BASE64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision"
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision")")"
+          cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/"$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          echo "SIGNED=1" >> "$GITHUB_ENV"
+
+      - name: Archive and export signed IPA
+        if: env.SIGNED == '1'
+        working-directory: apps/mobile/ios/App
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+        run: |
+          sed -e "s/__TEAM_ID__/$TEAM_ID/" \
+              -e "s/__EXPORT_METHOD__/${EXPORT_METHOD:-development}/" \
+              -e "s/__PROFILE_UUID__/$PROFILE_UUID/" \
+              ../../ci/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -project App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" \
+            archive
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/signed"
+          mv "$RUNNER_TEMP"/signed/*.ipa "$RUNNER_TEMP/arab-chess-signed.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arab-chess-ios
+          path: |
+            ${{ runner.temp }}/arab-chess-unsigned.ipa
+            ${{ runner.temp }}/arab-chess-signed.ipa
+          if-no-files-found: error

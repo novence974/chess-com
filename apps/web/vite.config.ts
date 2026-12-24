@@ -22,8 +22,9 @@ export default defineConfig({
     // The 3D engine (Babylon) is a separate chunk loaded only when the player opens 3D:
     // the first download is the 2D board, the game core and the UI.
     modulePreload: { polyfill: false, resolveDependencies: () => [] },
-    // Pages: the game app, the player page (سجل اللاعبين) and the owner connect page.
-    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), player: fileURLToPath(new URL('./player.html', import.meta.url)), connect: fileURLToPath(new URL('./connect.html', import.meta.url)) } },
+    // Pages: the game app, the player page (سجل اللاعبين), the owner connect page and the
+    // admin page (both withheld server-side by Pages Functions until an admin signs in).
+    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), player: fileURLToPath(new URL('./player.html', import.meta.url)), connect: fileURLToPath(new URL('./connect.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)) } },
   },
   server: { port: 5173 },
 });

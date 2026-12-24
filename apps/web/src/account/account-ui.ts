@@ -6,6 +6,7 @@
  * and our game server, which stores the account data. Everything else works without an account.
  */
 import { SupabaseAuth, authErrorText } from './auth.ts';
+import { establishServerSession, clearServerSession } from './server-session.ts';
 import { syncAccount, type ExternalAccount, type SyncResult } from './sync.ts';
 import { allRecords, allReports, saveRecord, saveReport, groupPlayers, playerKey } from '../profile/archive.ts';
 import { loadCards, saveCards } from '../coach/memory-store.ts';
@@ -37,7 +38,7 @@ export interface AccountApi {
 export function initAccount(d: AccountDeps): AccountApi {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-  const enabled = !!(url && anon && d.gameServer);
+  const enabled = !!(url && anon);
   for (const b of document.querySelectorAll<HTMLElement>('[data-go="account"]')) b.hidden = !enabled;
   if (!enabled) return { enabled, auth: null, open: () => undefined, sync: async () => null };
 
@@ -149,6 +150,7 @@ export function initAccount(d: AccountDeps): AccountApi {
 
   async function signedIn() {
     email = '';
+    void establishServerSession(auth).catch(() => false);
     msg('');
     d.onSignedChange();
     await render();
@@ -169,9 +171,26 @@ export function initAccount(d: AccountDeps): AccountApi {
     try { await auth.verifyCode(email, code); await signedIn(); }
     catch (err) { msg(authErrorText(err)); }
   };
+  const pwEmail = () => $<HTMLInputElement>('acctEmail').value.trim();
+  const pwValue = () => $<HTMLInputElement>('acctPassword').value;
+  $('acctPwIn').onclick = async () => {
+    try { await auth.signInPassword(pwEmail(), pwValue()); await signedIn(); }
+    catch (err) { msg(authErrorText(err)); }
+  };
+  $('acctPwUp').onclick = async () => {
+    try {
+      const s2 = await auth.signUp(pwEmail(), pwValue(), `${location.origin}${location.pathname}?go=account`);
+      if (s2) await signedIn(); else msg('أنشأنا حسابك. أكّد بريدك من الرسالة التي وصلتك ثم سجّل الدخول.');
+    } catch (err) { msg(authErrorText(err)); }
+  };
+  $('acctPwReset').onclick = async () => {
+    try { await auth.resetPassword(pwEmail(), `${location.origin}/admin`); msg('أرسلنا رابط استرجاع كلمة المرور إلى بريدك.'); }
+    catch (err) { msg(authErrorText(err)); }
+  };
   $('acctGoogle').onclick = () => { location.href = auth.googleUrl(`${location.origin}${location.pathname}?go=account`); };
   $('acctSync').onclick = () => { void sync(); };
   $('acctOutBtn').onclick = async () => {
+    await clearServerSession().catch(() => undefined);
     await auth.signOut();
     // The guest token of this device now belongs to the account: start a fresh guest.
     localStorage.removeItem('arab-chess:server-token');

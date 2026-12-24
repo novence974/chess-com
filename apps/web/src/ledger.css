@@ -1,0 +1,385 @@
+/*
+LEDGER — «لوحة المدير» (design 3, approved). An operations ledger, not a template:
+charcoal-black page, hairline amber rules, amber tabular numbers, ivory Arabic type,
+square corners, rows and registers instead of uniform cards. Imported last, so it
+re-skins both stored looks (classic/walnut) into the one approved style; the board
+itself and its themes are untouched. Selectors carry html[class] so they sit at the
+same weight as the skin rules they replace and win by order.
+*/
+html[class] {
+  --bg: #100e0b; --ink: #f0e6d2; --muted: #c4b498; --faint: #8f8271;
+  --brass: #d9a441; --brass-2: #eec27a;
+  --panel: #15120e; --line: rgba(217, 164, 65, .26);
+  --danger: #e0715c; --ok: #7fc97f;
+  --led-ink-2: #171410; --led-row: rgba(240, 230, 210, .035);
+  --led-amber-soft: rgba(217, 164, 65, .13);
+  --c-nav: #0c0a08; --c-card: #1a1712; --c-card-2: #221d16; --c-deep: #0a0908;
+  --c-go: #d9a441; --c-go-hi: #e8b95a; --c-go-edge: #8a6420;
+  color-scheme: dark;
+}
+html[class] body { font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); }
+/* faint ledger ruling on flat pages (2D / documents), never over the 3D room */
+html[class] body.mode-2d, html[class] body.site-page, html[class] body.ledger-doc {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 47px, rgba(217,164,65,.045) 47px 48px),
+    var(--bg);
+}
+::selection { background: rgba(217,164,65,.35); }
+* { scrollbar-color: #4a3d28 transparent; scrollbar-width: thin; }
+
+/* ---------------- controls: square, hairline, amber on intent */
+html[class] button, html[class] select {
+  background: var(--led-ink-2); border: 1px solid var(--line); border-radius: 3px; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+html[class] button:hover, html[class] select:hover { border-color: var(--brass); background: #1d1913; }
+html[class] button:active { transform: translateY(1px); }
+html[class] button.primary {
+  background: var(--brass); color: #1c1305; border: 1px solid var(--brass-2); border-radius: 3px;
+  font-weight: 700; box-shadow: none; margin-bottom: 0; text-shadow: none; letter-spacing: .2px;
+}
+html[class] button.primary:hover { background: var(--c-go-hi); border-color: var(--brass-2); }
+html[class] button.primary:active { box-shadow: none; transform: translateY(1px); }
+html[class] button.ghost { background: transparent; }
+html[class] button.big { min-height: 60px; font-size: 21px; border-radius: 3px; }
+html[class] button.danger { background: transparent; border-color: rgba(224,113,92,.55); color: #f0a596; }
+html[class] button.danger:hover { border-color: var(--danger); background: rgba(224,113,92,.08); }
+html[class] button:focus-visible, html[class] select:focus-visible, html[class] input:focus-visible,
+html[class] a:focus-visible, html[class] summary:focus-visible { outline: 1px solid var(--brass); outline-offset: 2px; }
+html[class] input[type=text], html[class] input[type=password], html[class] input[type=email],
+html[class] textarea, html[class] .names input, html[class] .people input {
+  background: #0a0908; border: 1px solid var(--line); border-radius: 3px; color: var(--ink);
+}
+html[class] input::placeholder, html[class] textarea::placeholder { color: var(--faint); }
+html[class] input[type=range] { accent-color: var(--brass); }
+html[class] label.check input { accent-color: var(--brass); }
+html[class] a { color: var(--brass-2); }
+html[class] .mark { color: var(--brass); }
+
+/* segmented + chips: register cells divided by hairlines, selection = amber underline */
+html[class] .seg { background: #0a0908; border: 1px solid var(--line); border-radius: 3px; gap: 0; padding: 0; overflow: hidden; }
+html[class] .seg button { background: transparent; border: 0; border-inline-start: 1px solid rgba(217,164,65,.16); border-radius: 0; color: var(--muted); }
+html[class] .seg button:first-child { border-inline-start: 0; }
+html[class] .seg button.on { background: var(--led-amber-soft); color: var(--brass-2); box-shadow: inset 0 -2px 0 var(--brass); border-color: transparent; }
+html[class] .chips { gap: 0; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: #0a0908; }
+html[class] .chips button { background: transparent; border: 0; border-inline-start: 1px solid rgba(217,164,65,.16); border-radius: 0; color: var(--muted); }
+html[class] .chips button:first-child { border-inline-start: 0; }
+html[class] .chips.levels button, html[class] .chips.times button { border-top: 1px solid rgba(217,164,65,.16); }
+html[class] .chips button small { color: var(--faint); font-variant-numeric: tabular-nums; }
+html[class] .chips button.on, html[class] .card.on {
+  background: var(--led-amber-soft); color: var(--brass-2); box-shadow: inset 0 -2px 0 var(--brass); border-color: transparent;
+}
+html[class] .chips button.on small { color: var(--brass); }
+html[class] .chip { border-radius: 3px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
+html[class] .chip.link { color: var(--brass-2); }
+html[class] .theme-tile { border-radius: 3px; background: #0a0908; }
+html[class] .theme-tile[aria-checked=true] { border-color: var(--brass); background: var(--led-amber-soft); }
+html[class] .theme-prev { border-radius: 2px; }
+
+/* ---------------- navigation column: the admin rail */
+@media (min-width: 1200px) and (min-aspect-ratio: 6/5) { html[class] { --nav-w: 228px; } }
+html[class] .sidenav { background: var(--c-nav); border-left: 1px solid var(--line); padding-inline: 0; gap: 0; }
+html[class] .sn-brand { color: var(--ink); padding: 14px 16px 16px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+html[class] .sn-brand .mark {
+  display: grid; place-items: center; width: 42px; height: 42px; flex: none;
+  border: 1px solid var(--brass); border-radius: 3px; font-size: 26px; color: var(--brass-2);
+}
+html[class] .sn-brand b { font: 700 21px/1.15 'Reem Kufi', sans-serif; }
+html[class] .sn-item { background: transparent; border: 0; border-radius: 0; color: var(--muted); }
+html[class] .sn-item i { color: var(--faint); }
+html[class] .sn-item:hover, html[class] .sn-group.open > .sn-item, html[class] .sn-group:focus-within > .sn-item {
+  background: var(--led-row); color: var(--ink);
+}
+html[class] .sn-item.on { background: linear-gradient(270deg, rgba(217,164,65,.20), rgba(217,164,65,.04)); color: var(--brass-2); box-shadow: inset -3px 0 0 var(--brass); }
+html[class] .sn-item.on i { color: var(--brass-2); }
+[dir=ltr] html[class] .sn-item.on, html[dir=ltr][class] .sn-item.on { box-shadow: inset 3px 0 0 var(--brass); }
+html[class] .sn-fly {
+  background: #12100d; border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 14px 36px #000c; padding: 6px 0;
+}
+html[class] .sn-fly b { color: var(--brass-2); font: 700 15px 'Reem Kufi', sans-serif; padding: 6px 14px 8px; border-bottom: 1px solid rgba(217,164,65,.18); margin-bottom: 4px; }
+html[class] .sn-fly button, html[class] .sn-fly a, html[class] .nav-list button { border-radius: 0; padding-inline: 14px; color: var(--ink); background: transparent; }
+html[class] .sn-fly button:hover, html[class] .sn-fly a:hover, html[class] .nav-list button:hover { background: var(--led-amber-soft); color: var(--brass-2); }
+html[class] .sn-foot { padding: 10px 12px 2px; border-top: 1px solid rgba(217,164,65,.18); }
+html[class] .sn-foot .mode-toggle { background: transparent; border: 1px solid var(--line); border-radius: 3px; color: var(--brass-2); }
+
+/* tab bar (phones): a ruled strip, amber tick over the open section */
+html[class] body.on-home .tabbar, html[class] body.site-page .tabbar {
+  background: rgba(12,10,8,.97); border-top: 1px solid var(--line); backdrop-filter: none;
+}
+html[class] .tabbar button, html[class] .tabbar a { background: transparent; border-radius: 0; color: var(--faint); }
+html[class] .tabbar a i, html[class] .tabbar button i { color: var(--muted); }
+html[class] .tabbar .on, html[class] .tabbar .on i { color: var(--brass-2); }
+html[class] .tabbar .on { box-shadow: inset 0 2px 0 var(--brass); background: var(--led-amber-soft); }
+
+/* ---------------- home / play panel: a ledger sheet beside the board */
+html[class] body.mode-2d .home { background: linear-gradient(180deg, rgba(16,14,11,0) 0%, rgba(16,14,11,0) 38%, rgba(16,14,11,.94) 62%); }
+html[class] .logo .mark { color: var(--brass-2); filter: none; }
+html[class] .logo h1 { font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', serif; text-shadow: none; }
+html[class] .tagline { color: var(--muted); text-shadow: none; }
+html[class] .pp-title {
+  font: 700 27px/1.25 'Reem Kufi', sans-serif; text-align: start; padding-bottom: 10px;
+  border-bottom: 1px solid var(--line); position: relative;
+}
+html[class] .pp-title::before { content: none; }
+html[class] .pp-title::after { content: ''; position: absolute; bottom: -1px; inset-inline-start: 0; width: 54px; height: 2px; background: var(--brass); }
+html[class] .pp-times button { font-weight: 700; color: var(--ink); }
+html[class] .pp-opt {
+  background: transparent; border: 0; border-top: 1px solid rgba(217,164,65,.18); border-radius: 0; padding-inline: 4px;
+}
+html[class] .pp-opt:first-child { border-top: 0; }
+html[class] .pp-opt:hover { background: var(--led-row); border-color: rgba(217,164,65,.18); }
+html[class] .pp-opt > i { color: var(--brass); }
+html[class] .pp-opt small { color: var(--faint); }
+html[class] .home-actions .row3 { gap: 0; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+html[class] .home-actions .row3 button { background: transparent; border: 0; border-inline-start: 1px solid rgba(217,164,65,.16); border-radius: 0; }
+html[class] .home-actions .row3 button:first-child { border-inline-start: 0; }
+html[class] .home-actions .row3 button:hover { background: var(--led-amber-soft); }
+html[class] .home-actions .row3 b { color: var(--brass-2); }
+html[class] button.online { background: transparent; border-color: var(--line); }
+html[class] button.online small { color: var(--faint); }
+html[class] .venue-note { color: var(--faint); border-top: 1px solid rgba(217,164,65,.16); padding-top: 8px; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .play-panel {
+    background: rgba(18,16,13,.96); border: 1px solid var(--line); border-radius: 3px;
+    box-shadow: 0 18px 48px #000a; backdrop-filter: none; padding: 22px 22px 18px;
+  }
+}
+@media not all and (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .pp-options { grid-template-columns: 1fr; gap: 0; border-block: 1px solid rgba(217,164,65,.18); }
+  html[class] .pp-opt { flex-direction: row; justify-content: flex-start; text-align: start; min-height: 52px; padding: 8px 4px; }
+  html[class] .pp-opt small { display: block; }
+  html[class] .pp-opt b { font-size: 15px; }
+}
+
+/* ---------------- game screen: clocks and register */
+html[class] .top { background: linear-gradient(rgba(16,14,11,.92), rgba(16,14,11,0)); }
+html[class] .bottom, html[class] body.mode-2d.in-game .bottom { background: linear-gradient(rgba(16,14,11,0), rgba(16,14,11,.96) 34%); }
+html[class] button.icon { background: rgba(18,16,13,.85); border: 1px solid var(--line); border-radius: 3px; color: var(--muted); }
+html[class] button.icon:hover { color: var(--brass-2); border-color: var(--brass); }
+html[class] .plate { background: rgba(18,16,13,.88); border: 1px solid rgba(217,164,65,.20); border-radius: 3px; backdrop-filter: none; }
+html[class] .plate .dot { border-radius: 2px; width: 14px; height: 14px; }
+html[class] .plate .dot.w { background: #efe4c9; box-shadow: none; }
+html[class] .plate .dot.b { background: #171410; box-shadow: inset 0 0 0 1px rgba(240,230,210,.45); }
+html[class] .plate .pname { color: var(--ink); font-weight: 600; }
+html[class] .plate .pname small { color: var(--brass); font-variant-numeric: tabular-nums; }
+html[class] .plate .ptime {
+  background: #0a0908; border: 1px solid rgba(217,164,65,.22); border-radius: 3px;
+  color: var(--faint); font-variant-numeric: tabular-nums; letter-spacing: 1px;
+}
+html[class] .plate.turn { border-color: var(--brass); }
+html[class] .plate.turn .ptime { background: #0a0908; color: var(--brass-2); border-color: var(--brass); }
+html[class] .plate.low .ptime { background: #3a1710; color: #ffb3a3; border-color: rgba(224,113,92,.6); }
+html[class] .status, html[class] .toast, html[class] .load3d {
+  background: #12100d; border: 1px solid var(--line); border-radius: 3px; backdrop-filter: none; color: var(--ink);
+}
+html[class] .status { border-inline-start: 3px solid var(--brass); }
+html[class] .status.alert { border-color: rgba(224,113,92,.6); border-inline-start-color: var(--danger); color: #ffd8cf; }
+html[class] .strip span { background: rgba(10,9,8,.85); border: 1px solid rgba(217,164,65,.14); border-radius: 2px; font-variant-numeric: tabular-nums; }
+html[class] .strip span.last { color: var(--brass-2); border-color: var(--brass); background: #12100d; }
+html[class] .bar { gap: 0; border: 1px solid rgba(217,164,65,.20); border-radius: 3px; overflow: hidden; background: rgba(18,16,13,.9); }
+html[class] .bar button { background: transparent; border: 0; border-inline-start: 1px solid rgba(217,164,65,.14); border-radius: 0; color: var(--muted); max-width: none; }
+html[class] .bar button:first-child { border-inline-start: 0; }
+html[class] .bar button:hover { background: var(--led-row); color: var(--ink); }
+html[class] .bar button svg { color: var(--muted); }
+html[class] .bar button.attention { background: var(--led-amber-soft); color: var(--brass-2); border-color: rgba(217,164,65,.14); }
+html[class] .bar button.attention svg { color: var(--brass-2); }
+html[class] .chat-badge { background: var(--danger); border-radius: 2px; box-shadow: none; }
+html[class] .evalbar { border-radius: 2px; background: #1c1813; box-shadow: 0 0 0 1px rgba(217,164,65,.35); }
+html[class] .evalbar .fill { background: #efe4c9; }
+html[class] .hud { background: rgba(14,12,10,.94); border: 1px solid var(--line); border-radius: 3px; backdrop-filter: none; }
+html[class] .hud .big b { color: var(--brass-2); font-variant-numeric: tabular-nums; }
+html[class] .b2 { box-shadow: 0 0 0 1px rgba(217,164,65,.45), 0 18px 50px #000a; }
+html[class] .b2.framed { box-shadow: 0 18px 50px #000a; }
+
+/* side register: numbered move rows, amber last move */
+html[class] body.wide.in-game .side-moves {
+  background: rgba(18,16,13,.96); border: 1px solid var(--line); border-radius: 3px; padding: 0; gap: 0;
+}
+html[class] .side-moves .sp-title {
+  display: block; margin: 0; padding: 12px 14px 10px; font: 700 17px 'Reem Kufi', sans-serif;
+  border-bottom: 1px solid var(--line); position: relative;
+}
+html[class] .side-moves .sp-title::before { content: none; }
+html[class] .opening-label { padding: 7px 14px; color: var(--brass); background: #0a0908; border-bottom: 1px solid rgba(217,164,65,.16); font-size: 12.5px; }
+html[class] .opening-label:empty { display: none; }
+html[class] .movelist { grid-template-columns: 1fr; gap: 0; padding: 0; font-size: 14.5px; line-height: 2.05; font-variant-numeric: tabular-nums; }
+html[class] .movelist li { display: grid; grid-template-columns: 3em 1fr 1fr; align-items: center; padding: 0 12px; counter-increment: mv; border-bottom: 1px solid rgba(217,164,65,.07); }
+html[class] .movelist li:nth-child(even) { background: var(--led-row); }
+html[class] .movelist li::before { content: counter(mv) '.'; color: var(--brass); font-weight: 400; }
+html[class] .movelist li > span:first-child::before { content: none; }
+html[class] .movelist li > span { padding: 0 6px; border-radius: 2px; justify-self: start; }
+html[class] .movelist .last { color: var(--brass-2); background: var(--led-amber-soft); font-weight: 700; }
+
+/* ---------------- sheets: puzzles, account, login, settings, online… */
+html[class] .scrim { background: rgba(5,4,3,.72); backdrop-filter: none; }
+html[class] .sheet {
+  background: #14120e; border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0;
+  backdrop-filter: none; box-shadow: 0 -18px 48px #000b; padding-top: 20px;
+}
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] .sheet { border-bottom: 1px solid var(--line); border-radius: 4px; }
+}
+html[class] .sheet h2 {
+  font: 700 22px/1.3 'Reem Kufi', sans-serif; padding-bottom: 10px; border-bottom: 1px solid var(--line); position: relative;
+}
+html[class] .sheet h2::after { content: ''; position: absolute; bottom: -1px; inset-inline-start: 0; width: 54px; height: 2px; background: var(--brass); }
+html[class] .label { color: var(--muted); }
+html[class] .note { color: var(--muted); }
+html[class] .note.subtle { color: var(--faint); }
+html[class] .list { gap: 0; border-block: 1px solid rgba(217,164,65,.16); }
+html[class] .list button { background: transparent; border: 0; border-top: 1px solid rgba(217,164,65,.12); border-radius: 0; padding-inline: 6px; }
+html[class] .list button:first-child { border-top: 0; }
+html[class] .list button:hover { background: var(--led-row); color: var(--brass-2); }
+html[class] .cards { gap: 8px; }
+html[class] .card { background: #171410; border: 1px solid rgba(217,164,65,.20); border-radius: 3px; }
+html[class] .card:hover { border-color: var(--brass); }
+html[class] .card .sw { border-radius: 2px; box-shadow: none; }
+html[class] .card span { color: var(--muted); }
+html[class] .cats { gap: 0; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+html[class] .cats .cat { background: transparent; border: 0; border-inline-start: 1px solid rgba(217,164,65,.14); border-top: 1px solid rgba(217,164,65,.14); border-radius: 0; }
+html[class] .promo button { border-radius: 3px; }
+html[class] .promo .glyph { color: var(--brass-2); }
+html[class] .result-mark { color: var(--brass); }
+html[class] .stats { color: var(--faint); font-variant-numeric: tabular-nums; }
+html[class] .online-sub {
+  font: 700 15px 'Reem Kufi', sans-serif; color: var(--muted);
+  border-top: 1px solid var(--line); padding-top: 12px;
+}
+html[class] .online-hello b, html[class] .acct-ext h3 { color: var(--brass-2); }
+html[class] .acct-ext { border-top: 1px solid var(--line); }
+html[class] .chat-log { border: 1px solid rgba(217,164,65,.16); border-radius: 3px; padding: 8px 10px; background: #0a0908; }
+html[class] .chat-prefs { border: 1px solid rgba(217,164,65,.20); border-radius: 3px; }
+html[class] .diag pre { background: #0a0908; border: 1px solid rgba(217,164,65,.16); border-radius: 3px; }
+html[class] .an-moves .mv { border-radius: 2px; font-variant-numeric: tabular-nums; }
+html[class] .an-moves .mv.on { background: var(--led-amber-soft); border-color: var(--brass); color: var(--brass-2); }
+html[class] .an-moves .no { color: var(--brass); }
+html[class] .an-graph { border-radius: 2px; border: 1px solid rgba(217,164,65,.20); }
+html[class] .an-side .acc { color: var(--brass-2); font-variant-numeric: tabular-nums; }
+html[class] .book-move, html[class] .stat-row { border-radius: 0; background: transparent; border: 0; border-bottom: 1px solid rgba(217,164,65,.12); }
+html[class] .book-move:hover { background: var(--led-row); }
+html[class] .wdl { border-radius: 2px; }
+html[class] .op-card { background: transparent; border: 0; border-bottom: 1px solid rgba(217,164,65,.16); border-radius: 0; padding-inline: 4px; }
+html[class] .op-card:hover { background: var(--led-row); }
+html[class] .eco { color: var(--brass); }
+html[class] .op-line { background: #0a0908; border: 1px solid rgba(217,164,65,.16); border-radius: 3px; }
+html[class] .op-sec h4 { color: var(--brass-2); }
+html[class] .trap { border-radius: 3px; border-color: rgba(224,113,92,.45); background: rgba(224,113,92,.06); }
+html[class] .badge { border-radius: 2px; }
+
+/* learning / puzzles chrome */
+html[class] .learn-top { background: linear-gradient(rgba(16,14,11,.94), rgba(16,14,11,0)); }
+html[class] .learn-head b { font-family: 'Reem Kufi', sans-serif; }
+html[class] .learn-head small { color: var(--faint); font-variant-numeric: tabular-nums; }
+html[class] .learn-panel { background: rgba(18,16,13,.97); border-top: 1px solid var(--line); backdrop-filter: none; }
+html[class] body.wide.in-learn .learn-panel { border-top: 0; }
+html[class] .learn-text.good { color: var(--ok); }
+html[class] .learn-text.bad { color: #ffb3a3; }
+
+/* loading: the ledger cover */
+html[class] .loading { background: var(--bg); }
+html[class] .load-title { font-family: 'Reem Kufi', serif; }
+html[class] .mark.big { color: var(--brass-2); }
+html[class] .meter { height: 3px; background: rgba(217,164,65,.18); border-radius: 0; }
+html[class] .meter span, html[class] .load3d i span { background: var(--brass); }
+html[class] .load3d i { border-radius: 0; background: rgba(217,164,65,.18); }
+
+/* ---------------- player pages: register of players, mistakes, account record */
+html[class] body.site-page main { max-width: 1120px; }
+html[class] body.site-page .top { background: none; border-bottom: 1px solid var(--line); }
+html[class] body.site-page .top h1, html[class] body.site-page .card h2 {
+  font-family: 'Reem Kufi', sans-serif; position: relative; padding-bottom: 8px;
+}
+html[class] body.site-page .brand .mark { color: var(--brass-2); }
+html[class] body.site-page .back, html[class] body.site-page .button {
+  background: transparent; border: 1px solid var(--line); border-radius: 3px; color: var(--ink);
+}
+html[class] body.site-page .button.primary { background: var(--brass); color: #1c1305; border-color: var(--brass-2); font-weight: 700; }
+html[class] body.site-page .review-status {
+  background: var(--led-amber-soft); border: 1px solid var(--line); border-inline-start: 3px solid var(--brass); border-radius: 3px;
+}
+/* stat strip: one ruled band, amber figures — not separate cards */
+html[class] body.site-page .tiles { gap: 0; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: #12100d; }
+html[class] body.site-page .tile { background: transparent; border: 0; border-inline-start: 1px solid rgba(217,164,65,.18); border-radius: 0; padding: 12px 14px; }
+html[class] body.site-page .tile:first-child { border-inline-start: 0; }
+html[class] body.site-page .tile b { color: var(--brass-2); font-size: 27px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+html[class] body.site-page .tile span { color: var(--muted); }
+html[class] body.site-page .tile small { color: var(--faint); }
+html[class] body.site-page .players { gap: 0; border-block: 1px solid var(--line); }
+html[class] body.site-page .player-card {
+  background: transparent; border: 0; border-bottom: 1px solid rgba(217,164,65,.14); border-radius: 0; padding: 14px 6px;
+}
+html[class] body.site-page .player-card:hover { background: var(--led-row); }
+html[class] body.site-page .player-card b { color: var(--ink); }
+html[class] body.site-page .player-card span, html[class] body.site-page .player-card small { color: var(--faint); font-variant-numeric: tabular-nums; }
+html[class] body.site-page .card { background: #12100d; border: 1px solid rgba(217,164,65,.20); border-radius: 3px; }
+html[class] body.site-page table { font-variant-numeric: tabular-nums; }
+html[class] body.site-page th { color: var(--faint); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+html[class] body.site-page td { border-bottom: 1px solid rgba(217,164,65,.10); }
+html[class] body.site-page tbody tr:nth-child(even) td { background: var(--led-row); }
+html[class] body.site-page .games tr.win td:nth-child(4) { color: var(--ok); }
+html[class] body.site-page .games tr.loss td:nth-child(4) { color: #f0a596; }
+html[class] body.site-page .moves tr.mine { background: var(--led-amber-soft); }
+html[class] body.site-page .q { border-radius: 2px; }
+html[class] body.site-page .bar-row i { border-radius: 0; background: var(--brass); }
+html[class] body.site-page .graph, html[class] body.site-page .diagram img, html[class] body.site-page .diagram .ph { border-radius: 3px; }
+html[class] body.site-page .diagram .ph { background: #0a0908; border: 1px solid rgba(217,164,65,.16); }
+html[class] body.site-page .fix { border-top: 1px solid var(--line); }
+html[class] body.site-page dl.info dt { color: var(--faint); }
+html[class] body.site-page dl.info dd { font-variant-numeric: tabular-nums; }
+html[class] body.site-page .replay-board { border: 1px solid rgba(217,164,65,.5); border-radius: 2px; }
+html[class] body.site-page .replay-moves button { border-radius: 2px; font-variant-numeric: tabular-nums; }
+html[class] body.site-page .replay-moves button.on { background: var(--brass); color: #1c1305; }
+html[class] body.site-page .replay-clock { color: var(--brass); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  html[class] body.site-page .tiles { grid-template-columns: repeat(2, 1fr); }
+  html[class] body.site-page .tile { border-top: 1px solid rgba(217,164,65,.18); }
+  html[class] body.site-page .tile:nth-child(-n+2) { border-top: 0; }
+}
+
+/* ---------------- connect / admin bot page: the manager's ledger itself */
+html[class] body.ledger-doc { line-height: 1.9; }
+html[class] body.ledger-doc main { max-width: 820px; margin: 0 auto; padding: 28px 18px 56px; }
+html[class] body.ledger-doc h1 {
+  font: 700 32px/1.3 'Reem Kufi', sans-serif; margin: 6px 0 10px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--line); position: relative;
+}
+html[class] body.ledger-doc h1::after { content: ''; position: absolute; bottom: -1px; inset-inline-start: 0; width: 64px; height: 2px; background: var(--brass); }
+html[class] body.ledger-doc h2 { font: 700 20px 'Reem Kufi', sans-serif; margin: 0 0 10px; }
+html[class] body.ledger-doc h3 { font-size: 16px; color: var(--brass-2); }
+html[class] body.ledger-doc .card {
+  background: #12100d; border: 1px solid rgba(217,164,65,.22); border-radius: 3px; padding: 18px; margin: 18px 0;
+}
+html[class] body.ledger-doc label { display: block; margin: 12px 0 4px; color: var(--muted); }
+html[class] body.ledger-doc input, html[class] body.ledger-doc select {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px; min-height: 46px;
+}
+html[class] body.ledger-doc input[type=checkbox] { width: auto; min-height: 0; accent-color: var(--brass); }
+html[class] body.ledger-doc button { padding: 10px 18px; margin: 10px 0 10px 6px; font-size: 15.5px; font-weight: 700;
+  background: var(--brass); color: #1c1305; border: 1px solid var(--brass-2); }
+html[class] body.ledger-doc button:hover { background: var(--c-go-hi); }
+html[class] body.ledger-doc button.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 600; }
+html[class] body.ledger-doc button.ghost:hover { border-color: var(--brass); color: var(--brass-2); background: var(--led-row); }
+html[class] body.ledger-doc button.danger { background: transparent; color: #f0a596; border-color: rgba(224,113,92,.55); }
+html[class] body.ledger-doc button.danger:hover { background: rgba(224,113,92,.08); border-color: var(--danger); }
+html[class] body.ledger-doc #status { font-weight: 700; color: var(--brass-2); border-inline-start: 3px solid var(--brass); padding-inline-start: 10px; }
+html[class] body.ledger-doc #status:empty { border: 0; padding: 0; }
+html[class] body.ledger-doc #account, html[class] body.ledger-doc #tokenState { font-variant-numeric: tabular-nums; color: var(--muted); }
+html[class] body.ledger-doc #log {
+  font-size: 13.5px; max-height: 300px; overflow: auto; background: #0a0908;
+  border: 1px solid rgba(217,164,65,.18); border-radius: 3px; padding: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+html[class] body.ledger-doc #log div { border-bottom: 1px solid rgba(217,164,65,.10); padding: 5px 0; }
+html[class] body.ledger-doc #log div:last-child { border-bottom: 0; }
+html[class] body.ledger-doc .note {
+  background: var(--led-amber-soft); border: 1px solid rgba(217,164,65,.22);
+  border-inline-start: 3px solid var(--brass); padding: 10px 14px; border-radius: 3px;
+}
+html[class] body.ledger-doc .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+html[class] body.ledger-doc code { color: var(--brass-2); font-variant-numeric: tabular-nums; }
+html[class] body.ledger-doc .card { overflow-x: auto; }
+html[class] body.ledger-doc table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+html[class] body.ledger-doc th { color: var(--faint); font-size: 12.5px; border-bottom: 1px solid var(--line); }
+html[class] body.ledger-doc th, html[class] body.ledger-doc td { border-bottom: 1px solid rgba(217,164,65,.10); padding: 7px 8px; text-align: start; white-space: nowrap; }
+html[class] body.ledger-doc tbody tr:nth-child(even) td { background: var(--led-row); }
+@media (max-width: 560px) { html[class] body.ledger-doc .row { grid-template-columns: 1fr; } }

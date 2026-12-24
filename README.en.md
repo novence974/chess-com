@@ -13,7 +13,7 @@ It has a fast competitive 2D board and a realistic 3D over-the-board table, and 
 ## Quick links
 
 - [How to play](#how-to-play) · [Run it locally](#run-it-locally) · [Contribute](#contribute) · [Build on it](#build-on-it)
-- [Contributing guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Documentation](docs/README.md) · [Asset licenses](ASSETS_LICENSES.md)
+- [Contributing guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Documentation](docs/README.md) · [Activating accounts](docs/ACCOUNTS.md) · [Security](docs/SECURITY.md) · [Asset licenses](ASSETS_LICENSES.md)
 
 ## How to play
 

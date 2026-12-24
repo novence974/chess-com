@@ -1,0 +1,30 @@
+{
+  "name": "@arab-chess/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "شطرنج العرب — تطبيقات أندرويد وآيفون (Capacitor يلفّ بناء apps/web)",
+  "scripts": {
+    "build:web": "cd ../.. && npm run build",
+    "sync": "cap sync",
+    "sync:android": "cap sync android",
+    "sync:ios": "cap sync ios",
+    "assets": "capacitor-assets generate --android --ios",
+    "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "android:release": "cap sync android && cd android && ./gradlew bundleRelease assembleRelease",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1",
+    "typescript": "^5.9.3"
+  }
+}

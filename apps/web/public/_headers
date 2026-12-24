@@ -1,15 +1,38 @@
-# Netlify / Cloudflare Pages headers — security first, then caching.
-# CSP allows only what the site uses: own assets, Google Fonts, Lichess,
-# Chess.com public API, Supabase (accounts, when configured) and WASM.
-# script-src keeps 'unsafe-inline' for the small pre-paint theme script in
-# index.html; everything else is locked to the origins below.
+# Cloudflare Pages / Netlify headers — security first, then caching.
+# Full rationale and the hash-recompute command: docs/SECURITY.md.
+#
+# CSP notes (each allowance exists because the code uses it; nothing wider):
+# - script-src has NO 'unsafe-inline' and NO blob:. The one inline script
+#   (pre-paint theme in index.html) and the one inline handler (font preload
+#   onload in index.html/player.html) are allowed by exact sha256 hash.
+#   If either text changes, recompute the hashes or the theme/font swap
+#   stops applying (the site still loads). See docs/SECURITY.md.
+# - 'wasm-unsafe-eval' is required to compile the Arab Engine WASM and the
+#   meshopt decoder WASM. There is no 'unsafe-eval': no eval()/new Function.
+# - worker-src blob: is required: the meshopt decoder (3D piece packs)
+#   spawns its decode worker from a blob URL. The engine worker itself is
+#   a same-origin file.
+# - style-src has no 'unsafe-inline': the two inline <style> blocks
+#   (404.html, admin.html) are allowed by hash. style-src-attr stays
+#   'unsafe-inline' because UI code sets element styles at runtime.
+# - connect-src blob: is for the generated studio HDR environment texture
+#   (Babylon fetches the blob URL). Supabase is *.supabase.co until the
+#   project exists; narrow it to the exact project host afterwards
+#   (docs/ACCOUNTS.md). The optional game server (VITE_GAME_SERVER) is
+#   deliberately NOT allowed here: add its exact wss:// host when it is
+#   deployed, never a wildcard.
+# - Fonts are still served by Google Fonts (not self-hosted yet), hence
+#   fonts.googleapis.com (CSS) and fonts.gstatic.com (font files).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lichess.org https://www.chess.com; connect-src 'self' https://lichess.org https://explorer.lichess.ovh https://api.chess.com https://*.supabase.co wss://*.supabase.co; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self' https://lichess.org; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-31RfOhmw2AaR1Q4XWKfGIGhTZ9B3RF7+001kl+Qiipc=' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; script-src-elem 'self' 'wasm-unsafe-eval' 'sha256-31RfOhmw2AaR1Q4XWKfGIGhTZ9B3RF7+001kl+Qiipc='; script-src-attr 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com 'sha256-+sEk1YZOyhmq570u6/f0lcNk2ldCUybG9WeyePgd5ec=' 'sha256-7DgRSj0PnwN2TNhrhuKUTpD6g9LvfPwRbXOPggEV9tw='; style-src-elem 'self' https://fonts.googleapis.com 'sha256-+sEk1YZOyhmq570u6/f0lcNk2ldCUybG9WeyePgd5ec=' 'sha256-7DgRSj0PnwN2TNhrhuKUTpD6g9LvfPwRbXOPggEV9tw='; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: https://lichess.org https://explorer.lichess.ovh https://api.chess.com https://*.supabase.co; media-src 'self' blob:; object-src 'none'; frame-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: accelerometer=(), ambient-light-sensor=(), autoplay=(self), bluetooth=(), camera=(), clipboard-read=(self), clipboard-write=(self), display-capture=(), encrypted-media=(), fullscreen=(self), gamepad=(self), geolocation=(), gyroscope=(), hid=(), idle-detection=(), local-fonts=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-create=(), publickey-credentials-get=(), screen-wake-lock=(self), serial=(), usb=(), web-share=(self), xr-spatial-tracking=()
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /packs/*
@@ -29,9 +52,13 @@
 /player
   Cache-Control: no-cache
 /connect
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-store
+/admin
+  Cache-Control: no-cache, no-store
+/admin.html
+  Cache-Control: no-cache, no-store
 /connect.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-store
 /player.html
   Cache-Control: no-cache
 /data/*

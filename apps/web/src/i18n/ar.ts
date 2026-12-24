@@ -80,6 +80,8 @@ export const ar = {
   'player.account': 'حسابك على الخادم', 'player.accountOff': 'الحسابات غير مفعّلة بعد على هذا الموقع. سجلك المحلي يعمل كالمعتاد، ولا تُرسل أي بيانات إلى خادم.',
   'player.accountNote': 'بعد تسجيل الدخول والضغط على المزامنة فقط، تُحفظ مباريات هذا الشخص في حسابك، ولا يراها أي مستخدم آخر.',
   'player.email': 'البريد الإلكتروني', 'player.sendCode': 'أرسل رمز الدخول', 'player.code': 'رمز الدخول',
+  'player.password': 'كلمة المرور (للتسجيل والدخول بها)', 'player.passwordIn': 'دخول بكلمة المرور',
+  'player.signUp': 'إنشاء حساب', 'player.forgotPassword': 'نسيت كلمة المرور',
   'player.signIn': 'سجّل الدخول', 'player.signOut': 'تسجيل الخروج', 'player.sync': 'زامن سجلي مع حسابي',
   'home.title': 'العب شطرنج', 'home.start': 'ابدأ اللعب',
   'home.onlineSub': 'ضد بشر حقيقيين عبر Lichess', 'home.botsSub': 'ثمانية مستويات بطابع بشري، حتى محرك العرب كاملاً',

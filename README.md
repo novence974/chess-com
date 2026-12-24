@@ -13,7 +13,7 @@
 ## روابط سريعة
 
 - [كيف تلعب](#كيف-تلعب) · [كيف تشغّله على جهازك](#كيف-تشغّله-على-جهازك) · [كيف تساهم](#كيف-تساهم) · [كيف تبني فوقه](#كيف-تبني-فوقه)
-- [دليل المساهمة](CONTRIBUTING.md) · [مدونة السلوك](CODE_OF_CONDUCT.md) · [الوثائق](docs/README.md) · [رخص الأصول](ASSETS_LICENSES.md)
+- [دليل المساهمة](CONTRIBUTING.md) · [مدونة السلوك](CODE_OF_CONDUCT.md) · [الوثائق](docs/README.md) · [تفعيل الحسابات](docs/ACCOUNTS.md) · [الأمان](docs/SECURITY.md) · [رخص الأصول](ASSETS_LICENSES.md)
 
 ## كيف تلعب
 

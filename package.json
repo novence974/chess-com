@@ -5,7 +5,8 @@
   "description": "شطرنج العرب (Arab Chess): Arab chess platform: own engine, analysis, coaching, 2D/3D play",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/server",
+    "apps/web"
   ],
   "scripts": {
     "dev": "npm run dev -w @arab-chess/web",

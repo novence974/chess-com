@@ -1,5 +1,7 @@
 -- شطرنج العرب: سجلات اللاعبين في الحساب (Supabase، خطة مجانية بلا بطاقة).
--- شغّل هذا الملف مرة واحدة في Supabase ← SQL Editor. تكراره آمن.
+-- ملاحظة: accounts.sql في نفس المجلد هو المرجع الكامل الآن (profiles والأدوار
+-- وplayer_records وaccount_games وmistakes)؛ شغّله هو بدل هذا الملف. هذا
+-- الملف باقٍ لمن شغّله سابقاً، وتشغيل accounts.sql بعده آمن ويكمل الباقي.
 -- كل مستخدم يرى سجله فقط: الحماية بقواعد RLS على مستوى الصف، لا بالواجهة.
 
 create table if not exists public.player_records (

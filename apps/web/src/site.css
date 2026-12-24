@@ -1,4 +1,5 @@
-/* The play page's styles: the base look, then the site shell on top of it, then the skin (order matters). */
+/* The play page's styles: the base look, then the site shell on top of it, then the skin, then the ledger (order matters). */
 @import './style.css';
 @import './shell.css';
 @import './classic.css';
+@import './ledger.css'; /* «لوحة المدير» — the approved look, last so it re-skins both stored skins */

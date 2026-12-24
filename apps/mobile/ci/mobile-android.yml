@@ -1,0 +1,85 @@
+# شطرنج العرب — بناء APK أندرويد مجاناً على GitHub Actions
+# انسخ هذا الملف إلى .github/workflows/mobile-android.yml لتفعيله.
+# ملاحظة: دفع ملفات workflows قد يُرفض (403) إن لم يملك التوكن صلاحية workflows؛
+# عندها يضيفه حمد بنفسه من واجهة GitHub (Add file) أو يمنح الصلاحية.
+#
+# الأسرار الاختيارية (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL / SUPABASE_ANON_KEY  — نفس مشروع Supabase الخاص بالموقع
+#                                        (anon key عام فقط، لا service_role أبداً)
+#   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
+#   ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD — لتوقيع نسخة release (اختياري)
+name: Mobile Android (APK)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/mobile/**'
+      - 'apps/web/**'
+      - '.github/workflows/mobile-android.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build web (same Supabase project as the site)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          [ -n "$SUPABASE_URL" ] && echo "VITE_SUPABASE_URL=$SUPABASE_URL" >> "$GITHUB_ENV" || true
+          [ -n "$SUPABASE_ANON_KEY" ] && echo "VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> "$GITHUB_ENV" || true
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install mobile deps and sync
+        working-directory: apps/mobile
+        run: |
+          npm ci --workspaces=false --no-audit --no-fund
+          ./node_modules/.bin/cap sync android
+
+      - name: Build debug APK (installable as-is)
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Build signed release APK/AAB (only if keystore secrets exist)
+        working-directory: apps/mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No keystore secrets: skipping signed release (debug APK above is installable)."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.keystore
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          ./gradlew assembleRelease bundleRelease --stacktrace
+          rm -f keystore.properties "$RUNNER_TEMP/release.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arab-chess-android
+          path: |
+            apps/mobile/android/app/build/outputs/apk/**/*.apk
+            apps/mobile/android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error

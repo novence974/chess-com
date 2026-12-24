@@ -83,6 +83,8 @@ export const en: Dict = {
   'player.account': 'Your server account', 'player.accountOff': 'Accounts are not enabled on this site yet. Your local record works as usual, and no data is sent to a server.',
   'player.accountNote': 'Only after you sign in and press sync are this person’s games saved to your account, where no other user can see them.',
   'player.email': 'Email', 'player.sendCode': 'Send sign-in code', 'player.code': 'Sign-in code',
+  'player.password': 'Password (to register and sign in)', 'player.passwordIn': 'Sign in with password',
+  'player.signUp': 'Create account', 'player.forgotPassword': 'Forgot password',
   'player.signIn': 'Sign in', 'player.signOut': 'Sign out', 'player.sync': 'Sync my record with my account',
   'home.title': 'Play chess', 'home.start': 'Start playing',
   'home.onlineSub': 'Against real people via Lichess', 'home.botsSub': 'Eight human-like levels, up to the full Arab Engine',

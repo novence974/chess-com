@@ -401,7 +401,48 @@ async function unlock(): Promise<void> {
   }
 }
 
+/**
+ * Defence in depth behind the Pages Functions gate: when accounts are
+ * activated, only a verified admin session may even see the lock panel
+ * (the middleware already withholds this HTML; this covers static hosting
+ * and stale caches). Before activation the page keeps working with the
+ * owner-password lock alone, and says so.
+ */
+async function adminGate(): Promise<boolean> {
+  let d: { configured?: boolean; signedIn?: boolean; role?: string | null };
+  try {
+    const r = await fetch('/api/session', { headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error(String(r.status));
+    d = await r.json() as typeof d;
+  } catch {
+    status('الحسابات غير مفعّلة بعد؛ الحماية الحالية قفل كلمة سر المالك على هذا الجهاز فقط.');
+    return true;
+  }
+  if (!d.configured) {
+    status('الحسابات غير مفعّلة بعد؛ الحماية الحالية قفل كلمة سر المالك على هذا الجهاز فقط.');
+    return true;
+  }
+  if (d.signedIn && d.role === 'admin') return true;
+  document.querySelector('main')?.replaceChildren();
+  const main = document.querySelector('main');
+  if (main) {
+    const h = document.createElement('h1');
+    h.textContent = 'هذه الصفحة لمدير الموقع فقط';
+    const p = document.createElement('p');
+    const a = document.createElement('a');
+    a.href = '/admin';
+    a.textContent = 'تسجيل دخول المدير';
+    p.append(a);
+    main.append(h, p);
+  }
+  return false;
+}
+
 function main(): void {
+  void adminGate().then((ok) => { if (ok) wire(); });
+}
+
+function wire(): void {
   const hasVault = Boolean(localStorage.getItem(STORE_KEY));
   $('lockTitle').textContent = hasVault ? 'قفل صاحب الموقع' : 'أنشئ قفل صاحب الموقع';
   $('password2Wrap').hidden = hasVault;
