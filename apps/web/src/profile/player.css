@@ -1,7 +1,7 @@
 @import '../shell.css';
 :root {
-  --bg: #100e0c; --ink: #f2e7d0; --muted: #cbbfa5; --faint: #a99a80; --brass: #c9a35f; --brass-2: #ecd9ae;
-  --panel: #171411; --line: rgba(201, 163, 95, .28); --bad: #e04b3a; --mis: #e07a2e; --ina: #d2a92a; --good: #2fa865;
+  --bg: #100e0c; --ink: #f2e7d0; --muted: #cbbfa5; --faint: #a99a80; --brass: #bfa478; --brass-2: #d9c9a8;
+  --panel: #171411; --line: rgba(191,164,120, .28); --bad: #e04b3a; --mis: #e07a2e; --ina: #d2a92a; --good: #2fa865;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 'IBM Plex Sans Arabic', system-ui, sans-serif; }
@@ -16,7 +16,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 12px 14px 60px; }
 .button.primary { background: var(--brass); color: #171310; border-color: var(--brass); font-weight: 600; }
 button { font: inherit; color: var(--ink); background: #1a1613; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
 button.danger { border-color: #e0715c80; color: #f0a596; }
-.review-status { background: #c9a35f22; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
+.review-status { background: #bfa47822; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
 .empty { text-align: center; padding: 50px 10px; color: var(--muted); }
 .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .player-card { display: grid; gap: 2px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--ink); }
@@ -42,7 +42,7 @@ th { color: var(--muted); font-weight: 500; }
 .games tr.win td:nth-child(4) { color: #8fd18b; }
 .games tr.loss td:nth-child(4) { color: #f0a596; }
 .scroll { max-height: 520px; overflow: auto; }
-.moves tr.mine { background: #c9a35f0d; }
+.moves tr.mine { background: #bfa4780d; }
 .moves tr.mine.inaccuracy, .moves tr.mine.mistake, .moves tr.mine.blunder { cursor: pointer; }
 .q { display: inline-block; min-width: 28px; text-align: center; border-radius: 6px; font-weight: 700; padding: 0 4px; color: #fff; direction: ltr; }
 .q-brilliant { background: #1ba1a1; } .q-best { background: var(--good); } .q-good { background: #5f8f5c; }

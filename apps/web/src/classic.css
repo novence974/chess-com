@@ -6,10 +6,10 @@ walnut-and-brass look comes back as it was when the player picks it in Settings 
 */
 html.skin-classic {
   --bg: #302e2b; --ink: #ffffff; --muted: #c2c1bf; --faint: #8f8d8a;
-  --brass: #c9a35f; --brass-2: #dfb96e;               /* accent: the green of the play button */
+  --brass: #bfa478; --brass-2: #cdb488;               /* accent: the green of the play button */
   --panel: #262522; --line: rgba(255, 255, 255, .09);
   --c-nav: #252320; --c-card: #3a3835; --c-card-2: #45423e; --c-deep: #201f1d;
-  --c-go: #c9a35f; --c-go-hi: #dfb96e; --c-go-edge: #806030;
+  --c-go: #bfa478; --c-go-hi: #cdb488; --c-go-edge: #806030;
 }
 html.skin-classic body { font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 html.skin-classic body.mode-2d { background: var(--bg); }
@@ -29,7 +29,7 @@ html.skin-classic .seg { background: var(--c-deep); border: 0; border-radius: 8p
 html.skin-classic .seg button { background: transparent; }
 html.skin-classic .seg button.on { background: var(--c-card); color: #fff; border-color: transparent; }
 html.skin-classic .chips button.on, html.skin-classic .card.on { background: var(--c-card-2); border-color: var(--c-go); box-shadow: inset 0 0 0 1px var(--c-go); }
-html.skin-classic .theme-tile[aria-checked=true] { border-color: var(--c-go); background: #c9a35f22; }
+html.skin-classic .theme-tile[aria-checked=true] { border-color: var(--c-go); background: #bfa47822; }
 html.skin-classic textarea, html.skin-classic input[type=text], html.skin-classic .names input { background: var(--c-deep); border-color: var(--line); border-radius: 6px; }
 html.skin-classic .scrim { backdrop-filter: none; }
 html.skin-classic .sheet { background: var(--panel); border: 0; border-radius: 12px 12px 0 0; backdrop-filter: none; box-shadow: 0 -10px 40px #0008; }
@@ -90,7 +90,7 @@ html.skin-classic .plate.low .ptime { background: #c9412f; color: #fff; }
 html.skin-classic .plate.turn { border: 0; }
 html.skin-classic .bar button { background: var(--c-card); color: var(--muted); border-radius: 6px; }
 html.skin-classic .bar button:hover { background: var(--c-card-2); color: #fff; }
-html.skin-classic .bar button.attention { background: #c9a35f33; border-color: var(--c-go); }
+html.skin-classic .bar button.attention { background: #bfa47833; border-color: var(--c-go); }
 html.skin-classic .strip span { background: var(--c-deep); border-radius: 4px; }
 html.skin-classic .strip span.last { background: var(--c-card); border-color: transparent; }
 @media (min-width: 900px) and (min-aspect-ratio: 6/5) {
