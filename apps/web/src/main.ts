@@ -829,13 +829,13 @@ function layout() {
   const pad = wide ? 18 : 6;
   const availW = innerWidth - sideW - navW - pad * 2 - evalW;
   const availH = innerHeight - tH - bH - pad * 2;
-  const cap = screen === 'home' ? (wide ? (innerWidth >= 1200 ? Math.min(540, (innerWidth - navW) * 0.40, innerHeight * 0.58) : 720) : innerHeight * 0.44) : Infinity;
+  const cap = screen === 'home' ? (wide ? (innerWidth >= 1200 ? Math.min(520, innerWidth * 0.38, innerHeight - 140) : 720) : innerHeight * 0.44) : Infinity;
   const fitH = screen === 'home' && !wide ? Infinity : availH;
   const size = Math.max(160, Math.floor(Math.min(availW, fitH, cap) / 8) * 8);
   const wrap = $('board2d');
   wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
   const left = Math.round(screen === 'home' && wide && innerWidth >= 1200 ? innerWidth - navW - size - 24 : wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
-  const topPx = screen === 'home' ? (wide && innerWidth >= 1200 ? 150 : wide ? 76 : 12) : Math.round(tH + pad + (availH - size) / 2);
+  const topPx = screen === 'home' ? (wide && innerWidth >= 1200 ? 86 : wide ? 76 : 12) : Math.round(tH + pad + (availH - size) / 2);
   wrap.style.left = `${left}px`;
   wrap.style.top = `${topPx}px`;
   const ev = $('evalBar');

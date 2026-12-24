@@ -161,3 +161,40 @@ html[class] .sn-sys-row, html[class] .sn-sys-sub { flex-wrap: wrap; overflow-wra
 }
 
 @media (min-width:1200px) and (max-width:1499px){ html[class]{--ledger-rail:240px;} }
+
+/* ===== home flow layout (skills: anti-ui-slop, responsive_design,
+   redesign-existing-projects, ui_ux_pro_max, better-layout) =====
+   One reserved board zone, one content column, one rail. Physical
+   left/right only here: logical insets over-constrained the absolute
+   ledger column in RTL and pushed it over the board. */
+@media (min-width: 1200px) {
+  html[class] { --ledger-rail: 264px; }
+  html[class] .sidenav { width: var(--ledger-rail); right: 0; left: auto; }
+  html[class] .sn-brand b { font-size: 23px; white-space: nowrap; }
+  html[class] body.on-home .play-panel { display: none !important; }
+  html[class] body.on-home .home {
+    position: fixed; inset: 0; right: var(--ledger-rail); left: 0;
+    display: block; padding: calc(var(--ledger-top) + 16px) 24px 24px;
+    overflow-y: auto; background: #100e0c;
+  }
+  html[class] .ledger-home {
+    position: static; display: grid; grid-template-columns: 1fr; gap: 16px;
+    width: min(680px, calc(100vw - var(--ledger-rail) - min(520px, 38vw) - 96px));
+    max-height: none; overflow: visible; pointer-events: auto; margin-left: 0; margin-right: auto;
+  }
+  html[class] .ledger-hero { text-align: start; padding: 6px 0 0; }
+  html[class] .ledger-hero h2 { font-size: clamp(42px, 3.6vw, 64px); }
+  html[class] .ledger-kicker::after { margin-inline: 0; }
+  html[class] .ledger-hero-sub { margin-inline: 0; }
+  html[class] .ledger-hero-actions { justify-content: flex-start; flex-wrap: wrap; }
+  html[class] .ledger-stats, html[class] .ledger-live-stats { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+  html[class] .ledger-live-stats { grid-template-columns: repeat(2, 1fr); }
+  html[class] .ledger-recent { display: block; overflow-x: auto; }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  html[class] .ledger-home { display: none !important; }
+  html[class] body.on-home .home { right: var(--nav-w); }
+}
+@media (max-width: 899px) {
+  html[class] .ledger-home { display: none !important; }
+}
