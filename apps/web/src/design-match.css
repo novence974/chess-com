@@ -196,3 +196,48 @@ html[class] .sn-sys-row, html[class] .sn-sys-sub { flex-wrap: wrap; overflow-wra
 @media (max-width: 899px) {
   html[class] .ledger-home { display: none !important; }
 }
+
+/* ===== radical home simplification (2026-12-24): overlap impossible =====
+   The ledger hero/register column is removed at every width. Home is one
+   column (the play panel) beside the board zone the layout reserves, or
+   stacked under it. Nothing is layered over the board. */
+html[class] .ledger-home { display: none !important; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  html[class] body.on-home .home { position: static; overflow: visible; background: none; padding: 0; }
+  html[class] body.on-home .play-panel {
+    display: grid !important; left: 24px; width: min(400px, 34vw);
+    top: calc(54px + (100dvh - 54px) / 2); transform: translateY(-50%);
+    max-height: calc(100dvh - 78px); overflow-y: auto;
+    background: #1E1813; border: 1px solid #5F4730; border-radius: 3px;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1279px) {
+  html[class] { --ledger-rail: 76px; }
+  html[class] .sidenav { width: 76px; }
+}
+
+/* ===== pointer-events repair (2026-12-24): nothing invisible over the board =====
+   The home overlay stayed hit-testable in game (children had
+   pointer-events:auto under an opacity:0 parent) and swallowed board
+   clicks. Off home it is fully removed from hit-testing. While a sheet
+   is open the board and game tools are hidden behind it, not floating. */
+html[class] body:not(.on-home) .home,
+html[class] body:not(.on-home) .home * { pointer-events: none !important; }
+html[class] body:not(.on-home) .home { visibility: hidden; }
+html[class] body:has(.sheet:not([hidden])) .board2d-wrap,
+html[class] body:has(.sheet:not([hidden])) .top,
+html[class] body:has(.sheet:not([hidden])) .bottom,
+html[class] body:has(.sheet:not([hidden])) .status,
+html[class] body:has(.sheet:not([hidden])) .strip,
+html[class] body:has(.sheet:not([hidden])) .side-moves,
+html[class] body:has(.sheet:not([hidden])) .evalbar { visibility: hidden !important; }
+html[class] .scrim { background: rgba(10,8,6,.82); }
+html[class] .sheet { z-index: 50; }
+html[class] .scrim { z-index: 40; }
+/* loading screen can never stick: hard failsafe fade */
+html[class] .loading { animation: loading-failsafe .6s ease 9s forwards; }
+@keyframes loading-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+/* documented overflow guard: grid/flex items may shrink below min-content */
+html[class] .play-panel > *, html[class] .sheet > *, html[class] .pp-options > *,
+html[class] .ledger-stats > *, html[class] .sn-items > * { min-width: 0; }
+html[class] .sheet table { display: block; overflow-x: auto; max-width: 100%; }

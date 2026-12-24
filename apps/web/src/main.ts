@@ -1902,7 +1902,7 @@ function bindNav() {
 async function loadBotStatus(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   try {
-    const res = await fetch('https://lichess.org/api/user/chessarab-bot');
+    const res = await fetch('https://lichess.org/api/user/chessarab-bot', { signal: AbortSignal.timeout(6000) });
     if (!res.ok) throw new Error(String(res.status));
     const u = await res.json() as { count?: { all?: number }; perfs?: Record<string, { rating?: number; games?: number }>; online?: boolean; playing?: boolean };
     const ratings = Object.values(u.perfs ?? {}).map((x) => x.rating ?? 0).filter(Boolean);
