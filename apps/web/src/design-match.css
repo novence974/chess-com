@@ -241,3 +241,12 @@ html[class] .loading { animation: loading-failsafe .6s ease 9s forwards; }
 html[class] .play-panel > *, html[class] .sheet > *, html[class] .pp-options > *,
 html[class] .ledger-stats > *, html[class] .sn-items > * { min-width: 0; }
 html[class] .sheet table { display: block; overflow-x: auto; max-width: 100%; }
+
+/* ===== stale-build / overlay hardening (2026-12-24 retest) =====
+   In game the home overlay is removed from layout entirely, the 3D canvas
+   can never take clicks in 2D mode, an open sheet hides home behind it,
+   and the loading screen leaves hit-testing and the accessibility tree. */
+html[class] body.in-game .home, html[class] body.in-learn .home { display: none !important; }
+html[class] body.mode-2d canvas#c { pointer-events: none !important; }
+html[class] body:has(.sheet:not([hidden])) .home { visibility: hidden !important; pointer-events: none !important; }
+html[class] .loading.done { visibility: hidden !important; pointer-events: none !important; }

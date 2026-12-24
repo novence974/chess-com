@@ -5,7 +5,7 @@
 // Owner/admin pages and any URL carrying an auth code or token are NEVER cached:
 // /connect and /admin are gated server-side (or by the owner lock), and an OAuth
 // return URL must not leave its code sitting in Cache Storage.
-const CACHE = 'arab-chess-v12';
+const CACHE = 'arab-chess-v13';
 const SHELL = ['./', './index.html', './player.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 const cacheable = (req) => {

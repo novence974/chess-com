@@ -1901,6 +1901,9 @@ function bindNav() {
 // ---------------------------------------------------------------- ledger home (approved designs)
 async function loadBotStatus(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  // Watchdog: the card can never sit on the loading text, whatever the network does.
+  set('ledgerBotStatus', t('ledger.botLoading')); set('botSheetStatus', t('ledger.botLoading'));
+  const watchdog = setTimeout(() => { set('ledgerBotStatus', t('ledger.botFail')); set('botSheetStatus', t('ledger.botFail')); }, 7000);
   try {
     const res = await fetch('https://lichess.org/api/user/chessarab-bot', { signal: AbortSignal.timeout(6000) });
     if (!res.ok) throw new Error(String(res.status));
@@ -1912,6 +1915,7 @@ async function loadBotStatus(): Promise<void> {
     const state = u.playing ? t('ledger.liveBot') : u.online ? t('ledger.botSub') : t('ledger.botSub');
     set('ledgerBotStatus', state); set('botSheetStatus', state);
   } catch { set('ledgerBotStatus', t('ledger.botFail')); set('botSheetStatus', t('ledger.botFail')); }
+  finally { clearTimeout(watchdog); }
 }
 async function renderLedgerHome(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -1969,6 +1973,7 @@ async function boot() {
   // 2D is ready: no waiting for any 3D download.
   $('loadBar').style.width = '100%';
   $('loading').classList.add('done');
+  setTimeout(() => { $('loading').hidden = true; }, 800);
   setInterval(gameTick, 100);
   setInterval(updateHud, 500);
   // 3D (Babylon + packs, several MB) never loads on the home screen, even for a
@@ -2017,7 +2022,19 @@ async function boot() {
 }
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js').catch(() => undefined); });
+  addEventListener('load', () => {
+    // updateViaCache 'none': the worker script itself is never served from HTTP
+    // cache, so a new build's worker (and cache version) arrives immediately.
+    void navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update()).catch(() => undefined);
+    // When a new worker takes control, reload once so the page runs the new build.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded || sessionStorage.getItem('arab-chess:sw-reloaded')) return;
+      reloaded = true; sessionStorage.setItem('arab-chess:sw-reloaded', '1'); location.reload();
+    });
+  });
 }
 
 /**
