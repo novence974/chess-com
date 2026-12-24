@@ -8,14 +8,14 @@ const config: CapacitorConfig = {
   appId: 'com.novence974.arabchess',
   appName: 'شطرنج العرب',
   webDir: '../web/dist',
-  backgroundColor: '#302e2b',
+  backgroundColor: '#16120F',
   android: {
     // https://localhost داخل التطبيق: لازم لعمل Service Worker وfetch الآمن.
     allowMixedContent: false,
   },
   ios: {
     contentInset: 'automatic',
-    backgroundColor: '#302e2b',
+    backgroundColor: '#16120F',
   },
   server: {
     androidScheme: 'https',
@@ -26,7 +26,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: true,
-      backgroundColor: '#302e2b',
+      backgroundColor: '#16120F',
       androidSplashResourceName: 'splash',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
@@ -35,7 +35,7 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#302e2b',
+      backgroundColor: '#16120F',
     },
   },
 };

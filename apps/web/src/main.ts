@@ -1525,7 +1525,7 @@ function bindSettings() {
     store.set('skin', v);
     document.documentElement.classList.toggle('skin-classic', v === 'classic');
     document.documentElement.classList.toggle('skin-walnut', v === 'walnut');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#252320' : '#302e2b');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'classic' ? '#16120F' : '#16120F');
     layout();
   });
 

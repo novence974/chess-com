@@ -16,7 +16,7 @@ html[class] { --ledger-rail: 272px; --ledger-top: 54px; }
   /* ruled top strip over the content, like the approved pages */
   html[class] body.on-home::before, html[class] body.site-page::before {
     content: ''; position: fixed; z-index: 3; top: 0; inset-inline-start: var(--ledger-rail); inset-inline-end: 0;
-    height: var(--ledger-top); background: rgba(16,14,12,.96); border-bottom: 1px solid var(--line); pointer-events: none;
+    height: var(--ledger-top); background: rgba(22,18,15,.96); border-bottom: 1px solid var(--line); pointer-events: none;
   }
   html[class] body.site-page main { padding-top: calc(var(--ledger-top) + 18px); max-width: 1240px; }
 }
@@ -44,9 +44,9 @@ html[class] { --ledger-rail: 272px; --ledger-top: 54px; }
   .ledger-live-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
   .ledger-live-h b { font: 700 19px 'Reem Kufi', sans-serif; }
   .ledger-live-h span[dir=ltr] { margin-inline-start: auto; color: var(--faint); font-size: 13px; }
-  .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #63d68a; box-shadow: 0 0 0 3px rgba(99,214,138,.16); flex: none; }
+  .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #67A25D; box-shadow: 0 0 0 3px rgba(103,162,93,.16); flex: none; }
   .ledger-live-stats, .ledger-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: rgba(23,20,17,.96); }
-  .ledger-live-stats > span, .ledger-stats > span { display: grid; gap: 2px; padding: 12px 14px; border-inline-start: 1px solid rgba(128,169,79,.18); text-align: center; }
+  .ledger-live-stats > span, .ledger-stats > span { display: grid; gap: 2px; padding: 12px 14px; border-inline-start: 1px solid rgba(192,164,131,.18); text-align: center; }
   .ledger-live-stats > span:first-child, .ledger-stats > span:first-child { border-inline-start: 0; }
   .ledger-live-stats small, .ledger-stats small { color: var(--muted); }
   .ledger-live-stats b, .ledger-stats b { color: var(--brass-2); font-size: 27px; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -56,10 +56,10 @@ html[class] { --ledger-rail: 272px; --ledger-top: 54px; }
   .ledger-recent header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
   .ledger-recent h3 { font: 700 19px 'Reem Kufi', sans-serif; margin: 12px 0 10px; }
   .ledger-recent table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .ledger-recent th { color: var(--faint); font-size: 12.5px; text-align: start; padding: 8px; border-bottom: 1px solid rgba(128,169,79,.16); }
-  .ledger-recent td { padding: 9px 8px; border-bottom: 1px solid rgba(128,169,79,.10); }
+  .ledger-recent th { color: var(--faint); font-size: 12.5px; text-align: start; padding: 8px; border-bottom: 1px solid rgba(192,164,131,.16); }
+  .ledger-recent td { padding: 9px 8px; border-bottom: 1px solid rgba(192,164,131,.10); }
   .ledger-recent tbody tr:nth-child(even) td { background: var(--led-row); }
-  .ledger-recent .win { color: #9ed69e; } .ledger-recent .loss { color: #f0a596; }
+  .ledger-recent .win { color: #67A25D; } .ledger-recent .loss { color: #C0A483; }
 }
 /* shorter wide screens: keep hero, drop the register rather than crush the board */
 @media (min-width: 1200px) and (min-aspect-ratio: 6/5) and (max-height: 820px) {
@@ -70,19 +70,19 @@ html[class] { --ledger-rail: 272px; --ledger-top: 54px; }
 
 /* ---------------- ledger pages as sheets: puzzles / bot / tournaments / account */
 html[class] .sheet.ledger-page, html[class] #puzzleSheet, html[class] #accountSheet {
-  background: #262522; border: 1px solid var(--line); border-radius: 3px;
+  background: #1E1813; border: 1px solid var(--line); border-radius: 3px;
 }
 @media (min-width: 900px) and (min-aspect-ratio: 6/5) {
   html[class] .sheet.wide.ledger-page, html[class] #puzzleSheet.wide { width: min(980px, calc(100vw - var(--nav-w) - 48px)); }
   html[class] #accountSheet { width: min(760px, calc(100vw - var(--nav-w) - 48px)); }
 }
-.ledger-empty-register { border: 1px solid var(--line); border-radius: 3px; padding: 34px 22px; text-align: center; color: var(--muted); background: repeating-linear-gradient(180deg, transparent 0 47px, rgba(128,169,79,.05) 47px 48px); }
+.ledger-empty-register { border: 1px solid var(--line); border-radius: 3px; padding: 34px 22px; text-align: center; color: var(--muted); background: repeating-linear-gradient(180deg, transparent 0 47px, rgba(192,164,131,.05) 47px 48px); }
 html[class] .sheet .ledger-stats { margin: 14px 0; }
 html[class] .sheet .button { display: inline-block; padding: 10px 18px; border: 1px solid var(--line); border-radius: 3px; text-decoration: none; color: var(--ink); }
-html[class] .sheet .button.primary { background: var(--brass); color: #171310; border-color: var(--brass-2); font-weight: 700; }
+html[class] .sheet .button.primary { background: var(--brass); color: #16120F; border-color: var(--brass-2); font-weight: 700; }
 /* account security: ruled rows like the approved settings page */
-html[class] #accountSheet .field { border-top: 1px solid rgba(128,169,79,.16); padding-top: 12px; }
-html[class] #accountSheet .acct-ext { border: 1px solid rgba(128,169,79,.20); border-radius: 3px; padding: 14px 16px; margin-top: 16px; }
+html[class] #accountSheet .field { border-top: 1px solid rgba(192,164,131,.16); padding-top: 12px; }
+html[class] #accountSheet .acct-ext { border: 1px solid rgba(192,164,131,.20); border-radius: 3px; padding: 14px 16px; margin-top: 16px; }
 .ledger-security-sub { margin-top: -4px; }
 
 /* ---------------- engine play: register panel + clocks (design 12) */
@@ -94,26 +94,26 @@ html[class] #accountSheet .acct-ext { border: 1px solid rgba(128,169,79,.20); bo
   html[class] .plate .ptime { font-size: 24px; padding: 4px 12px; }
   html[class] body.in-game.mode-2d .bottom { width: min(330px, 30vw); }
   html[class] .bar button { min-height: 52px; }
-  html[class] #resignBtn { color: #f0a596; }
+  html[class] #resignBtn { color: #C0A483; }
 }
 
 /* ---------------- players / mistakes register (designs 05/06) */
 html[class] body.site-page main { max-width: 1240px; }
 html[class] body.site-page .top h1 { font-size: 30px; }
-html[class] body.site-page .players { border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: #262522; }
+html[class] body.site-page .players { border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: #1E1813; }
 html[class] body.site-page .player-card { padding: 16px 18px; }
-html[class] body.site-page .ledger-leaderboard { border: 1px solid var(--line); border-radius: 3px; background: #262522; padding: 4px 18px 14px; margin-bottom: 16px; overflow-x: auto; }
+html[class] body.site-page .ledger-leaderboard { border: 1px solid var(--line); border-radius: 3px; background: #1E1813; padding: 4px 18px 14px; margin-bottom: 16px; overflow-x: auto; }
 html[class] body.site-page .ledger-leaderboard h2 { font: 700 21px 'Reem Kufi', sans-serif; margin: 14px 0 8px; }
 html[class] body.site-page .ledger-leaderboard td:first-child { color: var(--brass); font-weight: 700; }
 html[class] body.site-page .card { border-radius: 3px; }
-html[class] body.site-page .replay-board { border-color: rgba(128,169,79,.55); border-radius: 2px; }
+html[class] body.site-page .replay-board { border-color: rgba(192,164,131,.55); border-radius: 2px; }
 
 /* ---------------- mobile home (design 10): brand strip, board, start, daily, tab bar */
 @media not all and (min-width: 900px) and (min-aspect-ratio: 6/5) {
   html[class] .tabbar { grid-template-columns: repeat(5, 1fr); }
   html[class] .tabbar button, html[class] .tabbar a { font-size: 12px; padding-bottom: 6px; }
   html[class] .tabbar .on { box-shadow: inset 0 2px 0 var(--brass); }
-  html[class] body.on-home .play-panel { border-top: 1px solid var(--line); background: rgba(16,14,12,.97); }
+  html[class] body.on-home .play-panel { border-top: 1px solid var(--line); background: rgba(22,18,15,.97); }
   html[class] .play-panel .logo h1 { font-size: 34px; }
   html[class] #quickBtn { min-height: 56px; font-size: 19px; }
   html[class] body.site-page main { padding-inline: 12px; }
@@ -134,7 +134,7 @@ html[class] body.site-page .replay-board { border-color: rgba(128,169,79,.55); b
 }
 
 /* ===== measured design palette + no-overlap responsive home (2026-12-24) =====
-   Palette restored from 2026-12-23 classic skin (commit 63a4924): bg #302e2b, panel #262522, card #3a3835, accent #80a94f. / dark #6e563c. No green felt. */
+   Palette restored from 2026-12-23 classic skin (commit 63a4924): bg #16120F, panel #1E1813, card #2A211A, accent #C0A483. / dark #6e563c. No green felt. */
 html[class] .sidenav { box-sizing: border-box; overflow-x: hidden; }
 html[class] .sn-brand, html[class] .sn-sys, html[class] .sn-user { min-width: 0; }
 html[class] .sn-brand-tx, html[class] .sn-user-h span { min-width: 0; overflow-wrap: anywhere; }
@@ -147,7 +147,7 @@ html[class] .sn-sys-row, html[class] .sn-sys-sub { flex-wrap: wrap; overflow-wra
     max-height: calc(100dvh - var(--ledger-top) - 36px); overflow-y: auto;
   }
   html[class] .ledger-hero h2 { font-size: clamp(44px, 4.2vw, 76px); }
-  html[class] .board2d-wrap { border: 1px solid #45423e; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  html[class] .board2d-wrap { border: 1px solid #5F4730; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
 }
 @media (min-width: 900px) and (max-width: 1199px) {
   html[class] .ledger-home { display: none; }
@@ -173,7 +173,7 @@ html[class] .sn-sys-row, html[class] .sn-sys-sub { flex-wrap: wrap; overflow-wra
   html[class] body.on-home .home {
     position: fixed; inset: 0; right: var(--ledger-rail); left: 0;
     display: block; padding: calc(var(--ledger-top) + 16px) 24px 24px;
-    overflow-y: auto; background: #302e2b;
+    overflow-y: auto; background: #16120F;
   }
   html[class] .ledger-home {
     position: static; display: grid; grid-template-columns: 1fr; gap: 16px;

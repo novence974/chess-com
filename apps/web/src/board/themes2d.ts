@@ -53,9 +53,9 @@ function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223)
 
 function classicArt(): string {
   const p = 30;
-  return svg(`<rect width="1000" height="1000" fill="#5f8440"/>${ring(7, '#3f5c29', 6)}${ring(17, '#e9e7c6', 3)}`
-    + corners(`<path d="M5 5 L30 30" stroke="#e9e7c6" stroke-width="3"/>`)
-    + `<rect ${field(p)} fill="#ebecd0"/><path d="${darkPath(p)}" fill="#739552"/>`);
+  return svg(`<rect width="1000" height="1000" fill="#16120F"/>${ring(7, '#5F4730', 6)}${ring(17, '#C0A483', 3)}`
+    + corners(`<path d="M5 5 L30 30" stroke="#C0A483" stroke-width="3"/>`)
+    + `<rect ${field(p)} fill="#E3D2B8"/><path d="${darkPath(p)}" fill="#5F4730"/>`);
 }
 
 function arabesqueArt(): string {
@@ -83,7 +83,7 @@ function woodArt(): string {
     + `<linearGradient id="fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a4719"/><stop offset="1" stop-color="#5a2a0c"/></linearGradient></defs>`
     + `<path d="${band(p)}" fill="url(#fr)" fill-rule="evenodd"/><rect width="1000" height="1000" filter="url(#g2)" opacity=".55"/>`
     + corners(`<path d="M0 0 L${p} ${p}" stroke="#3a1a06" stroke-width="3"/>`) + ring(2, '#3a1a06', 4) + ring(p - 2, '#3a1a06', 4)
-    + `<rect ${field(p)} fill="#ecc68c"/><path d="${darkPath(p)}" fill="#6e563c"/><rect ${field(p)} filter="url(#g1)" opacity=".5"/>`);
+    + `<rect ${field(p)} fill="#E3D2B8"/><path d="${darkPath(p)}" fill="#5F4730"/><rect ${field(p)} filter="url(#g1)" opacity=".5"/>`);
 }
 
 function marbleArt(): string {
@@ -195,12 +195,12 @@ function watercolorArt(): string {
 }
 
 export const THEMES_2D: readonly Theme2D[] = [
-  { id: 'green', name: 'الأخضر الكلاسيكي', pieces: 'classic', pad: 30, light: '#ebecd0', dark: '#739552', coordLight: '#5f7f42', coordDark: '#f2f3dc',
-    select: 'rgba(255,240,80,.5)', last: 'rgba(255,235,60,.42)', hint: 'rgba(20,30,10,.3)', frame: '#4b6634', art: classicArt },
+  { id: 'green', name: 'ألوان شطرنج العرب', pieces: 'classic', pad: 30, light: '#E3D2B8', dark: '#5F4730', coordLight: '#5F4730', coordDark: '#E9DCC6',
+    select: 'rgba(103,162,93,.5)', last: 'rgba(103,162,93,.42)', hint: 'rgba(22,18,15,.3)', frame: '#16120F', art: classicArt },
   { id: 'arabesque', name: 'الزخرفة العربية', pieces: 'arabesque', pad: 54, light: '#efe3c4', dark: '#155c6c', coordLight: '#155c6c', coordDark: '#f3e6c4',
     select: 'rgba(240,200,80,.55)', last: 'rgba(235,190,60,.48)', hint: 'rgba(5,40,48,.38)', hintRing: 'rgba(255,240,200,.5)', frame: '#0f4c58', art: arabesqueArt },
-  { id: 'walnut', name: 'الخشب الدافئ', pieces: 'wood', pad: 46, light: '#ecc68c', dark: '#a85d24', coordLight: '#8a4a1a', coordDark: '#f6dcb0',
-    select: 'rgba(255,214,90,.55)', last: 'rgba(255,210,70,.45)', hint: 'rgba(50,20,0,.33)', frame: '#5a3a1f', art: woodArt },
+  { id: 'walnut', name: 'الخشب الدافئ', pieces: 'wood', pad: 46, light: '#E3D2B8', dark: '#5F4730', coordLight: '#5F4730', coordDark: '#E9DCC6',
+    select: 'rgba(103,162,93,.55)', last: 'rgba(103,162,93,.45)', hint: 'rgba(22,18,15,.33)', frame: '#16120F', art: woodArt },
   { id: 'marble', name: 'الرخام الأبيض', pieces: 'marble', pad: 48, light: '#f4f1eb', dark: '#1f3244', coordLight: '#1f3244', coordDark: '#e8dcb8',
     select: 'rgba(214,170,60,.55)', last: 'rgba(214,170,60,.5)', hint: 'rgba(15,30,50,.4)', hintRing: 'rgba(255,255,255,.45)', frame: '#c49a3c', art: marbleArt },
   { id: 'neon', name: 'النيون', pieces: 'neon', pad: 34, light: '#0e1626', dark: '#09101c', coordLight: '#43d4ff', coordDark: '#ff6b96',
