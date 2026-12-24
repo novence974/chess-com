@@ -32,37 +32,55 @@ export function loginPage(o: LoginPageOpts): string {
 <meta name="robots" content="noindex, nofollow">
 <title>دخول المدير — شطرنج العرب</title>
 <style>
-  body{font-family:system-ui,sans-serif;margin:0;background:#16211d;color:#f0eadb;line-height:1.9}
-  main{max-width:460px;margin:0 auto;padding:32px 18px 48px}
-  h1{font-size:26px}a{color:#d3b078}
-  .card{background:#1d2b26;border:1px solid #3d4f45;border-radius:12px;padding:18px;margin:16px 0}
-  label{display:block;margin:10px 0 4px}
-  input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3d4f45;background:#101814;color:#f0eadb;font-size:16px}
-  button{padding:10px 18px;margin:8px 4px 8px 0;border:0;border-radius:8px;background:#d3b078;color:#1d2419;font-size:16px;font-weight:700;cursor:pointer}
-  button.ghost{background:#22332c;color:#f0eadb}
-  #msg{font-weight:700;min-height:1.9em}
-  .note{border-inline-start:4px solid #d3b078;background:#1a2822;padding:10px 14px;border-radius:8px}
+  :root{--felt:#16211d;--panel:#1d2b26;--panel2:#22332c;--copper:#d3b078;--ivory:#f0eadb;--sage:#c9cfc0;--line:#3d4f45}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;margin:0;background:var(--felt);color:var(--ivory);line-height:1.9}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid var(--copper);background:var(--panel)}
+  .brand{font-weight:800;font-size:20px;color:var(--ivory);text-decoration:none}
+  .brand span{color:var(--copper)}
+  .ledger-no{color:var(--sage);font-size:13px;letter-spacing:1px}
+  main{max-width:520px;margin:0 auto;padding:36px 18px 56px}
+  h1{font-size:30px;margin:6px 0 2px}
+  .sub{color:var(--sage);margin:0 0 8px}
+  a{color:var(--copper)}
+  .card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--copper);border-radius:4px;padding:22px;margin:16px 0;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px}
+  .tabs button{margin:0;border-radius:0;background:var(--panel2);color:var(--sage);padding:12px;font-size:16px}
+  .tabs button.active{background:var(--copper);color:#1d2419}
+  label{display:block;margin:12px 0 4px;color:var(--sage)}
+  input{width:100%;padding:12px;border-radius:4px;border:1px solid var(--line);background:#101814;color:var(--ivory);font-size:16px}
+  input:focus{outline:2px solid var(--copper);outline-offset:1px}
+  button{padding:12px 18px;margin:10px 4px 6px 0;border:0;border-radius:4px;background:var(--copper);color:#1d2419;font-size:16px;font-weight:800;cursor:pointer}
+  button.ghost{background:var(--panel2);color:var(--ivory);border:1px solid var(--line)}
+  .wide{width:100%;margin-inline:0}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  #msg{font-weight:700;min-height:1.9em;color:var(--copper)}
+  .note{border-inline-start:4px solid var(--copper);background:var(--panel2);padding:10px 14px;border-radius:4px}
+  .foot{color:var(--sage);font-size:13px;text-align:center}
 </style>
 </head>
 <body>
+<header class="topbar"><a class="brand" href="./">شطرنج <span>العرب</span></a><span class="ledger-no">سجل المدير · ADMIN LEDGER</span></header>
 <main>
-  <p><a href="./">← شطرنج العرب</a></p>
   <h1>دخول المدير</h1>
+  <p class="sub">Admin sign-in · لوحة المدير لصاحب الموقع فقط</p>
   ${o.notAdmin
     ? '<p class="note">أنت مسجّل الدخول، لكن حسابك ليس مديراً. هذه الصفحة لمدير الموقع فقط. سجّل الخروج ثم ادخل بحساب المدير إن كان لك حساب آخر.</p>'
     : '<p>هذه الصفحة لمدير الموقع فقط، ولا تظهر أدواتها إلا بعد تسجيل الدخول بحساب المدير.</p>'}
   <p id="msg" role="status"></p>
 
   <section class="card" id="loginCard">
+    <div class="tabs" role="tablist">
+      <button id="tabIn" type="button" class="active">تسجيل الدخول</button>
+      <button id="tabUp" type="button">إنشاء حساب جديد</button>
+    </div>
     <label for="email">البريد الإلكتروني</label>
     <input id="email" type="email" autocomplete="email" dir="ltr">
     <label for="password">كلمة المرور</label>
     <input id="password" type="password" autocomplete="current-password">
-    <div>
-      <button id="signIn" type="button">تسجيل الدخول</button>
-      <button id="signUp" type="button" class="ghost">إنشاء حساب</button>
-    </div>
-    <div>
+    <button id="signIn" type="button" class="wide">تسجيل الدخول</button>
+    <button id="signUp" type="button" class="wide" hidden>إنشاء الحساب</button>
+    <div class="row">
       <button id="sendCode" type="button" class="ghost">أرسل رمزاً إلى بريدي</button>
       <button id="reset" type="button" class="ghost">نسيت كلمة المرور</button>
     </div>
@@ -72,7 +90,7 @@ export function loginPage(o: LoginPageOpts): string {
       <button id="verifyCode" type="button">تأكيد الرمز</button>
     </div>
     <div id="googleRow" hidden>
-      <button id="google" type="button" class="ghost">الدخول بحساب Google</button>
+      <button id="google" type="button" class="ghost wide">المتابعة بحساب Google</button>
     </div>
     <div id="signOutRow" hidden>
       <button id="signOut" type="button" class="ghost">تسجيل الخروج من هذا الحساب</button>
@@ -85,6 +103,7 @@ export function loginPage(o: LoginPageOpts): string {
     <input id="newPassword" type="password" autocomplete="new-password">
     <button id="setPassword" type="button">حفظ كلمة المرور</button>
   </section>
+  <p class="foot">أول مرة؟ أنشئ حسابك من تبويب «إنشاء حساب جديد» أو بـGoogle، ثم يُمنح حسابك دور المدير. · New here? Create your account first.</p>
 </main>
 <script>
 var CFG = ${cfg};
@@ -151,6 +170,16 @@ if (hashAccess && hashRefresh && hash.get('type') === 'recovery') {
 }
 
 if (CFG.google) $('googleRow').hidden = false;
+function setMode(up) {
+  $('tabIn').className = up ? '' : 'active';
+  $('tabUp').className = up ? 'active' : '';
+  $('signIn').hidden = up;
+  $('signUp').hidden = !up;
+  $('password').autocomplete = up ? 'new-password' : 'current-password';
+  msg(up ? 'أنشئ حسابك ببريدك وكلمة مرور من ٨ أحرف على الأقل.' : '');
+}
+$('tabIn').onclick = function () { setMode(false); };
+$('tabUp').onclick = function () { setMode(true); };
 if (${o.notAdmin ? 'true' : 'false'}) $('signOutRow').hidden = false;
 
 $('signIn').onclick = function () {
