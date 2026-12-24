@@ -10,7 +10,7 @@
     "prebuild": "node scripts/copy-engine.mjs",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "node --experimental-strip-types --no-warnings --test src/account/*.test.ts src/import/*.test.ts src/online/*.test.ts src/token-storage.test.ts src/board/*.test.ts src/i18n/*.test.ts src/profile/*.test.ts src/connect/*.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test src/account/*.test.ts src/import/*.test.ts src/online/*.test.ts src/token-storage.test.ts src/csp-hashes.test.ts src/board/*.test.ts src/i18n/*.test.ts src/profile/*.test.ts src/connect/*.test.ts"
   },
   "dependencies": {
     "@arab-chess/analysis": "*",

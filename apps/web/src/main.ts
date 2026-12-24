@@ -1901,21 +1901,34 @@ function bindNav() {
 // ---------------------------------------------------------------- ledger home (approved designs)
 async function loadBotStatus(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  // Watchdog: the card can never sit on the loading text, whatever the network does.
-  set('ledgerBotStatus', t('ledger.botLoading')); set('botSheetStatus', t('ledger.botLoading'));
-  const watchdog = setTimeout(() => { set('ledgerBotStatus', t('ledger.botFail')); set('botSheetStatus', t('ledger.botFail')); }, 7000);
-  try {
-    const res = await fetch('https://lichess.org/api/user/chessarab-bot', { signal: AbortSignal.timeout(6000) });
-    if (!res.ok) throw new Error(String(res.status));
-    const u = await res.json() as { count?: { all?: number }; perfs?: Record<string, { rating?: number; games?: number }>; online?: boolean; playing?: boolean };
-    const ratings = Object.values(u.perfs ?? {}).map((x) => x.rating ?? 0).filter(Boolean);
-    set('ledgerBotGames', String(u.count?.all ?? '—')); set('botSheetGames', String(u.count?.all ?? '—'));
-    const best = ratings.length ? String(Math.max(...ratings)) : '—';
-    set('ledgerBotRating', best); set('botSheetRating', best);
-    const state = u.playing ? t('ledger.liveBot') : u.online ? t('ledger.botSub') : t('ledger.botSub');
-    set('ledgerBotStatus', state); set('botSheetStatus', state);
-  } catch { set('ledgerBotStatus', t('ledger.botFail')); set('botSheetStatus', t('ledger.botFail')); }
-  finally { clearTimeout(watchdog); }
+  // The sidebar row and the bot cards always tell the same story: checking,
+  // then the real Lichess state, or an honest "could not load" everywhere.
+  const paint = (card: string, side: string, live: boolean | null) => {
+    set('ledgerBotStatus', card); set('botSheetStatus', card); set('snBotState', side);
+    const dot = document.getElementById('snBotDot');
+    if (dot) dot.style.background = live === null ? '#8a7a5f' : live ? '#67A25D' : '#b05548';
+  };
+  paint(t('ledger.botLoading'), t('nav.botCheck'), null);
+  // Lichess rate-limits (429) and networks hiccup: retry a few times with
+  // backoff before giving up, instead of failing on the first attempt.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await fetch('https://lichess.org/api/user/chessarab-bot', { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(String(res.status));
+      const u = await res.json() as { count?: { all?: number }; perfs?: Record<string, { rating?: number; games?: number }>; online?: boolean; playing?: boolean };
+      const ratings = Object.values(u.perfs ?? {}).map((x) => x.rating ?? 0).filter(Boolean);
+      set('ledgerBotGames', String(u.count?.all ?? '—')); set('botSheetGames', String(u.count?.all ?? '—'));
+      const best = ratings.length ? String(Math.max(...ratings)) : '—';
+      set('ledgerBotRating', best); set('botSheetRating', best);
+      const live = !!(u.playing || u.online);
+      paint(u.playing ? t('ledger.botPlaying') : u.online ? t('ledger.botOnline') : t('ledger.botOffline'),
+        live ? t('nav.botNow') : t('ledger.botOffline'), live);
+      return;
+    } catch {
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+  paint(t('ledger.botFail'), t('ledger.botFail'), null);
 }
 async function renderLedgerHome(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -1949,6 +1962,13 @@ async function renderLedgerHome(): Promise<void> {
 // ---------------------------------------------------------------- boot
 
 async function boot() {
+  // The pre-paint inline script normally sets the skin class, but it is allowed
+  // by an exact CSP hash: if that hash ever drifts, the script is blocked and
+  // classic.css (scoped under html.skin-classic) never applies, which breaks
+  // the whole layout and board geometry. Re-apply here so the page self-heals.
+  const skin = store.get<string>('skin', 'classic') === 'walnut' ? 'walnut' : 'classic';
+  document.documentElement.classList.toggle('skin-classic', skin === 'classic');
+  document.documentElement.classList.toggle('skin-walnut', skin === 'walnut');
   setLanguage(store.get<string>('language', 'ar'));
   applyStatic();
   const params = new URLSearchParams(location.search);

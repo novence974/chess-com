@@ -90,7 +90,7 @@ export const ar = {
   'ledger.opponent': 'الخصم', 'ledger.result': 'النتيجة', 'ledger.date': 'التاريخ', 'ledger.viewAll': 'عرض الكل',
   'ledger.tournaments': 'البطولات', 'ledger.tournamentsSub': 'بطولات مجدولة ومباشرة — التسجيل والنتائج والجوائز',
   'ledger.tournamentsEmpty': 'لا بطولة مجدولة الآن. لن نعرض بطولات أو جوائز وهمية؛ ستظهر هنا البطولات الحقيقية عند جدولتها.',
-  'ledger.bot': 'البوت', 'ledger.botSub': 'بوت شطرنج العرب على Lichess', 'ledger.challengeBot': 'تحدَّ البوت', 'ledger.botLoading': 'نجلب حالة البوت من Lichess…', 'ledger.botFail': 'تعذّر جلب حالة البوت الآن.',
+  'ledger.bot': 'البوت', 'ledger.botSub': 'بوت شطرنج العرب على Lichess', 'ledger.challengeBot': 'تحدَّ البوت', 'ledger.botLoading': 'نجلب حالة البوت من Lichess…', 'ledger.botFail': 'تعذّر جلب حالة البوت الآن.', 'ledger.botPlaying': 'البوت يلعب مباراة الآن على Lichess', 'ledger.botOnline': 'البوت متصل الآن على Lichess', 'ledger.botOffline': 'البوت غير متصل الآن', 'nav.botCheck': 'نتحقق من البوت…',
   'ledger.botGames': 'مباريات البوت', 'ledger.botRating': 'أعلى تصنيف ظاهر', 'ledger.accountSecurity': 'إعدادات الحساب والأمان',
   'ledger.securitySub': 'البريد وكلمة المرور وGoogle وجلسة هذا الجهاز', 'ledger.session': 'جلسة هذا الجهاز', 'ledger.sessionNote': 'تسجيل الخروج ينهي جلسة هذا الجهاز.',
   'ledger.playersLocal': 'اللاعبون على هذا الجهاز', 'ledger.rank': 'الترتيب', 'ledger.games': 'المباريات', 'ledger.accuracy': 'الدقة',

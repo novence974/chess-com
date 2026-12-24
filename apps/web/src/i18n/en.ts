@@ -93,7 +93,7 @@ export const en: Dict = {
   'ledger.opponent': 'Opponent', 'ledger.result': 'Result', 'ledger.date': 'Date', 'ledger.viewAll': 'View all',
   'ledger.tournaments': 'Tournaments', 'ledger.tournamentsSub': 'Scheduled and live tournaments — entry, results and prizes',
   'ledger.tournamentsEmpty': 'No tournament is scheduled now. We will not show invented tournaments or prizes; real ones will appear here when scheduled.',
-  'ledger.bot': 'Bot', 'ledger.botSub': 'The Arab Chess bot on Lichess', 'ledger.challengeBot': 'Challenge the bot', 'ledger.botLoading': 'Loading the bot status from Lichess…', 'ledger.botFail': 'Could not load the bot status now.',
+  'ledger.bot': 'Bot', 'ledger.botSub': 'The Arab Chess bot on Lichess', 'ledger.challengeBot': 'Challenge the bot', 'ledger.botLoading': 'Loading the bot status from Lichess…', 'ledger.botFail': 'Could not load the bot status now.', 'ledger.botPlaying': 'The bot is playing a game on Lichess now', 'ledger.botOnline': 'The bot is online on Lichess now', 'ledger.botOffline': 'The bot is offline now', 'nav.botCheck': 'Checking the bot…',
   'ledger.botGames': 'Bot games', 'ledger.botRating': 'Highest visible rating', 'ledger.accountSecurity': 'Account and security settings',
   'ledger.securitySub': 'Email, password, Google and this device session', 'ledger.session': 'This device session', 'ledger.sessionNote': 'Signing out ends this device session.',
   'ledger.playersLocal': 'Players on this device', 'ledger.rank': 'Rank', 'ledger.games': 'Games', 'ledger.accuracy': 'Accuracy',
