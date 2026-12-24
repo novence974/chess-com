@@ -22,9 +22,15 @@ import { newId, saveRecord, getRecord, allRecords, gameFingerprint, isDuplicateG
 import { ACTIVE_PERSON_KEY, activePersonName } from './profile/profiles';
 
 import { LichessClient, LichessError, type GameFull, type GameState, type AccountEvent } from './online/lichess';
-import { ArabServerClient, tcFromId, tcId, type ServerMessage, type ServerConn } from './online/arab-server';
+import { ArabServerClient, readServerToken, tcFromId, tcId, type ServerMessage, type ServerConn } from './online/arab-server';
+import { resolveGameServer } from './online/game-server.ts';
 import { badgeText, loadChatPrefs, onIncoming, POPUP_MS, type ChatPrefs } from './online/chat-notify';
 import { initAccount, type AccountApi } from './account/account-ui.ts';
+import { migrateSessionTokens } from './token-storage.ts';
+
+// Tokens live in sessionStorage now; pull any legacy localStorage copies in (and delete
+// them) before anything reads a token.
+migrateSessionTokens();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const isMobile = () => matchMedia('(pointer: coarse)').matches;
@@ -1274,11 +1280,22 @@ async function sendOnlineMove(uci: string) {
 
 // ---------------------------------------------------------------- online (our own game server)
 
-/** Our server's address: ?server=wss://… (remembered), else the build's VITE_GAME_SERVER. Empty = not offered. */
+/**
+ * Our server's address. A ?server= link (or a value remembered from one) is accepted only
+ * for our own Fly/Cloud Run addresses (online/game-server.ts), so a crafted link cannot
+ * point the token-bearing hello at someone else's server; a remembered non-matching value
+ * is deleted. The build's VITE_GAME_SERVER is trusted as-is. Empty = not offered.
+ */
 const GAME_SERVER = (() => {
-  const q = new URLSearchParams(location.search).get('server');
-  if (q != null) { if (q) store.set('gameServer', q); else store.del('gameServer'); }
-  return store.get('gameServer', '') || (import.meta.env.VITE_GAME_SERVER as string | undefined) || '';
+  const choice = resolveGameServer(
+    new URLSearchParams(location.search).get('server'),
+    store.get<unknown>('gameServer', ''),
+    import.meta.env.VITE_GAME_SERVER as string | undefined,
+  );
+  if (choice.persist !== undefined) {
+    if (choice.persist) store.set('gameServer', choice.persist); else store.del('gameServer');
+  }
+  return choice.server;
 })();
 let arab: ArabServerClient | null = null;
 let account: AccountApi | null = null;
@@ -1934,7 +1951,7 @@ async function boot() {
   // An invitation link from a friend, or a game still running on our server after a reload.
   const join = params.get('join');
   if (join && GAME_SERVER) { arabClient()?.join(join); history.replaceState(null, '', location.pathname); }
-  else if (GAME_SERVER && (localStorage.getItem('arab-chess:server-token') || account.auth?.signedIn)) arabClient();
+  else if (GAME_SERVER && (readServerToken() || account.auth?.signedIn)) arabClient();
   const goTo = params.get('go');
   if (goTo && goTo in GO_GROUP) go(goTo);
   if (params.has('play')) startGame({ mode: 'ai', humanColor: 'w', level: 3, tc: params.get('tc') ?? 'none', manualClock: false });

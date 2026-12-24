@@ -262,7 +262,7 @@ export function htmlResponse(body: string, status = 200, setCookies: string[] = 
     'x-robots-tag': 'noindex, nofollow',
     'content-security-policy':
       "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-      "connect-src 'self' https://*.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "connect-src 'self' https://ptwopgpbygrdwdwpngdz.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
   });
   for (const c of setCookies) headers.append('set-cookie', c);
   return new Response(body, { status, headers });

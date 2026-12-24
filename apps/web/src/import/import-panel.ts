@@ -6,6 +6,7 @@ import { allRecords, saveRecord } from '../profile/archive.ts';
 import { activePersonName } from '../profile/profiles.ts';
 import { fetchChessCom, fetchLichess, importErrorText, newOnly, SITE_AR, type Site } from './import-games.ts';
 import { t } from '../i18n/index.ts';
+import { SESSION_KEYS, migrateValue } from '../token-storage.ts';
 
 const LAST = 'arab-chess:import';
 
@@ -31,7 +32,7 @@ export function importPanel(onImported: (count: number) => void, guard?: () => s
     el('option', { value: 'lichess' }, 'Lichess'), el('option', { value: 'chesscom' }, 'Chess.com'));
   site.value = last.site ?? 'lichess';
   const user = el('input', { type: 'text', dir: 'ltr', autocomplete: 'username', placeholder: t('importPanel.username'), 'aria-label': t('importPanel.usernameSite') });
-  user.value = last.user ?? (() => { try { return (JSON.parse(localStorage.getItem('arab-chess:lichess-user') ?? 'null') as { username?: string } | null)?.username ?? ''; } catch { return ''; } })();
+  user.value = last.user ?? (() => { try { return (JSON.parse(migrateValue(SESSION_KEYS.lichessUser) ?? 'null') as { username?: string } | null)?.username ?? ''; } catch { return ''; } })();
   const max = el('select', { 'aria-label': t('importPanel.count') }, ...['20', '50', '100'].map((n) => el('option', { value: n }, t('importPanel.lastN', { n }))));
   max.value = last.max ?? '20';
   const go = el('button', { type: 'button', class: 'button primary' }, t('importPanel.go'));

@@ -116,8 +116,13 @@ npm start -w apps/server                                          # أمر ال�
 
 ```bash
 npm start -w apps/server                       # الخادم على :8787 (تخزين في الذاكرة)
-npm run dev -w apps/web                        # ثم افتح ‎/?server=ws://localhost:8787/ws
+VITE_GAME_SERVER=ws://localhost:8787/ws npm run dev -w apps/web
 ```
+
+عنوان الخادم المحلي يمرّ عبر `VITE_GAME_SERVER` وقت البناء (موثوق كما هو)؛
+أما `?server=` في الرابط فمقيّد بقائمة سماح لعنواني خادمنا المنشورين فقط
+(Fly وCloud Run في `europe-west1`)، فلا يعمل لعنوان محلي — انظر
+[SECURITY.md](SECURITY.md).
 
 مع Postgres محلي: `DATABASE_URL=postgres://… npm run migrate -w apps/server` ثم شغّل الخادم بنفس المتغير.
 اختبار المتجر يشغّل Postgres مؤقتاً بنفسه إن وُجد مثبتاً (`apps/server/src/store.test.ts`).

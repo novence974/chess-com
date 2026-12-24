@@ -10,6 +10,8 @@ import { establishServerSession, clearServerSession } from './server-session.ts'
 import { syncAccount, type ExternalAccount, type SyncResult } from './sync.ts';
 import { allRecords, allReports, saveRecord, saveReport, groupPlayers, playerKey } from '../profile/archive.ts';
 import { loadCards, saveCards } from '../coach/memory-store.ts';
+import { readLichessToken } from '../online/lichess.ts';
+import { clearServerToken, readServerToken } from '../online/arab-server.ts';
 
 export interface AccountDeps {
   gameServer: string;
@@ -52,7 +54,7 @@ export function initAccount(d: AccountDeps): AccountApi {
   const api = async <T>(path: string, body?: unknown): Promise<T> => {
     const token = await auth.accessToken();
     if (!token) throw new Error('signed-out');
-    const guest = localStorage.getItem('arab-chess:server-token');
+    const guest = readServerToken();
     const r = await fetch(`${base}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { authorization: `Bearer ${token}`, ...(guest ? { 'x-arab-token': guest } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
@@ -98,7 +100,7 @@ export function initAccount(d: AccountDeps): AccountApi {
   };
 
   $('acctProveLichess').onclick = async () => {
-    const token = localStorage.getItem('arab-chess:lichess-token');
+    const token = readLichessToken();
     if (!token) { msg('سجّل الدخول إلى Lichess من «العب على Lichess» أولاً، ثم عد إلى هنا.'); return; }
     msg('نتحقق من حسابك في Lichess…');
     try {
@@ -193,7 +195,7 @@ export function initAccount(d: AccountDeps): AccountApi {
     await clearServerSession().catch(() => undefined);
     await auth.signOut();
     // The guest token of this device now belongs to the account: start a fresh guest.
-    localStorage.removeItem('arab-chess:server-token');
+    clearServerToken();
     d.onSignedChange();
     msg('سجّلت الخروج. ما زال سجل هذا الجهاز محفوظاً عليه.');
     await render();

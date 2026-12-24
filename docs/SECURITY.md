@@ -16,10 +16,21 @@
 - **ملفات JS تحت `/assets/`** قابلة للجلب برابط مباشر إن عُرف اسمها، حتى
   ملفات صفحتي المدير والربط. المحمي خادمياً هو **الصفحة نفسها وبيانات
   المدير**، لا ملفات الكود المفتوحة المصدر.
-- **جلسة الحساب في المتصفح**: توكنات Supabase وLichess محفوظة في
-  `localStorage` على جهاز اللاعب (جلسة المدير وحدها في كوكيز HttpOnly).
-  أي ثغرة XSS مستقبلية قد تصل إليها؛ سياسة CSP الصارمة أدناه تقلل هذا
-  الخطر كثيراً ولا تلغيه. لا تستخدم حساب المدير على جهاز لا تثق به.
+- **جلسة الحساب في المتصفح**: توكنات Supabase وLichess وتوكن ضيف خادم
+  اللعب محفوظة في `sessionStorage`، فتموت مع إغلاق التبويب ولا تبقى على
+  الجهاز (النسخ القديمة في `localStorage` تُرحَّل إليها وتُحذف عند أول
+  زيارة بعد التحديث، فلا يُسجَّل خروج أحد بسبب التحديث نفسه؛ جلسة المدير
+  وحدها في كوكيز HttpOnly). هذا يضيّق التعرض ولا يلغيه: أي ثغرة XSS
+  داخل التبويب نفسه ما زالت تصل إلى التوكنات، وسياسة CSP الصارمة أدناه
+  تقلل هذا الخطر كثيراً ولا تلغيه. الحل الكامل لاحقاً وسيط (proxy)
+  بكوكيز HttpOnly بحيث لا تصل التوكنات إلى جافاسكربت الصفحة أصلاً.
+  لا تستخدم حساب المدير على جهاز لا تثق به.
+- **عنوان خادم اللعب من رابط**: `?server=` لا يقبل إلا عنواني خادمنا
+  (`wss://arab-chess-server.fly.dev/ws` ونمط Cloud Run في
+  `europe-west1`)، وأي قيمة محفوظة غير مطابقة تُحذف ولا تُستخدم، حتى لا
+  يوجّه رابط مصطنع اتصال اللعب — الذي يحمل توكن الضيف وتوكن الحساب في
+  تحيته — إلى خادم غريب. أما `VITE_GAME_SERVER` وقت البناء فموثوق كما
+  هو، لأنه قرار من ينشر الموقع لا من يرسل رابطاً.
 - **توكن البوت** لا يغادر جهاز المالك: مشفّر بـ AES-GCM بمفتاح مشتق من
   كلمة سر المالك (PBKDF2)، وصفحة `/connect` فوق ذلك محجوبة خادمياً عن
   غير المدير بعد تفعيل الحسابات. لكن من يملك الجهاز وكلمة السر يملك
@@ -169,8 +180,17 @@ security — each user sees only their own rows, and clients cannot grant
 themselves the `admin` role); and the admin session (HttpOnly cookies).
 The Supabase anon/publishable key is public by design; `service_role`
 must never appear in the repo, Cloudflare Pages, the browser, or chat.
-Player session tokens live in `localStorage`, so a future XSS could reach
-them — the strict CSP below reduces that risk, it does not erase it.
+Player session tokens (Supabase, Lichess, and the game-server guest token)
+live in `sessionStorage`, so they die with the tab; legacy `localStorage`
+copies are migrated in and deleted on the first visit after the change, so
+the upgrade itself signs nobody out. That narrows the exposure, it does not
+erase it: an XSS in the tab itself could still reach them, and the strict
+CSP below reduces that risk without removing it. The full fix, later, is an
+HttpOnly-cookie proxy so tokens never reach page JavaScript. A `?server=`
+link may only name our own Fly/Cloud Run (`europe-west1`) game-server
+addresses, and a stored non-matching value is deleted unused, so a crafted
+link cannot point the token-bearing game connection at a stranger's server;
+the build-time `VITE_GAME_SERVER` remains trusted as the publisher's choice.
 Fonts still come from Google Fonts (visitors' IPs reach Google), and
 keyboard/screen-reader support on the board is incomplete; both are known
 gaps, stated plainly.

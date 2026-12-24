@@ -3,11 +3,18 @@
  * OAuth2 Authorization Code with PKCE (S256) as an unregistered public client, then the
  * Board API over streamed NDJSON. Lichess allows the Board API for rapid, classical and
  * correspondence games; bullet and blitz come with our own servers later.
+ *
+ * The access token (and the profile paired with it) lives in sessionStorage, so it dies
+ * with the tab; a legacy localStorage copy is migrated in and deleted on first read
+ * (token-storage.ts). An XSS in this tab could still read it — the full fix is an
+ * HttpOnly proxy, later.
  */
+import { SESSION_KEYS, clearValue, legacyStore, migrateValue, sessionStore, writeValue, type KeyValue } from '../token-storage.ts';
+
 const LICHESS = 'https://lichess.org';
 const CLIENT_ID = 'arab-chess-game';
 const SCOPES = ['board:play', 'challenge:read', 'challenge:write'];
-const K = { token: 'arab-chess:lichess-token', verifier: 'arab-chess:lichess-verifier', state: 'arab-chess:lichess-state', user: 'arab-chess:lichess-user' };
+const K = { token: SESSION_KEYS.lichessToken, verifier: 'arab-chess:lichess-verifier', state: 'arab-chess:lichess-state', user: SESSION_KEYS.lichessUser };
 
 export interface LichessUser { id: string; username: string; perfs?: Record<string, { rating: number; games: number }>; title?: string }
 
@@ -33,7 +40,11 @@ export interface AccountEvent {
 }
 
 export class LichessError extends Error {
-  constructor(message: string, readonly status: number, readonly kind: 'auth' | 'rate' | 'network' | 'rejected') { super(message); }
+  readonly status: number;
+  readonly kind: 'auth' | 'rate' | 'network' | 'rejected';
+  constructor(message: string, status: number, kind: 'auth' | 'rate' | 'network' | 'rejected') {
+    super(message); this.status = status; this.kind = kind;
+  }
 }
 
 // ------------------------------------------------------------ PKCE
@@ -58,9 +69,13 @@ export class LichessClient {
   token: string | null = null;
   user: LichessUser | null = null;
   private eventAbort: AbortController | null = null;
+  private readonly kv: KeyValue | null;
+  private readonly legacy: KeyValue | null;
 
-  constructor() {
-    try { this.token = localStorage.getItem(K.token); const u = localStorage.getItem(K.user); this.user = u ? JSON.parse(u) as LichessUser : null; } catch { /* storage blocked */ }
+  constructor(o: { storage?: KeyValue | null; legacyStorage?: KeyValue | null } = {}) {
+    this.kv = o.storage === undefined ? sessionStore() : o.storage;
+    this.legacy = o.legacyStorage === undefined ? (o.storage === undefined ? legacyStore() : null) : o.legacyStorage;
+    try { this.token = migrateValue(K.token, this.kv, this.legacy); const u = migrateValue(K.user, this.kv, this.legacy); this.user = u ? JSON.parse(u) as LichessUser : null; } catch { /* storage blocked */ }
     // A BOT account is never usable from the public site: drop any stored
     // session for one so nobody can reach or control the bot from here.
     if (this.user?.title === 'BOT') this.dropToken();
@@ -104,7 +119,7 @@ export class LichessClient {
       const j = await res.json() as { access_token?: string };
       if (!j.access_token) return 'error';
       this.token = j.access_token;
-      localStorage.setItem(K.token, j.access_token);
+      writeValue(K.token, j.access_token, this.kv, this.legacy);
       await this.fetchAccount();
       return 'ok';
     } catch { clean(); return 'error'; }
@@ -114,13 +129,13 @@ export class LichessClient {
     const t = this.token;
     this.stopEvents();
     this.token = null; this.user = null;
-    try { localStorage.removeItem(K.token); localStorage.removeItem(K.user); } catch { /* ignore */ }
+    clearValue(K.token, this.kv, this.legacy); clearValue(K.user, this.kv, this.legacy);
     if (t) await fetch(`${LICHESS}/api/token`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } }).catch(() => undefined);
   }
 
   private dropToken(): void {
     this.token = null; this.user = null;
-    try { localStorage.removeItem(K.token); localStorage.removeItem(K.user); } catch { /* ignore */ }
+    clearValue(K.token, this.kv, this.legacy); clearValue(K.user, this.kv, this.legacy);
   }
 
   /** Authenticated request with uniform error handling (expired token, rate limit, offline). */
@@ -147,7 +162,7 @@ export class LichessClient {
     const res = await this.api('/api/account');
     this.user = await res.json() as LichessUser;
     if (this.user.title === 'BOT') { this.dropToken(); return null; }
-    try { localStorage.setItem(K.user, JSON.stringify({ id: this.user.id, username: this.user.username, perfs: this.user.perfs, title: this.user.title })); } catch { /* ignore */ }
+    writeValue(K.user, JSON.stringify({ id: this.user.id, username: this.user.username, perfs: this.user.perfs, title: this.user.title }), this.kv, this.legacy);
     return this.user;
   }
 
@@ -290,4 +305,9 @@ export async function fetchExplorer(client: LichessClient, fen: string, db: 'mas
     if (!res.ok) return null;
     return await res.json();
   } catch { return null; } finally { clearTimeout(timer); }
+}
+
+/** The stored Lichess token for this tab, migrating/deleting any legacy localStorage copy. */
+export function readLichessToken(): string | null {
+  return migrateValue(K.token);
 }

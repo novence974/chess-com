@@ -3,13 +3,28 @@
  * legality, clocks and results; this class only keeps one WebSocket open, says hello with the
  * guest token it was given last time (and the account's sign-in token when signed in),
  * reconnects with backoff, and hands every server message to the app.
+ *
+ * The guest token lives in sessionStorage (tab-scoped; a legacy localStorage copy is
+ * migrated in and deleted on first read — token-storage.ts). An XSS in this tab could
+ * still read it; the full fix is an HttpOnly proxy, later.
  */
 import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage, type TimeControl, type Color } from '@arab-chess/protocol';
+import { SESSION_KEYS, clearValue, legacyStore, migrateValue, sessionStore, writeValue, type KeyValue } from '../token-storage.ts';
 
 export type ServerConn = 'off' | 'connecting' | 'online' | 'reconnecting';
 export type { ServerMessage, TimeControl };
 
-const TOKEN_KEY = 'arab-chess:server-token';
+const TOKEN_KEY = SESSION_KEYS.serverToken;
+
+/** The stored guest token for this tab, migrating/deleting any legacy localStorage copy. */
+export function readServerToken(): string | null {
+  return migrateValue(TOKEN_KEY);
+}
+
+/** Forget the guest token in both stores (e.g. after sign-out it belongs to the account). */
+export function clearServerToken(): void {
+  clearValue(TOKEN_KEY);
+}
 
 export class ArabServerClient {
   readonly url: string;
@@ -25,8 +40,15 @@ export class ArabServerClient {
   private queue: ClientMessage[] = [];
 
   private readonly authToken: () => Promise<string | null>;
+  private readonly kv: KeyValue | null;
+  private readonly legacy: KeyValue | null;
 
-  constructor(url: string, authToken: () => Promise<string | null> = async () => null) { this.url = url; this.authToken = authToken; }
+  constructor(url: string, authToken: () => Promise<string | null> = async () => null,
+    o: { storage?: KeyValue | null; legacyStorage?: KeyValue | null } = {}) {
+    this.url = url; this.authToken = authToken;
+    this.kv = o.storage === undefined ? sessionStore() : o.storage;
+    this.legacy = o.legacyStorage === undefined ? (o.storage === undefined ? legacyStore() : null) : o.legacyStorage;
+  }
 
   /** Open the connection (idempotent). Messages sent before the welcome are queued. */
   connect(name: string): void {
@@ -66,7 +88,7 @@ export class ArabServerClient {
     try { ws = new WebSocket(this.url); } catch { this.scheduleRetry(); return; }
     this.ws = ws;
     ws.onopen = async () => {
-      const token = localStorage.getItem(TOKEN_KEY) ?? undefined;
+      const token = migrateValue(TOKEN_KEY, this.kv, this.legacy) ?? undefined;
       const auth = await this.authToken().catch(() => null);
       if (this.ws !== ws || ws.readyState !== 1) return;
       ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, ...(token ? { token } : {}), ...(this.name ? { name: this.name.slice(0, 40) } : {}), ...(auth ? { auth } : {}) } satisfies ClientMessage));
@@ -75,7 +97,7 @@ export class ArabServerClient {
       let m: ServerMessage;
       try { m = JSON.parse(String(e.data)) as ServerMessage; } catch { return; }
       if (m.t === 'welcome') {
-        localStorage.setItem(TOKEN_KEY, m.token);
+        writeValue(TOKEN_KEY, m.token, this.kv, this.legacy);
         this.me = { id: m.userId, name: m.name, ratings: m.ratings, account: !!m.account };
         this.retry = 0;
         this.setConn('online');

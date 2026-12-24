@@ -87,5 +87,4 @@ self.addEventListener('fetch', (e) => {
     if (/\/(packs|arab-engine|env|vendor|icons|data)\//.test(url.pathname)) { guard(staleWhileRevalidate(req)); return; }
     return;
   }
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') guard(staleWhileRevalidate(req));
 });

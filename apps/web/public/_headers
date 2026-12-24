@@ -16,15 +16,13 @@
 #   (404.html, admin.html) are allowed by hash. style-src-attr stays
 #   'unsafe-inline' because UI code sets element styles at runtime.
 # - connect-src blob: is for the generated studio HDR environment texture
-#   (Babylon fetches the blob URL). Supabase is *.supabase.co until the
-#   project exists; narrow it to the exact project host afterwards
-#   (docs/ACCOUNTS.md). The optional game server (VITE_GAME_SERVER) is
+#   (Babylon fetches the blob URL). Supabase is pinned to the exact
+#   production project host (docs/ACCOUNTS.md). The optional game server (VITE_GAME_SERVER) is
 #   deliberately NOT allowed here: add its exact wss:// host when it is
 #   deployed, never a wildcard.
-# - Fonts are still served by Google Fonts (not self-hosted yet), hence
-#   fonts.googleapis.com (CSS) and fonts.gstatic.com (font files).
+# - Fonts are self-hosted (Fontsource); no Google Fonts request.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-31RfOhmw2AaR1Q4XWKfGIGhTZ9B3RF7+001kl+Qiipc=' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; script-src-elem 'self' 'wasm-unsafe-eval' 'sha256-31RfOhmw2AaR1Q4XWKfGIGhTZ9B3RF7+001kl+Qiipc='; script-src-attr 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com 'sha256-+sEk1YZOyhmq570u6/f0lcNk2ldCUybG9WeyePgd5ec=' 'sha256-7DgRSj0PnwN2TNhrhuKUTpD6g9LvfPwRbXOPggEV9tw='; style-src-elem 'self' https://fonts.googleapis.com 'sha256-+sEk1YZOyhmq570u6/f0lcNk2ldCUybG9WeyePgd5ec=' 'sha256-7DgRSj0PnwN2TNhrhuKUTpD6g9LvfPwRbXOPggEV9tw='; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: https://lichess.org https://explorer.lichess.ovh https://api.chess.com https://*.supabase.co; media-src 'self' blob:; object-src 'none'; frame-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-31RfOhmw2AaR1Q4XWKfGIGhTZ9B3RF7+001kl+Qiipc=' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; script-src-elem 'self' 'wasm-unsafe-eval' 'sha256-31RfOhmw2AaR1Q4XWKfGIGhTZ9B3RF7+001kl+Qiipc='; script-src-attr 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; worker-src 'self' blob:; style-src 'self' 'sha256-+sEk1YZOyhmq570u6/f0lcNk2ldCUybG9WeyePgd5ec=' 'sha256-7DgRSj0PnwN2TNhrhuKUTpD6g9LvfPwRbXOPggEV9tw='; style-src-elem 'self' 'sha256-+sEk1YZOyhmq570u6/f0lcNk2ldCUybG9WeyePgd5ec=' 'sha256-7DgRSj0PnwN2TNhrhuKUTpD6g9LvfPwRbXOPggEV9tw='; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: https://lichess.org https://explorer.lichess.ovh https://api.chess.com https://ptwopgpbygrdwdwpngdz.supabase.co; media-src 'self' blob:; object-src 'none'; frame-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

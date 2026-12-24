@@ -51,6 +51,20 @@ test('email code sign-in, refresh before expiry, sign-out; the session survives 
   assert.equal(await again.accessToken(), null);
 });
 
+test('a legacy localStorage session migrates to sessionStorage and the old copy is deleted', async () => {
+  const session = new Mem(); const legacy = new Mem();
+  legacy.setItem('arab-chess:auth', JSON.stringify({ accessToken: 'a1', refreshToken: 'r1', expiresAt: Date.now() + 3600_000, user: { id: 'u1' } }));
+  const { f } = fakeGoTrue();
+  const auth = new SupabaseAuth('https://p.supabase.co', 'anon', { storage: session, legacyStorage: legacy, fetch: f });
+  assert.equal(auth.signedIn, true, 'the upgrade itself does not sign the player out');
+  assert.equal(await auth.accessToken(), 'a1');
+  assert.ok(session.getItem('arab-chess:auth'));
+  assert.equal(legacy.getItem('arab-chess:auth'), null);
+  await auth.signOut();
+  assert.equal(session.getItem('arab-chess:auth'), null);
+  assert.equal(legacy.getItem('arab-chess:auth'), null);
+});
+
 test('a refused refresh token ends the session; Google redirect hash is taken', async () => {
   const kv = new Mem();
   kv.setItem('arab-chess:auth', JSON.stringify({ accessToken: 'x', refreshToken: 'dead', expiresAt: 0, user: { id: 'u1' } }));

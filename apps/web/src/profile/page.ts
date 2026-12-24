@@ -24,6 +24,10 @@ import { pieceUrl, type PieceCode } from '../board/pieces2d';
 import { replaySteps, opponentKind, replayDurationMs, plyAtMs, seekMs, squareCentre } from './replay';
 import { importPanel } from '../import/import-panel.ts';
 import { applyStatic, getLanguage, setLanguage, t } from '../i18n';
+import { migrateSessionTokens } from '../token-storage.ts';
+
+// Same token migration as the play page, in case this page is visited first.
+migrateSessionTokens();
 
 // Player page follows the site language (Arabic first, English beside it, RTL/LTR).
 try { setLanguage(JSON.parse(localStorage.getItem('arab-chess:language') ?? '"ar"')); } catch { setLanguage('ar'); }

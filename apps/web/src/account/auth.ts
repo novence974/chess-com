@@ -4,16 +4,20 @@
  *
  * Methods: email + password (sign up / sign in / reset), a six-digit code sent by email, and,
  * when the project enables it, Google. The session (access and refresh tokens) is kept in
- * localStorage and refreshed shortly before it expires; server-session.ts additionally mirrors
- * it into HttpOnly cookies so Pages Functions can gate /admin and /connect server-side.
+ * sessionStorage (tab-scoped; a legacy localStorage copy is migrated in and deleted on first
+ * read — see token-storage.ts) and refreshed shortly before it expires; server-session.ts
+ * additionally mirrors it into HttpOnly cookies so Pages Functions can gate /admin and
+ * /connect server-side. Session storage narrows token exposure but an XSS in this tab could
+ * still read it; the full fix is an HttpOnly proxy, later.
  * Only the public anon/publishable key is ever used here — never service_role.
  */
+import { SESSION_KEYS, clearValue, legacyStore, migrateValue, sessionStore, writeValue, type KeyValue } from '../token-storage.ts';
+
+export type { KeyValue };
 
 export interface AuthSession { accessToken: string; refreshToken: string; expiresAt: number; user: { id: string; email?: string } }
 
-export interface KeyValue { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
-
-const KEY = 'arab-chess:auth';
+const KEY = SESSION_KEYS.auth;
 
 export class AuthError extends Error {
   readonly code: string;
@@ -28,17 +32,21 @@ export class SupabaseAuth {
   private readonly url: string;
   private readonly anonKey: string;
   private readonly kv: KeyValue | null;
+  private readonly legacy: KeyValue | null;
   private readonly http: typeof fetch;
   private readonly now: () => number;
   private refreshing: Promise<AuthSession | null> | null = null;
 
-  constructor(url: string, anonKey: string, o: { storage?: KeyValue | null; fetch?: typeof fetch; now?: () => number } = {}) {
+  constructor(url: string, anonKey: string, o: { storage?: KeyValue | null; legacyStorage?: KeyValue | null; fetch?: typeof fetch; now?: () => number } = {}) {
     this.url = url.replace(/\/+$/, '');
     this.anonKey = anonKey;
-    this.kv = o.storage === undefined ? (typeof localStorage === 'undefined' ? null : localStorage) : o.storage;
+    this.kv = o.storage === undefined ? sessionStore() : o.storage;
+    // Migrate (and delete) a pre-change localStorage session only for the real browser
+    // stores, or when a caller hands both stores in explicitly (tests).
+    this.legacy = o.legacyStorage === undefined ? (o.storage === undefined ? legacyStore() : null) : o.legacyStorage;
     this.http = o.fetch ?? ((...a) => fetch(...a));
     this.now = o.now ?? (() => Date.now());
-    try { const raw = this.kv?.getItem(KEY); this.session = raw ? JSON.parse(raw) as AuthSession : null; } catch { this.session = null; }
+    try { const raw = migrateValue(KEY, this.kv, this.legacy); this.session = raw ? JSON.parse(raw) as AuthSession : null; } catch { this.session = null; }
   }
 
   get signedIn(): boolean { return !!this.session; }
@@ -151,7 +159,7 @@ export class SupabaseAuth {
 
   private set(s: AuthSession | null) {
     this.session = s;
-    try { if (s) this.kv?.setItem(KEY, JSON.stringify(s)); else this.kv?.removeItem(KEY); } catch { /* storage blocked */ }
+    if (s) writeValue(KEY, JSON.stringify(s), this.kv, this.legacy); else clearValue(KEY, this.kv, this.legacy);
     this.onChange(s);
   }
 
