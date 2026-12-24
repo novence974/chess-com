@@ -32,16 +32,16 @@ export function loginPage(o: LoginPageOpts): string {
 <meta name="robots" content="noindex, nofollow">
 <title>دخول المدير — شطرنج العرب</title>
 <style>
-  body{font-family:system-ui,sans-serif;margin:0;background:#10131a;color:#e8e6df;line-height:1.9}
+  body{font-family:system-ui,sans-serif;margin:0;background:#16211d;color:#f0eadb;line-height:1.9}
   main{max-width:460px;margin:0 auto;padding:32px 18px 48px}
-  h1{font-size:26px}a{color:#d9b45b}
-  .card{background:#171c28;border:1px solid #333a4a;border-radius:12px;padding:18px;margin:16px 0}
+  h1{font-size:26px}a{color:#d3b078}
+  .card{background:#1d2b26;border:1px solid #3d4f45;border-radius:12px;padding:18px;margin:16px 0}
   label{display:block;margin:10px 0 4px}
-  input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #333a4a;background:#0d1017;color:#e8e6df;font-size:16px}
-  button{padding:10px 18px;margin:8px 4px 8px 0;border:0;border-radius:8px;background:#d9b45b;color:#171106;font-size:16px;font-weight:700;cursor:pointer}
-  button.ghost{background:#232a3b;color:#e8e6df}
+  input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3d4f45;background:#101814;color:#f0eadb;font-size:16px}
+  button{padding:10px 18px;margin:8px 4px 8px 0;border:0;border-radius:8px;background:#d3b078;color:#1d2419;font-size:16px;font-weight:700;cursor:pointer}
+  button.ghost{background:#22332c;color:#f0eadb}
   #msg{font-weight:700;min-height:1.9em}
-  .note{border-inline-start:4px solid #d9b45b;background:#1a1f2b;padding:10px 14px;border-radius:8px}
+  .note{border-inline-start:4px solid #d3b078;background:#1a2822;padding:10px 14px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -209,7 +209,7 @@ export function notActivatedPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>الحسابات غير مفعّلة بعد — شطرنج العرب</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#10131a;color:#e8e6df;line-height:1.9}main{max-width:560px;margin:0 auto;padding:32px 18px}a{color:#d9b45b}</style>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#16211d;color:#f0eadb;line-height:1.9}main{max-width:560px;margin:0 auto;padding:32px 18px}a{color:#d3b078}</style>
 </head>
 <body><main>
 <p><a href="./">← شطرنج العرب</a></p>
