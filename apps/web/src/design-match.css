@@ -104,6 +104,11 @@ html[class] #accountSheet .field input[type=password] {
 html[class] #accountSheet .field input[type=email]:focus,
 html[class] #accountSheet .field input[type=password]:focus { border-color: #C0A483; outline: 1px solid #C0A483; outline-offset: 1px; }
 html[class] #accountSheet .actions > button { min-height: 54px; font-size: 16.5px; padding: 13px 20px; }
+/* buttons can never enter the password field: real flow gap between every row */
+html[class] #accountSheet #acctOut, html[class] #accountSheet #acctIn { display: grid; gap: 18px; }
+html[class] #accountSheet #acctOut[hidden], html[class] #accountSheet #acctIn[hidden] { display: none; }
+html[class] #accountSheet .field, html[class] #accountSheet .actions { position: static; margin: 0; }
+html[class] #accountSheet .actions { margin-top: 2px; }
 @media (max-width: 560px) {
   html[class] #accountSheet { padding: 22px 18px; }
   html[class] #accountSheet .field input[type=email],
