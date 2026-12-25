@@ -29,18 +29,23 @@ async function aesKey(env: TokenEnv): Promise<CryptoKey> {
   if (bytes.length !== 32) throw new Error('bot token key must be 32 bytes base64');
   return crypto.subtle.importKey('raw', bytes as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
-export async function storeBotToken(env: TokenEnv, token: string): Promise<void> {
+export async function encryptToken(env: TokenEnv, token: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource }, await aesKey(env), enc.encode(token));
-  await putSetting(env, 'bot_token_enc', JSON.stringify({ v: 1, iv: b64(iv), data: b64(new Uint8Array(cipher)) }));
+  return JSON.stringify({ v: 1, iv: b64(iv), data: b64(new Uint8Array(cipher)) });
 }
-export async function readBotToken(env: TokenEnv): Promise<string | null> {
-  const raw = await setting(env, 'bot_token_enc');
-  if (!raw) return null;
+export async function decryptToken(env: TokenEnv, raw: string): Promise<string> {
   const stored = JSON.parse(raw) as { iv: string; data: string };
   const plain = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: unb64(stored.iv) as BufferSource }, await aesKey(env), unb64(stored.data) as BufferSource);
   return dec.decode(plain);
+}
+export async function storeBotToken(env: TokenEnv, token: string): Promise<void> {
+  await putSetting(env, 'bot_token_enc', await encryptToken(env, token));
+}
+export async function readBotToken(env: TokenEnv): Promise<string | null> {
+  const raw = await setting(env, 'bot_token_enc');
+  return raw ? decryptToken(env, raw) : null;
 }
 export async function deleteBotToken(env: TokenEnv): Promise<void> {
   await env.DB!.prepare("DELETE FROM settings WHERE key='bot_token_enc'").run();

@@ -12,10 +12,19 @@
 <body class="ledger-doc">
 <main class="bot-dash">
   <header class="bd-head">
-    <h1>لوحة Northna</h1>
+    <h1 id="dashTitle">لوحة Northna</h1>
     <p id="status" role="status">…</p>
     <a href="./">شطرنج العرب ←</a>
   </header>
+
+  <nav class="bd-bots card" aria-label="البوتات">
+    <div id="botsBar" class="bd-bots-bar"></div>
+    <div class="bd-add-bot">
+      <input id="newBotName" type="text" autocomplete="off" placeholder="اسم بوت جديد">
+      <input id="newBotToken" type="password" autocomplete="off" placeholder="توكن Lichess للبوت الجديد (مرة واحدة)">
+      <button id="addBotBtn" type="button" class="primary">＋ إضافة بوت بلوحة خاصة</button>
+    </div>
+  </nav>
 
   <section class="bd-controls card">
     <button id="startBtn" type="button" class="primary big">▶ تشغيل البوت</button>

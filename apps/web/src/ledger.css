@@ -510,3 +510,10 @@ html[class] .sn-user-h small { display: block; line-height: 1.5; overflow-wrap: 
 .bd-now{margin:0 0 10px;padding:10px 12px;background:rgba(103,162,93,.14);border:1px solid rgba(103,162,93,.5);color:#E9DCC6;font-weight:700;font-variant-numeric:tabular-nums}
 .bd-log div{padding:6px 10px;background:rgba(240,230,210,.035);border-inline-start:3px solid #5F4730;color:#E9DCC6}
 @media(max-width:820px){.bd-grid{grid-template-columns:1fr}}
+
+.bd-bots{display:grid;gap:10px}
+.bd-bots-bar{display:flex;gap:8px;flex-wrap:wrap}
+.bot-tab{padding:8px 16px;border:1px solid #5F4730;border-radius:999px;color:#C0A483;text-decoration:none}
+.bot-tab.active{background:#C0A483;color:#16120F;font-weight:700}
+.bd-add-bot{display:flex;gap:8px;flex-wrap:wrap}
+.bd-add-bot input{min-height:48px;padding:8px 14px;flex:1;min-width:180px}

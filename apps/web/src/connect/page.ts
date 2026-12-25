@@ -8,8 +8,10 @@ import {
 } from './bot.js';
 
 const LICHESS = 'https://lichess.org';
-const STORE_KEY = 'arab-chess-bot-settings-v1';
-const BOT_NAME = 'chessarab-bot';
+const BOT_ID = new URLSearchParams(location.search).get('bot') || 'northna';
+const STORE_KEY = `arab-chess-bot-settings-${BOT_ID}`; // per-bot settings, never shared
+let BOT_NAME = 'chessarab-bot'; // Lichess username of THIS bot, from the registry
+let BOT_DISPLAY = 'Northna';
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 let token = '';
@@ -215,15 +217,17 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
           evalPts.length = 0; lastChartMoves = '';
           pushEvalPoint(0, 'بداية المباراة');
           initialFen = String(e.initialFen ?? 'startpos');
-          log(`💬 أرسل تحية الدردشة: "${BOT_GREETING}"`);
-          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch((err) => log(`تعذّر إرسال التحية: ${String(err)}`));
+          const greeting = BOT_GREETING.replace('Northna', BOT_DISPLAY);
+          log(`💬 أرسل تحية الدردشة: "${greeting}"`);
+          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: greeting })).catch((err) => log(`تعذّر إرسال التحية: ${String(err)}`));
           await handleState(e.state as Record<string, unknown>);
         } else if (e.type === 'gameState') {
           await handleState(e);
         } else if (e.type === 'chatLine' && String(e.username ?? '').toLowerCase() !== me.toLowerCase()) {
           log(`💬 دردشة الخصم ${String(e.username ?? '')}: "${String(e.text ?? '')}"`);
-          log(`💬 ردّ البوت بالتحية: "${BOT_GREETING}"`);
-          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch((err) => log(`تعذّر الرد بالدردشة: ${String(err)}`));
+          const greeting = BOT_GREETING.replace('Northna', BOT_DISPLAY);
+          log(`💬 ردّ البوت بالتحية: "${greeting}"`);
+          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: greeting })).catch((err) => log(`تعذّر الرد بالدردشة: ${String(err)}`));
         }
       })().catch((err) => log(`خطأ بالمباراة: ${String(err)}`));
     });
@@ -690,11 +694,34 @@ async function refreshLive(): Promise<void> {
 }
 
 /* ---------- wiring ---------- */
+async function loadBotsBar(): Promise<void> {
+  try {
+    const r = await fetch('/api/admin/bots', { headers: { accept: 'application/json' } });
+    const d = await r.json() as { bots?: Array<{ id: string; name: string; username: string }> };
+    const bar = $('botsBar');
+    bar.replaceChildren(...(d.bots ?? []).map((b) => {
+      const a = document.createElement('a');
+      a.href = `?bot=${encodeURIComponent(b.id)}`;
+      a.textContent = b.username ? `${b.name} (${b.username})` : b.name;
+      a.className = b.id === BOT_ID ? 'bot-tab active' : 'bot-tab';
+      return a;
+    }));
+  } catch { /* bar stays empty */ }
+}
 async function loadToken(): Promise<void> {
   try {
-    const r = await fetch('/api/admin/bot-token', { headers: { accept: 'application/json' } });
-    const d = await r.json() as { stored?: boolean; token?: string };
+    const r = await fetch(`/api/admin/bots?id=${encodeURIComponent(BOT_ID)}`, { headers: { accept: 'application/json' } });
+    const d = await r.json() as { bot?: { name: string; username: string }; token?: string };
     token = d.token ?? '';
+    if (d.bot) {
+      BOT_DISPLAY = d.bot.name;
+      if (d.bot.username) BOT_NAME = d.bot.username;
+      document.title = `لوحة ${BOT_DISPLAY} — شطرنج العرب`;
+      $('dashTitle').textContent = `لوحة ${BOT_DISPLAY}`;
+      const wp = $<HTMLAnchorElement>('watchProfile');
+      wp.textContent = `صفحة ${BOT_DISPLAY} على Lichess`;
+      if (BOT_NAME) wp.href = `${LICHESS}/@/${encodeURIComponent(BOT_NAME)}`;
+    }
   } catch { token = ''; }
   $('tokenPanel').hidden = !!token;
   $('wipeBtn').hidden = !token;
@@ -740,8 +767,8 @@ async function main(): Promise<void> {
   $('saveTokenBtn').addEventListener('click', () => void (async () => {
     const value = $<HTMLInputElement>('token').value.trim();
     if (!value) { status('الصق التوكن أولاً'); return; }
-    const r = await fetch('/api/admin/bot-token', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-ac-request': '1' },
+    const r = await fetch(`/api/admin/bots?id=${encodeURIComponent(BOT_ID)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', 'x-ac-request': '1' },
       body: JSON.stringify({ token: value }),
     });
     $<HTMLInputElement>('token').value = '';
@@ -753,7 +780,7 @@ async function main(): Promise<void> {
   $('wipeBtn').addEventListener('click', () => void (async () => {
     if (!confirm('حذف التوكن من قاعدة البيانات؟')) return;
     stop();
-    await fetch('/api/admin/bot-token', { method: 'DELETE', headers: { 'x-ac-request': '1' } });
+    await fetch(`/api/admin/bots?id=${encodeURIComponent(BOT_ID)}`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-ac-request': '1' }, body: JSON.stringify({ token: '' }) });
     localStorage.removeItem('arab-chess-connect-vault-v1');
     await loadToken();
   })());
@@ -770,6 +797,20 @@ async function main(): Promise<void> {
     if (!(await sendChallenge(name, true, fmt))) await sendChallenge(name, false, fmt);
   })().catch((e) => status(String(e))));
 
+  $('addBotBtn').addEventListener('click', () => void (async () => {
+    const name = $<HTMLInputElement>('newBotName').value.trim();
+    const value = $<HTMLInputElement>('newBotToken').value.trim();
+    if (!name || !value) { status('اكتب اسم البوت الجديد وتوكنه'); return; }
+    const r = await fetch('/api/admin/bots', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-ac-request': '1' },
+      body: JSON.stringify({ name, token: value }),
+    });
+    $<HTMLInputElement>('newBotToken').value = '';
+    const d = await r.json().catch(() => ({})) as { bot?: { id: string; username: string }; error?: string };
+    if (!r.ok || !d.bot) { status(`تعذّرت إضافة البوت: ${d.error ?? r.status}`); return; }
+    location.search = `?bot=${encodeURIComponent(d.bot.id)}`; // its own panel
+  })());
+  await loadBotsBar();
   await loadToken();
   if (token) await checkAccount().catch((e) => log(String(e)));
   status(token ? 'جاهز' : 'احفظ التوكن مرة واحدة');
