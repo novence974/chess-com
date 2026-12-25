@@ -13,7 +13,7 @@ const enc=new TextEncoder();
 const b64=(b:ArrayBuffer|Uint8Array)=>{const u=b instanceof Uint8Array?b:new Uint8Array(b);let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const unb64=(s:string)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 export async function sha256(s:string){return b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
-const ITER=310_000;
+const ITER=100_000;
 export async function hashPassword(pw:string,salt=crypto.getRandomValues(new Uint8Array(16)),iter=ITER){
  const key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},key,256);
