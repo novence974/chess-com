@@ -34,7 +34,7 @@ export function canAccept(c: ChallengeLike, inLiveGame: boolean): boolean {
 export const OWNER_LIMIT_SEC = 60;
 export const OWNER_INC_SEC = 0;
 /** Wait this long for a challenged bot to accept, then search again. */
-export const ACCEPT_WAIT_MS = 5_000;
+export const ACCEPT_WAIT_MS = 20_000;
 /** Search (scan online bots / pending challenges) every 10 seconds.
  * This is only scanning; outgoing challenges still respect
  * CHALLENGE_GAP_MS so Lichess 429 limits are never crossed. */
@@ -78,9 +78,12 @@ export function sideToMove(initialFen: string, moves: string): 'white' | 'black'
 
 /** Engine think time from the remaining clock: a safe slice, capped. */
 export function movetimeMs(remainingMs: number, incMs: number): number {
-  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 200;
-  const slice = remainingMs / 30 + incMs * 0.8;
-  return Math.max(1, Math.round(Math.min(200, slice, remainingMs * 0.4)));
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 50;
+  // 1+0 flag losses: think in a small slice and never spend a large
+  // share of a short clock; network latency needs the reserve.
+  const cap = remainingMs < 5_000 ? 50 : remainingMs < 15_000 ? 100 : 200;
+  const slice = remainingMs / 40 + incMs * 0.8;
+  return Math.max(1, Math.round(Math.min(cap, slice, remainingMs * 0.2)));
 }
 
 /* ---------- auto-matchmaking against online bots ---------- */
@@ -119,28 +122,36 @@ export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
   return bots;
 }
 
-export const OPPONENT_RATING_MIN = 2600;
-export const OPPONENT_RATING_MAX = 3800;
-
 /**
- * Order online bots for challenging, strongest first — but only bots with
- * an established rating in this speed. Provisional ratings are fake:
- * odds-only bots (e.g. LeelaKnightOdds, bullet 3630 with 0 games) top a
- * naive strongest-first list yet decline every standard challenge, which
- * is why our challenges kept being refused while other bots played game
- * after game. Established bots first (strongest first), then provisional
- * bots that have at least played, nearest rating first.
+ * Order online bots for challenging: a RANDOM opponent inside a rating
+ * band near ours (owner-approved 2026-12-25), reshuffled every search
+ * so we never burn the one-challenge-per-65s slot on the same strongest
+ * bot that keeps declining. Only bots that have actually played are
+ * eligible: provisional ratings are fake (odds-only bots, e.g.
+ * LeelaKnightOdds bullet 3630 with 0 games, decline every standard
+ * challenge). Established near-band bots first (shuffled), then the
+ * rest of the established pool (shuffled), provisional last.
  */
 export function rankBots(
   bots: OnlineBot[], me: string, myRating: number, exclude: ReadonlySet<string>,
+  rng: () => number = Math.random,
 ): OnlineBot[] {
   const mine = me.toLowerCase();
   const pool = bots.filter((b) => b.username.toLowerCase() !== mine
     && !exclude.has(b.username.toLowerCase()) && b.games > 0);
-  const established = pool.filter((b) => !b.prov).sort((a, b) => b.rating - a.rating);
-  const provisional = pool.filter((b) => b.prov)
-    .sort((a, b) => Math.abs(a.rating - myRating) - Math.abs(b.rating - myRating));
-  return [...established, ...provisional];
+  const shuffle = (xs: OnlineBot[]) => {
+    const a = [...xs];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j]!, a[i]!];
+    }
+    return a;
+  };
+  const established = pool.filter((b) => !b.prov);
+  const near = established.filter((b) => b.rating >= myRating - 350 && b.rating <= myRating + 450);
+  const far = established.filter((b) => !near.includes(b));
+  const provisional = pool.filter((b) => b.prov);
+  return [...shuffle(near), ...shuffle(far), ...shuffle(provisional)];
 }
 
 /** Arabic one-line description of an incoming/outgoing challenge. */

@@ -59,10 +59,11 @@ test('online bots parse and rank all bots, strongest first', () => {
   ].join('\n');
   const bots = parseOnlineBots(nd, 'blitz');
   assert.equal(bots.length, 8);
-  const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']));
-  // Established strongest first; odds bots with 0 games (fake rating) never
-  // challenged; provisional bots that played come last.
-  assert.deepEqual(ranked.map((b) => b.username), ['OverBot', 'MaxBot', 'MinBot', 'LowBot', 'ProvBot']);
+  const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']), () => 0.999);
+  // Random opponent near our rating first (band 2132-2932), then far
+  // established, provisional last; odds bots with 0 games never challenged.
+  assert.deepEqual(ranked.map((b) => b.username), ['LowBot', 'MinBot', 'MaxBot', 'OverBot', 'ProvBot']);
+  assert.ok(!ranked.some((b) => b.username === 'LeelaKnightOdds'));
   assert.match(challengeText({ id: 'x', rated: true, variant: { key: 'standard' }, speed: 'bullet',
     timeControl: { type: 'clock', limit: 60 }, challenger: { name: 'SomeBot', rating: 2500 } }),
     /SomeBot \(2500\).*مصنّفة/);
@@ -86,7 +87,9 @@ test('side to move and movetime stay sane', () => {
   assert.ok(movetimeMs(180_000, 2000) <= 200);
   assert.ok(movetimeMs(3_000, 0) <= 200);
   assert.ok(movetimeMs(300, 0) < 200);
-  assert.equal(movetimeMs(0, 0), 200);
+  assert.equal(movetimeMs(0, 0), 50);
+  assert.ok(movetimeMs(4_000, 0) <= 50, 'short clock thinks fast');
+  assert.ok(movetimeMs(60_000, 0) <= 200);
 });
 
 test('live chart helpers: material balance and engine score parsing', () => {
@@ -126,7 +129,7 @@ test('challenge pacing follows Lichess rate-limit guidance', () => {
 test('owner clock and search rhythm', () => {
   assert.equal(OWNER_LIMIT_SEC, 60);
   assert.equal(OWNER_INC_SEC, 0);
-  assert.equal(ACCEPT_WAIT_MS, 5_000);
+  assert.equal(ACCEPT_WAIT_MS, 20_000);
   assert.equal(SEARCH_EVERY_MS, 10_000);
   assert.ok(CHALLENGE_GAP_MS > 60_000, 'outgoing gap still respects Lichess');
   assert.match(BOT_GREETING, /Hello! I am Northna/);

@@ -302,8 +302,8 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
   }
   const ch = (res.challenge ?? res) as { id?: string };
   const id = String(ch.id ?? '');
-  log(`📤 أرسل تحدياً إلى ${username} — ${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'} · رقم التحدي ${id || '؟'} · ينتظر القبول ٥ ثوانٍ`);
-  now(`أرسل تحدياً إلى ${username} وينتظر قبوله (٥ ثوانٍ)`);
+  log(`📤 أرسل تحدياً إلى ${username} — ${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'} · رقم التحدي ${id || '؟'} · ينتظر القبول ٢٠ ثانية`);
+  now(`أرسل تحدياً إلى ${username} وينتظر قبوله (٢٠ ثانية)`);
   if (!id) return false;
   const outcome = await new Promise<'accepted' | 'declined' | 'timeout'>((resolve) => {
     pending = { id, resolve };
@@ -312,7 +312,7 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
   if (outcome === 'accepted') log(`✅ قبل ${username} التحدي — تبدأ المباراة`);
   if (outcome === 'declined') log(`❌ انتهى تحدي ${username} بالرفض أو الإلغاء (التفاصيل في حدث Lichess أعلاه)`);
   if (outcome === 'timeout' && running) {
-    log(`⏳ لم يرد ${username} خلال ٥ ثوانٍ — يسحب التحدي ${id} الآن`);
+    log(`⏳ لم يرد ${username} خلال ٢٠ ثانية — يسحب التحدي ${id} الآن`);
     await apiJson(`/api/challenge/${id}/cancel`, form({}))
       .then(() => log(`↩️ سُحب تحدي ${username} بنجاح ونبحث من جديد`))
       .catch((err) => log(`تعذّر سحب تحدي ${username}: ${String(err)}`));
@@ -418,7 +418,7 @@ async function matchmake(): Promise<void> {
         const ranked = eligible.slice(0, 8);
         const skippedFake = bots.filter((b) => b.games === 0).length;
         log(`🔎 بحث (${fmt.label}): ${bots.length} بوتاً متصلاً · مؤهل ${eligible.length} · استُبعد ${skippedFake} بتصنيف وهمي بلا مباريات (بوتات أفضلية ترفض القياسي) · جرّبنا مؤخراً ${exclude.size}`);
-        log(`🎯 أول المرشحين: ${ranked.map((b) => `${b.username} (${b.rating}${b.prov ? ' مؤقت' : ''}، ${b.games} مباراة)`).join('، ') || 'لا أحد'}`);
+        log(`🎯 خصوم عشوائيون قريبون من تصنيفنا: ${ranked.map((b) => `${b.username} (${b.rating}${b.prov ? ' مؤقت' : ''}، ${b.games} مباراة)`).join('، ') || 'لا أحد'}`);
         for (const bot of ranked) {
           if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           triedBots.set(bot.username.toLowerCase(), Date.now());
@@ -448,7 +448,7 @@ async function start(): Promise<void> {
   $('stopBtn').hidden = false;
   status('البوت شغال ✅');
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
-  log('▶️ بدأ البوت: بحث كل ١٠ ثوانٍ · انتظار قبول ٥ ثوانٍ · الوقت 1+0 ثابت · يقبل الواردة القياسية · لا تحدي ثانٍ أثناء مباراة');
+  log('▶️ بدأ البوت: بحث كل ١٠ ثوانٍ · انتظار قبول ٢٠ ثانية · الوقت 1+0 ثابت · يقبل الواردة القياسية · لا تحدي ثانٍ أثناء مباراة');
   now('بدأ البوت — يفتح بث أحداث Lichess ويبدأ البحث');
   void matchmake();
   let streamFailStreak = 0;
