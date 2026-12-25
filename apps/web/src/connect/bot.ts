@@ -41,7 +41,7 @@ export const ACCEPT_WAIT_MS = 5_000;
 export const SEARCH_EVERY_MS = 10_000;
 
 /** English self-introduction sent in the game chat. */
-export const BOT_GREETING = 'Hello! I am Arab Chess bot. Good luck, have fun!';
+export const BOT_GREETING = 'Hello! I am Northna. Good luck, have fun!';
 
 export interface MatchFormat {
   label: string; speed: Speed | 'correspondence';

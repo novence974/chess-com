@@ -129,5 +129,5 @@ test('owner clock and search rhythm', () => {
   assert.equal(ACCEPT_WAIT_MS, 5_000);
   assert.equal(SEARCH_EVERY_MS, 10_000);
   assert.ok(CHALLENGE_GAP_MS > 60_000, 'outgoing gap still respects Lichess');
-  assert.match(BOT_GREETING, /Hello! I am Arab Chess bot/);
+  assert.match(BOT_GREETING, /Hello! I am Northna/);
 });
