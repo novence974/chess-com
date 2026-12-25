@@ -24,7 +24,7 @@ export default defineConfig({
     modulePreload: { polyfill: false, resolveDependencies: () => [] },
     // Pages: the game app, the player page (سجل اللاعبين), the owner connect page and the
     // admin page (both withheld server-side by Pages Functions until an admin signs in).
-    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), player: fileURLToPath(new URL('./player.html', import.meta.url)), connect: fileURLToPath(new URL('./connect.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)) } },
+    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), player: fileURLToPath(new URL('./player.html', import.meta.url)), connect: fileURLToPath(new URL('./connect.html', import.meta.url)), novence: fileURLToPath(new URL('./novence.html', import.meta.url)) } },
   },
   server: { port: 5173 },
 });

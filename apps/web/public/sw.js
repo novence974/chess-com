@@ -2,18 +2,17 @@
 // Hashed build assets are cache-first; packs, engine and fonts are stale-while-revalidate;
 // the page itself is network-first so updates arrive on the next launch.
 // Caching is always best-effort: a cache failure must never fail the request itself.
-// Owner/admin pages and any URL carrying an auth code or token are NEVER cached:
-// /connect and /admin are gated server-side (or by the owner lock), and an OAuth
-// return URL must not leave its code sitting in Cache Storage.
-const CACHE = 'arab-chess-v16';
+// Only public pages are cached. Any other page, and any URL carrying a code
+// or token, goes straight to the network and never sits in Cache Storage.
+const CACHE = 'arab-chess-v17';
 const SHELL = ['./', './index.html', './player.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 const cacheable = (req) => {
   try {
     const url = new URL(req.url);
-    if (/\/(connect|admin)(\.html)?$/.test(url.pathname)) return false;
+    if (req.mode === 'navigate' && !/^\/(index|player|privacy)?(\.html)?$/.test(url.pathname)) return false;
     if (/\/api\//.test(url.pathname)) return false;
-    for (const k of ['code', 'token', 'access_token', 'refresh_token']) {
+    for (const k of ['k', 'code', 'token', 'access_token', 'refresh_token']) {
       if (url.searchParams.has(k)) return false;
     }
     return true;
@@ -73,10 +72,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-  // Gated owner/admin pages and API calls go straight to the network:
+  // Non-public pages and API calls go straight to the network:
   // never cached, never answered with an offline fallback page.
   if (url.origin === location.origin
-    && (/\/(connect|admin)(\.html)?$/.test(url.pathname) || /\/api\//.test(url.pathname))) return;
+    && ((req.mode === 'navigate' && !/^\/(index|player|privacy)?(\.html)?$/.test(url.pathname)) || /\/api\//.test(url.pathname))) return;
   // Last-resort guard: if a strategy ever rejects, fall back to the plain network
   // request instead of surfacing ERR_FAILED to the page.
   const guard = (p) => e.respondWith(Promise.resolve(p).catch(() => fetch(req)));

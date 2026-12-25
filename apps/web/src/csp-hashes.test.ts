@@ -16,7 +16,7 @@ const headers = readFileSync(join(webRoot, 'public/_headers'), 'utf8');
 
 const hash = (body: string) => 'sha256-' + createHash('sha256').update(body).digest('base64');
 
-for (const file of ['index.html', 'player.html', 'admin.html', 'connect.html', 'public/404.html', 'public/privacy.html']) {
+for (const file of ['index.html', 'player.html', 'novence.html', 'connect.html', 'public/404.html', 'public/privacy.html']) {
   test(`CSP hashes cover every inline block in ${file}`, () => {
     const html = readFileSync(join(webRoot, file), 'utf8');
     for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {

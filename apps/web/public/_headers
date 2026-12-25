@@ -13,7 +13,7 @@
 #   spawns its decode worker from a blob URL. The engine worker itself is
 #   a same-origin file.
 # - style-src has no 'unsafe-inline': the two inline <style> blocks
-#   (404.html, admin.html) are allowed by hash. style-src-attr stays
+#   (404.html, novence.html) are allowed by hash. style-src-attr stays
 #   'unsafe-inline' because UI code sets element styles at runtime.
 # - connect-src blob: is for the generated studio HDR environment texture
 #   (Babylon fetches the blob URL). Supabase is pinned to the exact
@@ -50,10 +50,6 @@
 /player
   Cache-Control: no-cache
 /connect
-  Cache-Control: no-cache, no-store
-/admin
-  Cache-Control: no-cache, no-store
-/admin.html
   Cache-Control: no-cache, no-store
 /connect.html
   Cache-Control: no-cache, no-store

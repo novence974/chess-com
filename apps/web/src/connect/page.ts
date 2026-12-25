@@ -430,7 +430,7 @@ async function adminGate(): Promise<boolean> {
     h.textContent = 'هذه الصفحة لمدير الموقع فقط';
     const p = document.createElement('p');
     const a = document.createElement('a');
-    a.href = '/admin';
+    a.href = '/novence';
     a.textContent = 'تسجيل دخول المدير';
     p.append(a);
     main.append(h, p);

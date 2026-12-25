@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="skin-ledger">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شطرنج العرب</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16120F">
+<link rel="stylesheet" href="./src/fonts.css" />
+  <link rel="stylesheet" href="./src/ledger.css">
+</head>
+<body class="ledger-doc">
+<main>
+  <p><a href="./">← شطرنج العرب</a> · <a href="./connect">اربط محركك (البوت)</a></p>
+  <h1>لوحة التحكم</h1>
+  <p id="status" role="status">جارٍ التحميل…</p>
+  <p>
+    <button id="refreshBtn" type="button">تحديث</button>
+    <button id="signOutBtn" type="button" class="ghost">تسجيل الخروج</button>
+  </p>
+
+  <section class="card">
+    <h2>الحسابات</h2>
+    <div id="profiles"></div>
+  </section>
+  <section class="card">
+    <h2>أحدث سجلات اللاعبين</h2>
+    <div id="records"></div>
+  </section>
+  <section class="card">
+    <h2>أحدث مباريات الحسابات</h2>
+    <div id="games"></div>
+  </section>
+  <section class="card">
+    <h2>بطاقات الأخطاء المستحقة</h2>
+    <div id="mistakes"></div>
+  </section>
+
+</main>
+<script type="module" src="./src/admin/main.ts"></script>
+</body>
+</html>

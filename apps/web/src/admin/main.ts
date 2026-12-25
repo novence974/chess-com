@@ -1,5 +1,5 @@
 /**
- * /admin dashboard. The HTML itself is withheld by the Pages Functions
+ * Private dashboard. The HTML itself is withheld by the Pages Functions
  * middleware until an admin session is verified server-side; this script
  * only renders what /api/admin/overview returns (also admin-gated, RLS
  * enforced). On a static host without Functions it shows why it is empty.
@@ -85,6 +85,6 @@ async function load(): Promise<void> {
 $('refreshBtn').addEventListener('click', () => void load());
 $('signOutBtn').addEventListener('click', () => void (async () => {
   await fetch('/api/session', { method: 'DELETE', headers: { 'x-ac-request': '1' } }).catch(() => undefined);
-  location.replace('/admin');
+  location.replace('/novence');
 })());
 void load();

@@ -1,4 +1,4 @@
-import {clientKey,createSession,csrfOk,hashPassword,json,normalizeEmail,rateLimit,sessionCookie,sha256,validEmail,verifyPassword,type Env} from './guard.ts';
+import {clientKey,createSession,csrfOk,hashPassword,json,normalizeEmail,rateLimit,sessionCookie,sha256Hex,validEmail,verifyPassword,type Env} from './guard.ts';
 async function body(r:Request){const t=await r.text();if(t.length>8192)throw new Error('large');return JSON.parse(t);}
 const fail=(code:string,status:number)=>json({error:code},status);
 export async function register(ctx:{request:Request;env:Env}){
@@ -14,7 +14,7 @@ export async function register(ctx:{request:Request;env:Env}){
  if(email===adminEmail){
    const setupHash=(await db.prepare("SELECT value FROM settings WHERE key='admin_setup_hash'").first<any>())?.value;
    const code=typeof b?.setupCode==='string'?b.setupCode.trim().toUpperCase():'';
-   if(!setupHash||await sha256(code)!==setupHash)return fail('admin_setup_required',403);
+   if(!setupHash||await sha256Hex(code)!==setupHash.toLowerCase())return fail('admin_setup_required',403);
    role='admin';
  }
  const existing=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();

@@ -76,7 +76,7 @@ Pages Functions (صفحة دخول المدير) تحمل رؤوسها الخا�
 - **لا `'unsafe-inline'` في `script-src` ولا `style-src`**: السكربت
   المضمّن الوحيد (ثيم ما قبل الرسم في `index.html`) ومعالج `onload`
   الوحيد (تحميل الخط) وكتلتا `<style>` المضمّنتان (`404.html` و
-  `admin.html`) مسموحة ببصمة `sha256` دقيقة لنصها. أي سكربت مضمّن آخر
+  `novence.html`) مسموحة ببصمة `sha256` دقيقة لنصها. أي سكربت مضمّن آخر
   يُرفض. ⚠️ إن تغيّر نص أي منها (حتى لون واحد) يجب تحديث البصمة في
   `_headers` و`vercel.json` وإلا توقف الثيم/تبديل الخط/ستايل الصفحة
   (الموقع نفسه يبقى يعمل). أمر إعادة الحساب أسفل هذا القسم.
@@ -109,7 +109,7 @@ Pages Functions (صفحة دخول المدير) تحمل رؤوسها الخا�
   حالياً: عند نشره أضف نطاقه الدقيق `wss://<host>` إلى `connect-src`،
   ولا تضف `wss:` وحدها أبداً (تفتح أي خادم).
 
-الأفضل مستقبلاً نقل ستايل `admin.html` إلى ملف CSS خارجي (كما حدث مع
+الأفضل مستقبلاً نقل ستايل `novence.html` إلى ملف CSS خارجي (كما حدث مع
 `connect.html`) فلا تبقى بصمة هشّة تتغير مع كل تعديل تصميم.
 
 إعادة حساب البصمات بعد أي تغيير في النصوص المضمّنة. ⚠️ احسبها من
@@ -122,7 +122,7 @@ python3 - <<'PY'
 import re, hashlib, base64
 def h(s): return 'sha256-' + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()
 for p in ['apps/web/dist/index.html', 'apps/web/dist/player.html',
-          'apps/web/dist/connect.html', 'apps/web/dist/admin.html',
+          'apps/web/dist/connect.html', 'apps/web/dist/novence.html',
           'apps/web/dist/404.html']:
     t = open(p).read()
     for m in re.finditer(r'<script>(.*?)</script>', t, re.S): print(p, 'script', h(m.group(1)))
@@ -133,7 +133,7 @@ PY
 
 ### عامل الخدمة (Service Worker)
 
-`sw.js` لا يخزّن أبداً: صفحتي `/connect` و`/admin`، أي `/api/`، وأي
+`sw.js` لا يخزّن أبداً: الصفحات الخاصة و`/connect`، أي `/api/`، وأي
 رابط يحمل `code` أو `token` (روابط عودة OAuth). صفحتا المالك/المدير
 تذهبان للشبكة مباشرة، فلا تُقدَّم نسخة مخزنة ولا صفحة بديلة عند انقطاع
 الشبكة. بقية الموقع يعمل دون اتصال كما كان.
@@ -175,7 +175,7 @@ site code are open source (MIT); the published JS under `/assets/` is
 fetchable by direct URL. What is actually protected, in independent
 layers: the bot token (AES-GCM-encrypted on the owner's device only,
 behind the owner password and, once accounts are activated, a server-side
-admin gate on `/connect` and `/admin`); account data (Supabase row-level
+gate on private pages and `/connect`); account data (Supabase row-level
 security — each user sees only their own rows, and clients cannot grant
 themselves the `admin` role); and the admin session (HttpOnly cookies).
 The Supabase anon/publishable key is public by design; `service_role`
@@ -218,7 +218,7 @@ texture), Google Fonts hosts, and `https://*.supabase.co` until the
 project exists — narrow it to the exact project host after activation
 (see [ACCOUNTS.md](ACCOUNTS.md)). The optional game server is not in
 `connect-src`; add its exact `wss://` host when deployed, never a bare
-`wss:`. The service worker never caches `/connect`, `/admin`, `/api/`,
+`wss:`. The service worker never caches private pages, `/connect`, `/api/`,
 or URLs carrying an auth code/token.
 
 Dependency audit (2026-12-24): `npm audit` was blocked in the checking

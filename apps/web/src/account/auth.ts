@@ -24,7 +24,7 @@ export function authErrorText(e:unknown):string{const c=e instanceof AuthError?e
  if(c==='invalid_credentials')return'البريد أو كلمة المرور غير صحيحة.';
  if(c==='user_already_exists')return'هذا البريد مسجّل من قبل؛ سجّل الدخول.';
  if(c==='weak_password')return'كلمة المرور ١٠ أحرف على الأقل.';
- if(c==='admin_setup_required')return'هذا بريد المدير؛ اكتب رمز تفعيل المدير الصحيح.';
+ if(c==='admin_setup_required')return'تعذّر إنشاء الحساب بهذا البريد.';
  if(c==='locked'||c==='rate-limited'||c==='http-429')return'محاولات كثيرة. انتظر ١٥ دقيقة ثم حاول.';
  if(c==='email_address_invalid')return'البريد الإلكتروني غير صالح.';
  return'تعذّر تسجيل الدخول. حاول مرة أخرى.';}

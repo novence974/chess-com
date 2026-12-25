@@ -13,6 +13,7 @@ const enc=new TextEncoder();
 const b64=(b:ArrayBuffer|Uint8Array)=>{const u=b instanceof Uint8Array?b:new Uint8Array(b);let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const unb64=(s:string)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 export async function sha256(s:string){return b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
+export async function sha256Hex(s:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 const ITER=100_000;
 export async function hashPassword(pw:string,salt=crypto.getRandomValues(new Uint8Array(16)),iter=ITER){
  const key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
@@ -46,6 +47,6 @@ export function rateLimit(key:string,limit:number,windowMs:number,now=Date.now()
 export const clientKey=(r:Request,scope:string)=>`${scope}:${r.headers.get('cf-connecting-ip')??'local'}`;
 export function csrfOk(r:Request){if(r.headers.get('x-ac-request')!=='1')return false;const o=r.headers.get('origin');if(!o)return true;try{return new URL(o).host===new URL(r.url).host;}catch{return false;}}
 export function json(body:unknown,status=200,setCookies:string[]=[]){const h=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','strict-transport-security':'max-age=31536000; includeSubDomains','referrer-policy':'strict-origin-when-cross-origin','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','x-frame-options':'DENY'});for(const c of setCookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h});}
-export function gatedKind(pathname:string):'admin'|'connect'|'admin-api'|null{const p=pathname.replace(/\/+$/,'')||'/';if(p==='/admin'||p==='/admin.html')return'admin';if(p==='/connect'||p==='/connect.html')return'connect';if(p.startsWith('/api/admin/'))return'admin-api';return null;}
+export function gatedKind(pathname:string):'admin'|'connect'|'admin-api'|'gone'|null{const p=pathname.replace(/\/+$/,'')||'/';if(p==='/novence'||p==='/novence.html')return'admin';if(p==='/admin'||p==='/admin.html')return'gone';if(p==='/connect'||p==='/connect.html')return'connect';if(p.startsWith('/api/admin/'))return'admin-api';return null;}
 export const normalizeEmail=(e:unknown)=>typeof e==='string'?e.trim().toLowerCase():'';
 export const validEmail=(e:string)=>/^\S+@\S+\.\S+$/.test(e)&&e.length<=254;

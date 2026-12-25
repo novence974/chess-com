@@ -6,7 +6,7 @@
 
 - تسجيل الدخول خاص بالموقع في Cloudflare D1 المجاني، بلا Supabase Auth وبلا رسائل بريد؛ كلمات المرور مجزأة والجلسات HttpOnly.
 - التسجيل والدخول بالبريد وكلمة المرور ورمز البريد وGoogle، وGoogle منشور للإنتاج لكل المستخدمين.
-- صفحة المدير `/admin` وصفحة ربط البوت `/connect` محميتان من الخادم: الزائر يرى صفحة الدخول (401)، والمستخدم العادي يُرفض (403)، والمدير فقط يدخل.
+- الصفحات الخاصة وصفحة ربط البوت `/connect` محمية من الخادم: الزائر يرى صفحة الدخول (401)، والمستخدم العادي يُرفض (403)، والمدير فقط يدخل.
 - صفحة خصوصية عربية أولًا وإنجليزية كاملة على `/privacy`.
 
 ## الأمان
@@ -57,7 +57,7 @@ A record of what was built and published live as of 2026-12-25, and what remains
 
 - Sign-in is site-owned in free Cloudflare D1, with no Supabase Auth and no email messages; passwords are hashed and sessions are HttpOnly.
 - Sign-up and sign-in by email/password, email code and Google; Google OAuth is in production for everyone.
-- `/admin` and the bot connect page `/connect` are server-guarded: visitors get the login page (401), ordinary users are refused (403), only the admin enters.
+- Private pages and the bot connect page `/connect` are server-guarded: visitors get the login page (401), ordinary users are refused (403), only the admin enters.
 - Arabic-first, fully English privacy page at `/privacy`.
 
 ## Security
