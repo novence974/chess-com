@@ -1,7 +1,8 @@
 /** /connect — owner-only bot dashboard. Token encrypted in D1, never shown. */
 import {
   canAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
-  declineText, cancelText, matchFormats, type ChallengeLike, type MatchFormat,
+  declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
+  type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
 const LICHESS = 'https://lichess.org';
@@ -25,6 +26,15 @@ let onlineCache = { at: 0, text: '' }; // one /api/bot/online fetch reused for e
 let rateLimitedUntil = 0; // Lichess 429: stop challenging until this epoch ms
 let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void } | null = null;
 let aiAuto = true; // Lichess AI level 8: automatic, repeats after every game
+/* live chart state */
+type ChartPoint = { t: number; v: number; label: string };
+let chartMode: 'eval' | 'rating' = 'eval';
+const evalPts: ChartPoint[] = [];   // pawns, bot perspective, one per move
+const ratingPts: ChartPoint[] = []; // seeded from history, appended live
+let ratingName = '';
+let livePerspective: 'white' | 'black' = 'white';
+let lastChartMoves = '';
+let chartPulse = false;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const autoMatchOn = (): boolean => settings.autoMatch !== false;
@@ -75,6 +85,8 @@ async function checkAccount(): Promise<void> {
 
 /* ---------- engine worker (UCI over postMessage) ---------- */
 class Engine {
+  /** Last search score in centipawns, from the bot's side (it is to move). */
+  lastScoreCp: number | null = null;
   private w: Worker | null = null;
   private waiters: Array<{ pred: (l: string) => boolean; resolve: (l: string) => void }> = [];
   private queue: Promise<unknown> = Promise.resolve();
@@ -86,6 +98,8 @@ class Engine {
     this.w = w;
     w.onmessage = (e: MessageEvent) => {
       const line = String(e.data);
+      const score = parseEngineScore(line);
+      if (score !== null) this.lastScoreCp = score;
       this.waiters = this.waiters.filter(({ pred, resolve }) => (pred(line) ? (resolve(line), false) : true));
     };
     await this.cmd('uci', (l) => l === 'uciok');
@@ -151,6 +165,9 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
           if (e.speed !== 'correspondence') realtimeGames.add(gameId);
           const white = e.white as { id?: string } | undefined;
           myColor = white?.id?.toLowerCase() === me.toLowerCase() ? 'white' : 'black';
+          livePerspective = myColor;
+          evalPts.length = 0; lastChartMoves = '';
+          pushEvalPoint(0, 'بداية المباراة');
           initialFen = String(e.initialFen ?? 'startpos');
           await handleState(e.state as Record<string, unknown>);
         } else if (e.type === 'gameState') {
@@ -182,6 +199,10 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
     const remaining = Number(myColor === 'white' ? state.wtime : state.btime);
     const inc = Number(myColor === 'white' ? state.winc : state.binc) || 0;
     const best = await engine.bestMove(initialFen, moves, movetimeMs(remaining, inc));
+    if (engine.lastScoreCp !== null) {
+      pushEvalPoint(Math.max(-15, Math.min(15, engine.lastScoreCp / 100)),
+        `تقييم المحرك ${best}`);
+    }
     if (!best || best === '(none)' || !running) return;
     await apiJson(`/api/bot/game/${gameId}/move/${best}`, form({}));
     log(`لعب المحرك ${best} في ${gameId}`);
@@ -399,6 +420,13 @@ function renderBoard(initialFen: string, moves: string): void {
   for (const m of moves.trim().split(/\s+/).filter(Boolean)) applyUci(board, m);
   paintBoard(board);
   $('liveMoves').textContent = moves;
+  if (moves && moves !== lastChartMoves) {
+    lastChartMoves = moves;
+    const rows: string[] = [];
+    for (let r = 0; r < 8; r++) rows.push(board.slice(r * 8, r * 8 + 8).join('') || '8');
+    pushEvalPoint(materialBalance(rows.join('/'), livePerspective),
+      `فارق القطع بعد ${moves.trim().split(/\s+/).length} نقلة`);
+  }
 }
 async function refreshStats(): Promise<void> {
   try {
@@ -414,29 +442,93 @@ async function refreshStats(): Promise<void> {
       cell('يلعب الآن', u?.playing ? 'نعم' : 'لا'),
       ...['bullet','blitz','rapid','classical'].map((k) => cell(k, perfs[k]?.rating)),
     ].join('');
+    const live = ['blitz', 'bullet', 'rapid', 'classical']
+      .map((k) => [k, perfs[k]?.rating] as const).find(([, v]) => typeof v === 'number');
+    if (live && ratingPts[ratingPts.length - 1]?.v !== live[1]) {
+      ratingName = ratingName || live[0];
+      ratingPts.push({ t: Date.now(), v: live[1] as number, label: 'الآن' });
+      if (chartMode === 'rating') drawChart();
+    }
   } catch { /* next tick */ }
 }
-async function refreshChart(): Promise<void> {
+function pushEvalPoint(v: number, label: string): void {
+  evalPts.push({ t: Date.now(), v, label });
+  if (evalPts.length > 400) evalPts.shift();
+  if (chartMode === 'eval') drawChart();
+}
+
+/** Real-time chart: redrawn on every move/eval and ticked every second. */
+function drawChart(): void {
+  const canvas = $<HTMLCanvasElement>('chart');
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  const W = canvas.width; const H = canvas.height;
+  const pts = chartMode === 'eval' ? evalPts : ratingPts;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#16120F'; ctx.fillRect(0, 0, W, H);
+  const badge = $('chartLive');
+  if (badge) badge.textContent = `● مباشر ${new Date().toLocaleTimeString()}`;
+  if (pts.length === 0) {
+    ctx.fillStyle = '#C0A483'; ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(chartMode === 'eval'
+      ? 'بانتظار مباراة… يظهر التقييم هنا مع كل نقلة مباشرة'
+      : 'لا بيانات تصنيف بعد', W / 2, H / 2);
+    $('chartInfo').textContent = chartMode === 'eval'
+      ? 'الرسم يتحرك لحظيًا أثناء المباراة: تقييم المحرك وفارق القطع من جهة البوت'
+      : '';
+    return;
+  }
+  const vals = pts.map((p) => p.v);
+  let min = Math.min(...vals); let max = Math.max(...vals);
+  if (chartMode === 'eval') { min = Math.min(min, -1); max = Math.max(max, 1); }
+  const pad = Math.max((max - min) * 0.15, chartMode === 'eval' ? 0.5 : 10);
+  min -= pad; max += pad;
+  const X = (i: number) => pts.length === 1 ? W / 2 : 44 + i / (pts.length - 1) * (W - 64);
+  const Y = (v: number) => H - 28 - (v - min) / (max - min) * (H - 56);
+  // grid + axis labels
+  ctx.strokeStyle = 'rgba(95,71,48,.55)'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#C0A483'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+  for (let i = 0; i <= 4; i++) {
+    const v = min + (max - min) * i / 4; const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(44, y); ctx.lineTo(W - 20, y); ctx.stroke();
+    ctx.fillText(chartMode === 'eval' ? v.toFixed(1) : String(Math.round(v)), 4, y + 4);
+  }
+  // zero line for eval
+  if (chartMode === 'eval' && min < 0 && max > 0) {
+    ctx.strokeStyle = '#67A25D'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(44, Y(0)); ctx.lineTo(W - 20, Y(0)); ctx.stroke();
+  }
+  // area + line
+  const last = pts[pts.length - 1]!;
+  ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p.v)) : ctx.moveTo(X(i), Y(p.v)));
+  ctx.strokeStyle = '#C0A483'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.lineTo(X(pts.length - 1), H - 28); ctx.lineTo(X(0), H - 28); ctx.closePath();
+  ctx.fillStyle = last.v >= (chartMode === 'eval' ? 0 : vals[0]!)
+    ? 'rgba(103,162,93,.20)' : 'rgba(192,164,131,.14)';
+  ctx.fill();
+  // pulsing last point
+  ctx.beginPath();
+  ctx.arc(X(pts.length - 1), Y(last.v), chartPulse ? 8 : 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#67A25D'; ctx.fill();
+  ctx.strokeStyle = '#E9DCC6'; ctx.lineWidth = 2; ctx.stroke();
+  const fmt = (v: number) => chartMode === 'eval' ? `${v >= 0 ? '+' : ''}${v.toFixed(1)}` : String(Math.round(v));
+  $('chartInfo').textContent = chartMode === 'eval'
+    ? `الآن ${fmt(last.v)} · ${last.label} · ${pts.length} نقطة · الأعلى ${fmt(Math.max(...vals))} · الأدنى ${fmt(Math.min(...vals))}`
+    : `${ratingName}: الآن ${fmt(last.v)} · الأدنى ${fmt(Math.min(...vals))} · الأعلى ${fmt(Math.max(...vals))} · يتحدث كل ٥ ثوانٍ`;
+}
+
+async function seedRatingChart(): Promise<void> {
   try {
     const data = await fetch(`${LICHESS}/api/user/${me || BOT_NAME}/rating-history`).then((r) => r.json()) as any[];
     const best = data.filter((d) => d.points?.length > 1).sort((a, b) => b.points.length - a.points.length)[0];
-    const canvas = $<HTMLCanvasElement>('chart'); const ctx = canvas.getContext('2d'); if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!best) { $('chartInfo').textContent = 'لا بيانات تصنيف بعد'; return; }
-    const pts = best.points as number[][];
-    const vals = pts.map((p) => p[3]!);
-    const min = Math.min(...vals) - 20; const max = Math.max(...vals) + 20;
-    ctx.strokeStyle = '#5F4730'; ctx.lineWidth = 1;
-    for (let i = 1; i < 4; i++) { const y = canvas.height * i / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
-    ctx.strokeStyle = '#C0A483'; ctx.lineWidth = 2.5; ctx.beginPath();
-    pts.forEach((p, i) => {
-      const x = i / (pts.length - 1) * (canvas.width - 16) + 8;
-      const y = canvas.height - 12 - (p[3]! - min) / (max - min) * (canvas.height - 24);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    });
-    ctx.stroke();
-    $('chartInfo').textContent = `${best.name}: ${vals[vals.length - 1]} (الأدنى ${Math.min(...vals)} · الأعلى ${Math.max(...vals)})`;
-  } catch { /* next tick */ }
+    if (best && ratingPts.length === 0) {
+      ratingName = String(best.name ?? '');
+      for (const p of best.points as number[][]) {
+        ratingPts.push({ t: Date.UTC(p[0]!, p[1]!, p[2]!), v: p[3]!, label: ratingName });
+      }
+    }
+  } catch { /* live points still arrive from stats */ }
+  drawChart();
 }
 async function refreshLive(): Promise<void> {
   if (realtimeGames.size > 0) return; // local game already paints the board
@@ -444,7 +536,16 @@ async function refreshLive(): Promise<void> {
     const g = await fetch(`${LICHESS}/api/user/${me || BOT_NAME}/current-game`).then((r) => r.ok ? r.json() : null) as any;
     if (!g?.id) { $('liveInfo').textContent = 'لا مباراة مباشرة الآن'; return; }
     $('liveInfo').textContent = `${g.players?.white?.user?.name ?? ''} ضد ${g.players?.black?.user?.name ?? ''} · ${g.speed ?? ''}`;
-    if (g.fen) { paintBoard(boardFromFen(g.fen)); $('liveMoves').textContent = g.moves ?? ''; }
+    livePerspective = (g.players?.white?.user?.name ?? '').toLowerCase() === BOT_NAME ? 'white' : 'black';
+    if (g.fen) {
+      paintBoard(boardFromFen(g.fen)); $('liveMoves').textContent = g.moves ?? '';
+      const mv = String(g.moves ?? '');
+      if (mv && mv !== lastChartMoves) {
+        lastChartMoves = mv;
+        pushEvalPoint(materialBalance(String(g.fen), livePerspective),
+          `فارق القطع بعد ${mv.trim().split(/\s+/).length} نقلة`);
+      }
+    }
   } catch { /* next tick */ }
 }
 
@@ -472,6 +573,14 @@ async function main(): Promise<void> {
   $<HTMLSelectElement>('incSel').value = String(settings.inc);
   paintBoard(boardFromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
   paintToggles();
+  const setChartMode = (mode: 'eval' | 'rating'): void => {
+    chartMode = mode;
+    $('chartEvalBtn').setAttribute('aria-pressed', String(mode === 'eval'));
+    $('chartRatingBtn').setAttribute('aria-pressed', String(mode === 'rating'));
+    drawChart();
+  };
+  $('chartEvalBtn').addEventListener('click', () => setChartMode('eval'));
+  $('chartRatingBtn').addEventListener('click', () => setChartMode('rating'));
   $('startBtn').addEventListener('click', () => void start().catch((e) => { status(String(e)); stop(); }));
   $('stopBtn').addEventListener('click', stop);
   $('autoStartBtn').addEventListener('click', () => {
@@ -525,10 +634,10 @@ async function main(): Promise<void> {
   await loadToken();
   if (token) await checkAccount().catch((e) => log(String(e)));
   status(token ? 'جاهز' : 'احفظ التوكن مرة واحدة');
-  void refreshStats(); void refreshChart(); void refreshLive();
+  void refreshStats(); void seedRatingChart(); void refreshLive(); drawChart();
   setInterval(() => void refreshStats(), 5_000);
   setInterval(() => void refreshLive(), 2_000);
-  setInterval(() => void refreshChart(), 60_000);
+  setInterval(() => { chartPulse = !chartPulse; drawChart(); }, 1_000);
   if (settings.autoStart && token) void start().catch((e) => status(String(e)));
 }
 void main();

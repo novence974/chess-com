@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { sealVault, openVault } from './vault.ts';
 import {
   shouldAccept, canAccept, sideToMove, movetimeMs, speedFor, parseOnlineBots, rankBots,
-  declineText, cancelText, matchFormats,
+  declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
 } from './bot.ts';
 
 test('vault seals and opens only with the owner password', async () => {
@@ -78,4 +78,18 @@ test('side to move and movetime stay sane', () => {
   assert.ok(movetimeMs(3_000, 0) <= 200);
   assert.ok(movetimeMs(300, 0) < 200);
   assert.equal(movetimeMs(0, 0), 200);
+});
+
+test('live chart helpers: material balance and engine score parsing', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  assert.equal(materialBalance(start, 'white'), 0);
+  // White up a queen after Qxh5-style capture: black queen gone.
+  const upQueen = 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  assert.equal(materialBalance(upQueen, 'white'), 9);
+  assert.equal(materialBalance(upQueen, 'black'), -9);
+  assert.equal(parseEngineScore('info depth 18 score cp 145 pv e2e4'), 145);
+  assert.equal(parseEngineScore('info depth 18 score cp -60 pv e7e5'), -60);
+  assert.equal(parseEngineScore('info depth 20 score mate 3 pv d1h5'), 10_000);
+  assert.equal(parseEngineScore('info depth 20 score mate -2 pv d8h4'), -10_000);
+  assert.equal(parseEngineScore('bestmove e2e4'), null);
 });

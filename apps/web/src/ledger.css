@@ -500,6 +500,10 @@ html[class] .sn-user-h small { display: block; line-height: 1.5; overflow-wrap: 
 .bd-board .w{color:#fff;text-shadow:0 1px 2px #16120F}.bd-board .b{color:#16120F}
 .bd-moves{color:#C0A483;word-break:break-word;min-height:1.4em}
 .bd-chart canvas{width:100%;height:auto;background:#16120F;border:1px solid rgba(192,164,131,.26)}
+.bd-live-badge{color:#67A25D;font-size:.62em;font-variant-numeric:tabular-nums;vertical-align:middle}
+.bd-chart-tabs{display:flex;gap:8px;margin:8px 0}
+.bd-chart-tabs button{min-height:42px;padding:8px 16px;background:#1E1813;color:#E9DCC6;border:1px solid #5F4730;border-radius:8px;cursor:pointer}
+.bd-chart-tabs button[aria-pressed="true"]{background:#C0A483;color:#16120F;font-weight:700}
 .bd-challenge{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .bd-challenge input{flex:1;min-width:180px;min-height:46px;padding:8px 14px}
 .bd-log{display:grid;gap:4px;max-height:420px;overflow:auto;font-variant-numeric:tabular-nums}

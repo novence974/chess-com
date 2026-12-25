@@ -153,3 +153,30 @@ export function cancelText(event: Record<string, unknown>): string {
   const who = c.destUser?.name ?? c.destUser?.id ?? '';
   return `أُلغي التحدي${who ? ` إلى ${who}` : ''} (انتهت مهلته أو سُحب)`;
 }
+
+/* ---------- live chart helpers ---------- */
+const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+/** Material balance in pawns from `perspective`'s side, read from a FEN. */
+export function materialBalance(fen: string, perspective: 'white' | 'black'): number {
+  let score = 0;
+  for (const ch of fen.split(' ')[0] ?? '') {
+    const v = PIECE_VALUE[ch.toLowerCase()];
+    if (v === undefined) continue;
+    score += ch === ch.toUpperCase() ? v : -v;
+  }
+  return perspective === 'white' ? score : -score;
+}
+
+/**
+ * Engine score from a UCI `info … score cp N` / `score mate N` line, in
+ * centipawns from the side to move. Mate maps to a large clamped value.
+ * Returns null for lines without a score.
+ */
+export function parseEngineScore(line: string): number | null {
+  const cp = /\bscore cp (-?\d+)/.exec(line);
+  if (cp) return Number(cp[1]);
+  const mate = /\bscore mate (-?\d+)/.exec(line);
+  if (mate) return (Number(mate[1]) >= 0 ? 1 : -1) * 10_000;
+  return null;
+}

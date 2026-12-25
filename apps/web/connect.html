@@ -61,7 +61,11 @@
       <p id="liveMoves" class="bd-moves" dir="ltr"></p>
     </section>
     <section class="card bd-chart">
-      <h2>التصنيف</h2>
+      <h2>رسم بياني لحظي <span id="chartLive" class="bd-live-badge">● مباشر</span></h2>
+      <div class="bd-chart-tabs" role="group" aria-label="نوع الرسم">
+        <button id="chartEvalBtn" type="button" aria-pressed="true">تقييم المباراة مباشرة</button>
+        <button id="chartRatingBtn" type="button" aria-pressed="false">التصنيف</button>
+      </div>
       <canvas id="chart" width="640" height="300"></canvas>
       <p id="chartInfo" class="note"></p>
     </section>

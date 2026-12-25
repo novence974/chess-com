@@ -4,7 +4,7 @@
 // Caching is always best-effort: a cache failure must never fail the request itself.
 // Only public pages are cached. Any other page, and any URL carrying a code
 // or token, goes straight to the network and never sits in Cache Storage.
-const CACHE = 'arab-chess-v22';
+const CACHE = 'arab-chess-v23';
 const SHELL = ['./', './index.html', './player.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 const cacheable = (req) => {
