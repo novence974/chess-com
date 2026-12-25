@@ -6,7 +6,7 @@ import {
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   CHALLENGE_GAP_MS, challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
   OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING, challengeText,
-  TAB_LEASE_TTL_MS, TAB_LEASE_HEARTBEAT_MS, tabLeaseFresh,
+  TAB_LEASE_TTL_MS, TAB_LEASE_HEARTBEAT_MS, tabLeaseFresh, DECLINE_EXCLUDE_MS,
 } from './bot.ts';
 
 test('vault seals and opens only with the owner password', async () => {
@@ -36,8 +36,10 @@ test('challenge policy: standard, every speed, rated and casual', () => {
   assert.equal(canAccept(base, true), false, 'no second game while playing');
 });
 
-test('auto-matchmaking: formats cover every allowed speed, owner clock first', () => {
-  const fmts = matchFormats(180, 2);
+test('auto-matchmaking: blitz 3+2 first, then bullet, every speed covered', () => {
+  const fmts = matchFormats(60, 0);
+  assert.equal(fmts[0]!.label, '3+2');
+  assert.equal(fmts[1]!.label, '1+0');
   assert.deepEqual(fmts.map((f) => f.speed),
     ['blitz', 'bullet', 'rapid', 'classical', 'correspondence']);
   assert.equal(speedFor(60, 0), 'bullet');
@@ -60,7 +62,7 @@ test('online bots parse and rank all bots, strongest first', () => {
   ].join('\n');
   const bots = parseOnlineBots(nd, 'blitz');
   assert.equal(bots.length, 8);
-  const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']), () => 0.999);
+  const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']), new Set(), () => 0.999);
   // Random opponent near our rating first (band 2132-2932), then far
   // established, provisional last; odds bots with 0 games never challenged.
   assert.deepEqual(ranked.map((b) => b.username), ['LowBot', 'MinBot', 'MaxBot', 'OverBot', 'ProvBot']);
@@ -140,4 +142,14 @@ test('tab/24-7 exchange lock lease', () => {
   assert.ok(TAB_LEASE_HEARTBEAT_MS < TAB_LEASE_TTL_MS, 'heartbeat renews before expiry');
   assert.equal(tabLeaseFresh(1_045_000, 1_000_000), true);
   assert.equal(tabLeaseFresh(1_000_000, 1_000_000), false, 'expired lease frees the 24/7 bot');
+});
+
+test('known acceptors get priority; decliners rest a day', () => {
+  const bots = [
+    { username: 'NearBot', rating: 2500, games: 50 },
+    { username: 'FarFriend', rating: 3200, games: 50 },
+  ];
+  const ranked = rankBots(bots, 'chessarab-bot', 2473, new Set(), new Set(['farfriend']), () => 0.999);
+  assert.equal(ranked[0]!.username, 'FarFriend');
+  assert.equal(DECLINE_EXCLUDE_MS, 24 * 60 * 60_000);
 });

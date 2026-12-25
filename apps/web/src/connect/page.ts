@@ -4,7 +4,7 @@ import {
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
   OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING, challengeText,
-  TAB_LEASE_HEARTBEAT_MS,
+  TAB_LEASE_HEARTBEAT_MS, DECLINE_EXCLUDE_MS, TIMEOUT_EXCLUDE_MS,
   type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
@@ -29,7 +29,29 @@ const games = new Set<string>();
 const realtimeGames = new Set<string>();
 let myRatings: Record<string, number> = {};
 let matchmaking = false;
-const triedBots = new Map<string, number>(); // username -> last tried epoch ms
+const triedBots = new Map<string, number>(); // username -> last timeout epoch ms
+const declinedBots = new Map<string, number>(); // username -> last decline (rest 24h)
+const knownAcceptors = new Set<string>(); // bots that accepted us before: priority
+const MEMORY_KEY = `arab-chess-bot-memory-${BOT_ID}`;
+try {
+  const m = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? '{}') as { known?: string[]; declined?: [string, number][]; tried?: [string, number][] };
+  for (const u of m.known ?? []) knownAcceptors.add(u);
+  for (const [u, t] of m.declined ?? []) declinedBots.set(u, t);
+  for (const [u, t] of m.tried ?? []) triedBots.set(u, t);
+} catch { /* fresh memory */ }
+function saveMemory(): void {
+  try { localStorage.setItem(MEMORY_KEY, JSON.stringify({
+    known: [...knownAcceptors].slice(-200),
+    declined: [...declinedBots].slice(-200), tried: [...triedBots].slice(-200),
+  })); } catch { /* storage full/blocked */ }
+}
+function rememberOutcome(username: string, outcome: 'accepted' | 'declined' | 'timeout'): void {
+  const u = username.toLowerCase();
+  if (outcome === 'accepted') { knownAcceptors.add(u); declinedBots.delete(u); triedBots.delete(u); }
+  else if (outcome === 'declined') declinedBots.set(u, Date.now());
+  else triedBots.set(u, Date.now());
+  saveMemory();
+}
 let onlineCache = { at: 0, text: '' }; // one /api/bot/online fetch reused for every speed
 let rateLimitedUntil = 0; // Lichess 429: no outgoing challenge until this epoch ms
 let rateLimitStreak = 0; // consecutive 429s, drives the exponential cooldown
@@ -320,6 +342,7 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
       .then(() => log(`↩️ سُحب تحدي ${username} بنجاح ونبحث من جديد`))
       .catch((err) => log(`تعذّر سحب تحدي ${username}: ${String(err)}`));
   }
+  rememberOutcome(username, outcome);
   return outcome === 'accepted';
   } finally { challengeInFlight = false; }
 }
@@ -404,7 +427,7 @@ async function matchmake(): Promise<void> {
         await sleep(Math.min(rateLimitedUntil - Date.now(), 30_000));
         continue;
       }
-      const formats = matchFormats(OWNER_LIMIT_SEC, OWNER_INC_SEC).slice(0, 1); // 1+0 only
+      const formats = matchFormats(OWNER_LIMIT_SEC, OWNER_INC_SEC).slice(0, 3); // 3+2 rated, then 1+0, then rapid
       let started = false;
       for (const fmt of formats) {
         if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
@@ -414,22 +437,22 @@ async function matchmake(): Promise<void> {
           if (isRateLimitError(err)) noteRateLimited();
           await sleep(60_000); break;
         }
-        const cutoff = Date.now() - 2 * 60 * 60_000;
-        const exclude = new Set([...triedBots].filter(([, t]) => t > cutoff).map(([u]) => u));
+        const nowMs = Date.now();
+        const exclude = new Set([
+          ...[...declinedBots].filter(([, t]) => nowMs - t < DECLINE_EXCLUDE_MS).map(([u]) => u),
+          ...[...triedBots].filter(([, t]) => nowMs - t < TIMEOUT_EXCLUDE_MS).map(([u]) => u),
+        ]);
         const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
-        const eligible = rankBots(bots, me, myRatings[speed] ?? 1500, exclude);
-        const ranked = eligible.slice(0, 8);
+        const eligible = rankBots(bots, me, myRatings[speed] ?? 1500, exclude, knownAcceptors);
+        const ranked = eligible.slice(0, 4);
         const skippedFake = bots.filter((b) => b.games === 0).length;
         log(`🔎 بحث (${fmt.label}): ${bots.length} بوتاً متصلاً · مؤهل ${eligible.length} · استُبعد ${skippedFake} بتصنيف وهمي بلا مباريات (بوتات أفضلية ترفض القياسي) · جرّبنا مؤخراً ${exclude.size}`);
         log(`🎯 خصوم عشوائيون قريبون من تصنيفنا: ${ranked.map((b) => `${b.username} (${b.rating}${b.prov ? ' مؤقت' : ''}، ${b.games} مباراة)`).join('، ') || 'لا أحد'}`);
         for (const bot of ranked) {
           if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
-          triedBots.set(bot.username.toLowerCase(), Date.now());
+          // One fresh opponent per 65s slot, rated only: never burn the
+          // next slot re-trying the same bot casual right after a decline.
           if (await sendChallenge(bot.username, true, fmt)) { started = true; break; }
-          if (!running || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
-          if (await sendChallenge(bot.username, false, fmt)) { started = true; break; }
-          // No fixed sleep: waitForChallengeSlot enforces the >1 minute
-          // gap between outgoing challenges before the next bot is tried.
         }
         if (started) break;
       }

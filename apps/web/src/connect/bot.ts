@@ -60,10 +60,13 @@ export interface MatchFormat {
  * only, because that is what the engine plays.
  */
 export function matchFormats(ownerLimit: number, ownerInc: number): MatchFormat[] {
+  // Owner-approved 2026-12-25: blitz 3+2 rated first (established rating,
+  // widest bot acceptance), then bullet 1+0, then the rest. The owner's
+  // own clock stays first only when it is not one of those.
   const all: MatchFormat[] = [
-    { label: `${ownerLimit / 60}+${ownerInc}`, speed: speedFor(ownerLimit, ownerInc), limit: ownerLimit, inc: ownerInc },
-    { label: '1+0', speed: 'bullet', limit: 60, inc: 0 },
     { label: '3+2', speed: 'blitz', limit: 180, inc: 2 },
+    { label: '1+0', speed: 'bullet', limit: 60, inc: 0 },
+    { label: `${ownerLimit / 60}+${ownerInc}`, speed: speedFor(ownerLimit, ownerInc), limit: ownerLimit, inc: ownerInc },
     { label: '10+5', speed: 'rapid', limit: 600, inc: 5 },
     { label: '30+10', speed: 'classical', limit: 1800, inc: 10 },
     { label: 'مراسلة يوم/نقلة', speed: 'correspondence', daysPerTurn: 1 },
@@ -138,8 +141,11 @@ export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
  * challenge). Established near-band bots first (shuffled), then the
  * rest of the established pool (shuffled), provisional last.
  */
+export const DECLINE_EXCLUDE_MS = 24 * 60 * 60_000; // decliners rest a full day
+export const TIMEOUT_EXCLUDE_MS = 6 * 60 * 60_000;
 export function rankBots(
   bots: OnlineBot[], me: string, myRating: number, exclude: ReadonlySet<string>,
+  knownAcceptors: ReadonlySet<string> = new Set(),
   rng: () => number = Math.random,
 ): OnlineBot[] {
   const mine = me.toLowerCase();
@@ -154,10 +160,13 @@ export function rankBots(
     return a;
   };
   const established = pool.filter((b) => !b.prov);
-  const near = established.filter((b) => b.rating >= myRating - 350 && b.rating <= myRating + 450);
-  const far = established.filter((b) => !near.includes(b));
-  const provisional = pool.filter((b) => b.prov);
-  return [...shuffle(near), ...shuffle(far), ...shuffle(provisional)];
+  const known = established.filter((b) => knownAcceptors.has(b.username.toLowerCase()));
+  const rest = established.filter((b) => !known.includes(b));
+  const near = rest.filter((b) => b.rating >= myRating - 350 && b.rating <= myRating + 450);
+  const far = rest.filter((b) => !near.includes(b));
+  const provisional = pool.filter((b) => b.prov && !knownAcceptors.has(b.username.toLowerCase()));
+  // Bots that accepted us before first: proven acceptance beats a guess.
+  return [...shuffle(known), ...shuffle(near), ...shuffle(far), ...shuffle(provisional)];
 }
 
 /** Arabic one-line description of an incoming/outgoing challenge. */
