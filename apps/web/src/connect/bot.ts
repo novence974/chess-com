@@ -24,9 +24,24 @@ export function shouldAccept(c: ChallengeLike): boolean {
 
 /** Auto-accept an incoming challenge only inside the rating policy and
  * only while no live game is running. */
-export function canAccept(c: ChallengeLike, _inLiveGame: boolean): boolean {
+export function canAccept(c: ChallengeLike, inLiveGame: boolean): boolean {
+  // Owner order: once a game has started, accept no second request.
+  if (inLiveGame) return false;
   return shouldAccept(c);
 }
+
+/** Owner clock: one minute, no increment, fixed. */
+export const OWNER_LIMIT_SEC = 60;
+export const OWNER_INC_SEC = 0;
+/** Wait this long for a challenged bot to accept, then search again. */
+export const ACCEPT_WAIT_MS = 5_000;
+/** Search (scan online bots / pending challenges) every 10 seconds.
+ * This is only scanning; outgoing challenges still respect
+ * CHALLENGE_GAP_MS so Lichess 429 limits are never crossed. */
+export const SEARCH_EVERY_MS = 10_000;
+
+/** English self-introduction sent in the game chat. */
+export const BOT_GREETING = 'Hello! I am Arab Chess bot. Good luck, have fun!';
 
 export interface MatchFormat {
   label: string; speed: Speed | 'correspondence';

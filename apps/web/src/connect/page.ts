@@ -3,6 +3,7 @@ import {
   canAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
+  OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING,
   type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
@@ -12,8 +13,9 @@ const BOT_NAME = 'chessarab-bot';
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 let token = '';
-const settings = { limit: 180, inc: 2, autoMatch: true, autoStart: false };
+const settings = { limit: OWNER_LIMIT_SEC, inc: OWNER_INC_SEC, autoMatch: true, autoStart: false, aiAuto: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}')); } catch { /* defaults */ }
+settings.limit = OWNER_LIMIT_SEC; settings.inc = OWNER_INC_SEC; // owner: 1+0 fixed
 let me = '';
 let running = false;
 let abort: AbortController | null = null;
@@ -29,7 +31,7 @@ let rateLimitStreak = 0; // consecutive 429s, drives the exponential cooldown
 let lastChallengeAt = 0; // last outgoing challenge POST (bot or AI)
 let challengeInFlight = false; // one challenge at a time, never parallel
 let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void } | null = null;
-let aiAuto = true; // Lichess AI level 8: automatic, repeats after every game
+let aiAuto = settings.aiAuto !== false; // Lichess AI level 8 toggle, remembered
 /* live chart state */
 type ChartPoint = { t: number; v: number; label: string };
 let chartMode: 'eval' | 'rating' = 'eval';
@@ -41,7 +43,7 @@ let lastChartMoves = '';
 let chartPulse = false;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-const autoMatchOn = (): boolean => settings.autoMatch !== false;
+const autoMatchOn = (): boolean => true; // pressing start always searches
 
 /** A 429 starts a growing cooldown with NO challenges at all (AI included);
  * matchmaking resumes on its own when it ends. Per lichess.org/api: wait at
@@ -193,9 +195,13 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
           evalPts.length = 0; lastChartMoves = '';
           pushEvalPoint(0, 'بداية المباراة');
           initialFen = String(e.initialFen ?? 'startpos');
+          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch(() => undefined);
           await handleState(e.state as Record<string, unknown>);
         } else if (e.type === 'gameState') {
           await handleState(e);
+        } else if (e.type === 'chatLine' && String(e.username ?? '').toLowerCase() !== me.toLowerCase()) {
+          log(`دردشة الخصم: ${String(e.username ?? '')}: ${String(e.text ?? '')}`);
+          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch(() => undefined);
         }
       })().catch((err) => log(`خطأ بالمباراة: ${String(err)}`));
     });
@@ -263,11 +269,11 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
   if (!id) return false;
   const outcome = await new Promise<'accepted' | 'declined' | 'timeout'>((resolve) => {
     pending = { id, resolve };
-    setTimeout(() => { if (pending?.id === id) { pending = null; resolve('timeout'); } }, 25_000);
+    setTimeout(() => { if (pending?.id === id) { pending = null; resolve('timeout'); } }, ACCEPT_WAIT_MS);
   });
   if (outcome === 'timeout' && running) {
     await apiJson(`/api/challenge/${id}/cancel`, form({})).catch(() => undefined);
-    log(`لم يرد ${username} خلال المهلة، سُحب التحدي وانتقلنا لغيره`);
+    log(`لم يرد ${username} خلال ٥ ثوانٍ، سُحب التحدي ونبحث من جديد`);
   }
   return outcome === 'accepted';
   } finally { challengeInFlight = false; }
@@ -311,6 +317,22 @@ async function challengeAiAndWait(): Promise<boolean> {
   return true;
 }
 
+/** Accept challenges that arrived before the event stream opened or were
+ * missed by it: poll GET /api/challenge (incoming list) each search. */
+async function acceptPendingChallenges(): Promise<void> {
+  if (!running || realtimeGames.size > 0) return;
+  try {
+    const data = await apiJson('/api/challenge') as { in?: Array<ChallengeLike & { challenger?: { name?: string; id?: string } }> };
+    for (const c of data.in ?? []) {
+      if ((c.challenger?.id ?? c.challenger?.name ?? '').toLowerCase() === me.toLowerCase()) continue;
+      if (!canAccept(c, realtimeGames.size > 0)) continue;
+      log(`قبل تحدياً وارداً من ${c.challenger?.name ?? ''} (من قائمة التحديات)`);
+      await apiJson(`/api/challenge/${c.id}/accept`, form({}));
+      return; // one game at a time
+    }
+  } catch (err) { if (isRateLimitError(err)) noteRateLimited(); }
+}
+
 /**
  * While running and idle, challenge online bots ourselves, nearest rating
  * first: rated, then casual, bot after bot; then the next speed format.
@@ -321,14 +343,15 @@ async function matchmake(): Promise<void> {
   matchmaking = true;
   try {
     while (running && autoMatchOn()) {
-      if (realtimeGames.size > 0) { await sleep(5_000); continue; }
+      await acceptPendingChallenges();
+      if (realtimeGames.size > 0) { await sleep(SEARCH_EVERY_MS); continue; }
       if (Date.now() < rateLimitedUntil) {
         // Cooldown: send nothing (AI included) or Lichess extends the 429.
         // Sleep it out in slices, then resume searching automatically.
         await sleep(Math.min(rateLimitedUntil - Date.now(), 30_000));
         continue;
       }
-      const formats = matchFormats(settings.limit, settings.inc);
+      const formats = matchFormats(OWNER_LIMIT_SEC, OWNER_INC_SEC).slice(0, 1); // 1+0 only
       let started = false;
       for (const fmt of formats) {
         if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
@@ -357,8 +380,8 @@ async function matchmake(): Promise<void> {
       }
       if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
         log('لم يقبل أي بوت هذه الجولة؛ تحدي ذكاء Lichess مستوى 8 ثم إعادة البحث');
-        if (Date.now() >= rateLimitedUntil
-          && (!aiAuto || !(await challengeAiAndWait()))) await sleep(65_000);
+        if (Date.now() >= rateLimitedUntil && aiAuto) await challengeAiAndWait();
+        else await sleep(SEARCH_EVERY_MS); // scan again in 10s; sends keep the 65s gap
       }
     }
   } finally { matchmaking = false; }
@@ -382,7 +405,9 @@ async function start(): Promise<void> {
         streamFailStreak = 0;
         void (async () => {
           if (e.type === 'challenge') {
-            const c = e.challenge as ChallengeLike & { challenger?: { name?: string } };
+            const c = e.challenge as ChallengeLike & { challenger?: { name?: string; id?: string } };
+            if ((c.challenger?.id ?? c.challenger?.name ?? '').toLowerCase() === me.toLowerCase()) return; // our own outgoing
+            log(`وصل تحدي وارد من ${c.challenger?.name ?? ''}`);
             if (canAccept(c, realtimeGames.size > 0)) {
               try {
                 await apiJson(`/api/challenge/${c.id}/accept`, form({}));
@@ -628,8 +653,8 @@ function paintToggles(): void {
   ai.setAttribute('aria-pressed', String(aiAuto));
 }
 async function main(): Promise<void> {
-  $<HTMLSelectElement>('limitSel').value = String(settings.limit);
-  $<HTMLSelectElement>('incSel').value = String(settings.inc);
+  $<HTMLSelectElement>('limitSel').value = String(OWNER_LIMIT_SEC);
+  $<HTMLSelectElement>('incSel').value = String(OWNER_INC_SEC);
   paintBoard(boardFromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
   paintToggles();
   const setChartMode = (mode: 'eval' | 'rating'): void => {
@@ -648,13 +673,12 @@ async function main(): Promise<void> {
     if (settings.autoStart && token && !running) void start().catch((e) => status(String(e)));
   });
   $('aiBtn').addEventListener('click', () => {
-    aiAuto = !aiAuto; paintToggles();
+    aiAuto = !aiAuto; settings.aiAuto = aiAuto; save(); paintToggles();
     log(aiAuto ? 'ذكاء Lichess مستوى 8 تلقائي ومتكرر' : 'أُوقف ذكاء Lichess التلقائي');
     if (aiAuto && running) void matchmake();
   });
   for (const id of ['limitSel', 'incSel']) $(id).addEventListener('change', () => {
-    settings.limit = Number($<HTMLSelectElement>('limitSel').value);
-    settings.inc = Number($<HTMLSelectElement>('incSel').value);
+    settings.limit = OWNER_LIMIT_SEC; settings.inc = OWNER_INC_SEC; // fixed 1+0
     save();
   });
   $('saveTokenBtn').addEventListener('click', () => void (async () => {

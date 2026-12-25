@@ -5,6 +5,7 @@ import {
   shouldAccept, canAccept, sideToMove, movetimeMs, speedFor, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   CHALLENGE_GAP_MS, challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
+  OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING,
 } from './bot.ts';
 
 test('vault seals and opens only with the owner password', async () => {
@@ -31,7 +32,7 @@ test('challenge policy: standard, every speed, rated and casual', () => {
   assert.equal(shouldAccept({ ...base, challenger: { rating: 2600 } }), true);
   assert.equal(shouldAccept({ ...base, challenger: { rating: 3800 } }), true);
   assert.equal(canAccept(base, false), true);
-  assert.equal(canAccept(base, true), true, 'accept every game');
+  assert.equal(canAccept(base, true), false, 'no second game while playing');
 });
 
 test('auto-matchmaking: formats cover every allowed speed, owner clock first', () => {
@@ -113,4 +114,13 @@ test('challenge pacing follows Lichess rate-limit guidance', () => {
   assert.equal(rateLimitCooldownMs(99), 30 * 60_000);
   assert.equal(isRateLimitError(new Error('/api/challenge/ai → 429 {}')), true);
   assert.equal(isRateLimitError(new Error('/api/challenge/ai → 400 {}')), false);
+});
+
+test('owner clock and search rhythm', () => {
+  assert.equal(OWNER_LIMIT_SEC, 60);
+  assert.equal(OWNER_INC_SEC, 0);
+  assert.equal(ACCEPT_WAIT_MS, 5_000);
+  assert.equal(SEARCH_EVERY_MS, 10_000);
+  assert.ok(CHALLENGE_GAP_MS > 60_000, 'outgoing gap still respects Lichess');
+  assert.match(BOT_GREETING, /Hello! I am Arab Chess bot/);
 });
