@@ -1901,34 +1901,58 @@ function bindNav() {
 // ---------------------------------------------------------------- ledger home (approved designs)
 async function loadBotStatus(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  // The sidebar row and the bot cards always tell the same story: checking,
-  // then the real Lichess state, or an honest "could not load" everywhere.
+  // The sidebar row and the bot cards always tell the same story. The 24/7
+  // Worker's public status is the primary source for "running now": it is
+  // not subject to Lichess rate limits (429) from the visitor's browser.
+  // Lichess only enriches the card (games, rating, playing) when it answers;
+  // its failure must never turn a running bot into "could not load".
   const paint = (card: string, side: string, live: boolean | null) => {
     set('ledgerBotStatus', card); set('botSheetStatus', card); set('snBotState', side);
     const dot = document.getElementById('snBotDot');
     if (dot) dot.style.background = live === null ? '#8a7a5f' : live ? '#67A25D' : '#b05548';
   };
   paint(t('ledger.botLoading'), t('nav.botCheck'), null);
-  // Lichess rate-limits (429) and networks hiccup: retry a few times with
-  // backoff before giving up, instead of failing on the first attempt.
-  for (let attempt = 0; attempt < 4; attempt++) {
+  const workerStatus = (async (): Promise<'running' | 'waiting-secret' | null> => {
     try {
-      const res = await fetch('https://lichess.org/api/user/chessarab-bot', { signal: AbortSignal.timeout(8000) });
-      if (!res.ok) throw new Error(String(res.status));
-      const u = await res.json() as { count?: { all?: number }; perfs?: Record<string, { rating?: number; games?: number }>; online?: boolean; playing?: boolean };
-      const ratings = Object.values(u.perfs ?? {}).map((x) => x.rating ?? 0).filter(Boolean);
-      set('ledgerBotGames', String(u.count?.all ?? '—')); set('botSheetGames', String(u.count?.all ?? '—'));
-      const best = ratings.length ? String(Math.max(...ratings)) : '—';
-      set('ledgerBotRating', best); set('botSheetRating', best);
-      const live = !!(u.playing || u.online);
-      paint(u.playing ? t('ledger.botPlaying') : u.online ? t('ledger.botOnline') : t('ledger.botOffline'),
-        live ? t('nav.botNow') : t('ledger.botOffline'), live);
-      return;
-    } catch {
-      if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      const res = await fetch('/api/bot-status', { signal: AbortSignal.timeout(6000) });
+      if (!res.ok) return null;
+      const body = await res.json() as { status?: string };
+      return body.status === 'running' || body.status === 'waiting-secret' || body.status === 'waiting_secret'
+        ? (body.status === 'running' ? 'running' : 'waiting-secret') : null;
+    } catch { return null; }
+  })();
+  const lichessDetails = (async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch('https://lichess.org/api/user/chessarab-bot', { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(String(res.status));
+        return await res.json() as { count?: { all?: number }; perfs?: Record<string, { rating?: number; games?: number }>; online?: boolean; playing?: boolean };
+      } catch {
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
     }
+    return null;
+  })();
+  const worker = await workerStatus;
+  if (worker === 'running') paint(t('ledger.botOnline'), t('nav.botNow'), true);
+  else if (worker === 'waiting-secret') paint(t('ledger.botOffline'), t('ledger.botOffline'), false);
+  const u = await lichessDetails;
+  if (u) {
+    const ratings = Object.values(u.perfs ?? {}).map((x) => x.rating ?? 0).filter(Boolean);
+    set('ledgerBotGames', String(u.count?.all ?? '—')); set('botSheetGames', String(u.count?.all ?? '—'));
+    const best = ratings.length ? String(Math.max(...ratings)) : '—';
+    set('ledgerBotRating', best); set('botSheetRating', best);
+    if (u.playing) paint(t('ledger.botPlaying'), t('nav.botNow'), true);
+    else if (worker === null) {
+      const live = !!u.online;
+      paint(live ? t('ledger.botOnline') : t('ledger.botOffline'),
+        live ? t('nav.botNow') : t('ledger.botOffline'), live);
+    }
+    return;
   }
-  paint(t('ledger.botFail'), t('ledger.botFail'), null);
+  // Lichess did not answer (often 429): keep the Worker's verdict. Only when
+  // neither source answered is "could not load" honest.
+  if (worker === null) paint(t('ledger.botFail'), t('ledger.botFail'), null);
 }
 async function renderLedgerHome(): Promise<void> {
   const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
