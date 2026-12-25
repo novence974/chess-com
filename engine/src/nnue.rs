@@ -25,12 +25,12 @@ pub const NET_BYTES: usize = (INPUTS * HIDDEN + HIDDEN + 2 * HIDDEN + 1) * 2;
 static EMBEDDED: &[u8] = include_bytes!("../nets/arab-nnue.bin");
 
 /// Version of the embedded network (bumped with every retrained net that is adopted).
-pub const NET_VERSION: &str = "nn6";
+pub const NET_VERSION: &str = "nn7";
 /// First 12 hex digits of the SHA-256 of `nets/arab-nnue.bin`. A unit test checks it, so a changed net
 /// file cannot ship under the old fingerprint.
-pub const NET_SHA256: &str = "279038ba6c21";
+pub const NET_SHA256: &str = "c0293777a9ba";
 /// How the embedded network was made, for `info string` and the docs.
-pub const NET_INFO: &str = "768x256x2 CReLU, 17.9M self-play positions";
+pub const NET_INFO: &str = "768x256x2 CReLU, 22.4M self-play positions (round 2, +43.7 Elo vs nn6 in 800 games)";
 
 /// One line describing the evaluation in use, e.g. for UCI `info string`.
 pub fn describe() -> String {

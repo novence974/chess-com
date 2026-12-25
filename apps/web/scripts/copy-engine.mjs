@@ -16,12 +16,19 @@ mkdirSync(vendor, { recursive: true });
 cpSync(join(moDir, 'meshopt_decoder.cjs'), join(vendor, 'meshopt_decoder.js'));
 console.log('meshopt decoder copied to public/vendor');
 
-// Scalar (no-SIMD) engine build for old browsers: committed as base64 text so it can
-// travel through text-only pushes, decoded here into public/ at build/dev time.
+// Engine builds (SIMD + scalar no-SIMD for old browsers): committed as base64 text
+// so they can travel through text-only pushes, decoded here into public/ at
+// build/dev time. The .b64 files are the source of truth for the deployed engine;
+// see docs/ENGINE_VERSIONS.md for fingerprints.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-const scalarB64 = join(here, '..', 'arab-engine-scalar.wasm.b64');
-if (existsSync(scalarB64)) {
-  const bytes = Buffer.from(readFileSync(scalarB64, 'utf8').replace(/\s+/g, ''), 'base64');
-  writeFileSync(join(here, '..', 'public', 'arab-engine', 'arab-engine-scalar.wasm'), bytes);
-  console.log(`scalar engine decoded (${bytes.length} bytes)`);
+for (const [b64Name, wasmName, label] of [
+  ['arab-engine.wasm.b64', 'arab-engine.wasm', 'SIMD engine'],
+  ['arab-engine-scalar.wasm.b64', 'arab-engine-scalar.wasm', 'scalar engine'],
+]) {
+  const b64 = join(here, '..', b64Name);
+  if (existsSync(b64)) {
+    const bytes = Buffer.from(readFileSync(b64, 'utf8').replace(/\s+/g, ''), 'base64');
+    writeFileSync(join(here, '..', 'public', 'arab-engine', wasmName), bytes);
+    console.log(`${label} decoded (${bytes.length} bytes)`);
+  }
 }
