@@ -81,7 +81,23 @@ html[class] .sheet .ledger-stats { margin: 14px 0; }
 html[class] .sheet .button { display: inline-block; padding: 10px 18px; border: 1px solid var(--line); border-radius: 3px; text-decoration: none; color: var(--ink); }
 html[class] .sheet .button.primary { background: var(--brass); color: #16120F; border-color: var(--brass-2); font-weight: 700; }
 /* account security: ruled rows like the approved settings page */
-html[class] #accountSheet .field { border-top: 1px solid rgba(192,164,131,.16); padding-top: 12px; }
+html[class] #accountSheet { gap: 18px; padding: 26px 28px; }
+html[class] #accountSheet .field { border-top: 1px solid rgba(192,164,131,.16); padding-top: 16px; gap: 10px; }
+html[class] #accountSheet .field .label { font-size: 16.5px; font-weight: 600; color: #D8C2A3; }
+html[class] #accountSheet .field input[type=email],
+html[class] #accountSheet .field input[type=password] {
+  width: 100%; box-sizing: border-box; min-height: 58px;
+  padding: 15px 18px; font-size: 17.5px; line-height: 1.4;
+  background: #16120F; border: 1px solid #5F4730; border-radius: 3px; color: #E9DCC6;
+}
+html[class] #accountSheet .field input[type=email]:focus,
+html[class] #accountSheet .field input[type=password]:focus { border-color: #C0A483; outline: 1px solid #C0A483; outline-offset: 1px; }
+html[class] #accountSheet .actions > button { min-height: 54px; font-size: 16.5px; padding: 13px 20px; }
+@media (max-width: 560px) {
+  html[class] #accountSheet { padding: 22px 18px; }
+  html[class] #accountSheet .field input[type=email],
+  html[class] #accountSheet .field input[type=password] { min-height: 56px; font-size: 17px; }
+}
 html[class] #accountSheet .acct-ext { border: 1px solid rgba(192,164,131,.20); border-radius: 3px; padding: 14px 16px; margin-top: 16px; }
 .ledger-security-sub { margin-top: -4px; }
 
