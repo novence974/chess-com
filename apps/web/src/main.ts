@@ -1762,11 +1762,11 @@ const GO_GROUP: Record<string, NavGroup> = {
   quick: 'play', online: 'play', bots: 'play', friend: 'play', resume: 'play',
   puzzles: 'puzzles', daily: 'puzzles', mistakes: 'puzzles',
   openings: 'learn', analysis: 'learn', coach: 'learn',
-  bot: 'watch', tournaments: 'watch', players: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more', connectEngine: 'more',
+  bot: 'watch', tournaments: 'watch', players: 'social', games: 'social', import: 'social', account: 'more', gallery: 'more', settings: 'more', install: 'more', connectEngine: 'more',
 };
 const QUICK_TCS = ['1+0', '3+2', '5+0', '10+0', '15+10', '30+20'];
 
-function setNavActive(g: NavGroup) {
+function setNavActive(g: NavGroup | 'home') {
   for (const b of document.querySelectorAll<HTMLElement>('.sn-item[data-nav], #tabbar [data-nav]')) b.classList.toggle('on', b.dataset.nav === g);
 }
 function closeFlyouts() { for (const g of document.querySelectorAll('.sn-group.open')) g.classList.remove('open'); }
@@ -1845,12 +1845,12 @@ function bindNav() {
       const g = nav.dataset.nav as NavGroup | 'home';
       if (nav.tagName === 'A') e.preventDefault();
       sound.ui();
-      if (g === 'home' || (g === 'play' && nav.classList.contains('sn-item'))) { closeFlyouts(); if (g === 'play' && screen === 'game') return; goHome(); return; }
-      if (nav.closest('#tabbar')) { openNavSheet(g); return; }
-      const grp = nav.closest('.sn-group');
-      const wasOpen = grp?.classList.contains('open');
-      closeFlyouts();
-      if (grp && !wasOpen) grp.classList.add('open');
+      if (g === 'home') { closeFlyouts(); goHome(); setNavActive('home'); return; }
+      // Every section button opens its menu as a visible sheet. The old
+      // flyout opened outside the rail, but the rail clips its overflow
+      // (overflow: hidden auto), so clicking did nothing on screen.
+      setNavActive(g);
+      openNavSheet(g);
       return;
     }
     if (!el.closest('.sn-group')) closeFlyouts();

@@ -48,7 +48,7 @@ In RTL the navigation sits on the right (the reading start) and the panels on th
 .sn-fly button, .sn-fly a, .nav-list button { min-height: 42px; text-align: start; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; font-size: 14.5px; }
 .sn-fly a { display: block; color: var(--ink); text-decoration: none; }
 .sn-fly button:hover, .sn-fly a:hover, .nav-list button:hover { background: #E9DCC610; }
-@media (hover: hover) { .sn-group:hover > .sn-fly { display: grid; } }
+/* Flyouts stay hidden: the rail clips overflow, so menus open as sheets (bindNav). */
 .sn-group.open > .sn-fly { display: grid; }
 
 /* ---------------- tab bar (phones, on the play page) */

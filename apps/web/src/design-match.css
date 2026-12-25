@@ -282,3 +282,18 @@ html[class] body.in-game .home, html[class] body.in-learn .home { display: none 
 html[class] body.mode-2d canvas#c { pointer-events: none !important; }
 html[class] body:has(.sheet:not([hidden])) .home { visibility: hidden !important; pointer-events: none !important; }
 html[class] .loading.done { visibility: hidden !important; pointer-events: none !important; }
+
+/* section menu: opened by every nav button, dead-center, Hamad palette */
+html[class] #navSheet {
+  position: fixed; top: 50%; left: 50%; right: auto; bottom: auto;
+  margin: 0; transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
+  background: #1E1813; border: 1px solid #5F4730; border-radius: 3px;
+  padding: 22px; gap: 12px;
+}
+html[class] #navSheet .nav-list button {
+  min-height: 52px; padding: 12px 16px; font-size: 16px; font-weight: 600;
+  color: #E9DCC6; background: #16120F; border: 1px solid #5F4730; border-radius: 3px;
+  text-align: start; cursor: pointer;
+}
+html[class] #navSheet .nav-list button:hover { background: #2A211A; color: #C0A483; }
