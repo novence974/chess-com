@@ -403,8 +403,9 @@
       <p class="note">سجّل الدخول ليُحفظ تصنيفك ومبارياتك وتحليلاتها وذاكرة أخطائك في حسابك، وتجدها على أي جهاز. اللعب بلا حساب يبقى متاحاً دائماً.</p>
       <label class="field"><span class="label">البريد الإلكتروني</span><input id="acctEmail" type="email" dir="ltr" autocomplete="email" inputmode="email" /></label>
       <label class="field"><span class="label">كلمة المرور (للتسجيل والدخول بها)</span><input id="acctPassword" type="password" dir="ltr" autocomplete="current-password" /></label>
-      <div class="actions"><button id="acctPwIn" type="button" class="primary">دخول بكلمة المرور</button><button id="acctPwUp" type="button">إنشاء حساب</button><button id="acctPwReset" type="button" class="ghost">نسيت كلمة المرور</button></div>
-      <div class="actions"><button id="acctSend" type="button">أرسل رمز الدخول</button><button id="acctGoogle" type="button" hidden>الدخول بحساب Google</button></div>
+      <div class="actions"><button id="acctGoogle" type="button" class="primary" hidden>الدخول بحساب Google (الأسرع)</button></div>
+      <div class="actions"><button id="acctPwIn" type="button">دخول بكلمة المرور</button><button id="acctPwUp" type="button">إنشاء حساب</button><button id="acctPwReset" type="button" class="ghost">نسيت كلمة المرور</button></div>
+      <div class="actions"><button id="acctSend" type="button">أرسل رمز الدخول</button><button id="acctResend" type="button" class="ghost" hidden>أعد إرسال رسالة التأكيد</button><button id="acctSetPw" type="button" class="primary" hidden>حفظ كلمة المرور الجديدة</button></div>
       <div id="acctCodeRow" hidden>
         <label class="field"><span class="label">الرمز المرسل إلى بريدك</span><input id="acctCode" type="text" dir="ltr" inputmode="numeric" maxlength="10" autocomplete="one-time-code" /></label>
         <div class="actions"><button id="acctVerify" type="button" class="primary">دخول</button></div>

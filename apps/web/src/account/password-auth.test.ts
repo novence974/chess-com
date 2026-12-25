@@ -47,6 +47,21 @@ test('email + password: sign up, sign in, reset, update', async () => {
   assert.equal(calls.at(-1)!.body.password, 'new-password-1');
 });
 
+test('email rate limit explains itself and points to Google; existing email is not a false confirm', async () => {
+  const f = (async (url: string) => {
+    const path = String(url);
+    if (path.includes('/resend')) return new Response(JSON.stringify({}), { status: 200 });
+    if (path.includes('/signup')) return new Response(JSON.stringify({ id: 'u9', identities: [] }), { status: 200 });
+    return new Response(JSON.stringify({ error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }), { status: 429 });
+  }) as typeof fetch;
+  const auth = new SupabaseAuth('https://p.supabase.co', 'anon', { storage: new Mem(), fetch: f });
+  await assert.rejects(auth.signUp('old@x.com', 'correct-horse'),
+    (e: unknown) => e instanceof AuthError && authErrorText(e).includes('مسجّل من قبل'));
+  await assert.rejects(auth.sendCode('old@x.com'),
+    (e: unknown) => e instanceof AuthError && authErrorText(e).includes('Google'));
+  await auth.resendConfirmation('old@x.com', 'https://site/admin');
+});
+
 test('validation happens before any request', async () => {
   const { f, calls } = fakeGoTrue();
   const auth = new SupabaseAuth('https://p.supabase.co', 'anon', { storage: new Mem(), fetch: f });

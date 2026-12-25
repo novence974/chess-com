@@ -160,35 +160,53 @@ export function initAccount(d: AccountDeps): AccountApi {
     setTimeout(() => { void sync(); }, 800);
   }
 
-  $('acctSend').onclick = async () => {
+  const busy = (on: boolean) => {
+    for (const id of ['acctSend','acctVerify','acctPwIn','acctPwUp','acctPwReset','acctGoogle','acctResend','acctSetPw']) {
+      const b = document.getElementById(id) as HTMLButtonElement | null; if (b) b.disabled = on;
+    }
+  };
+  const guard = (fn: () => Promise<void>) => async () => { busy(true); try { await fn(); } finally { busy(false); } };
+
+  $('acctSend').onclick = guard(async () => {
     const e = $<HTMLInputElement>('acctEmail').value.trim();
     if (!/^\S+@\S+\.\S+$/.test(e)) { msg('اكتب بريدك الإلكتروني.'); return; }
     msg('نرسل الرمز…');
     try { await auth.sendCode(e); email = e; msg(`أرسلنا رمز الدخول إلى ${e}. قد يصل خلال دقيقة.`); await render(); $('acctCode').focus(); }
     catch (err) { msg(authErrorText(err)); }
-  };
-  $('acctVerify').onclick = async () => {
+  });
+  $('acctVerify').onclick = guard(async () => {
     const code = $<HTMLInputElement>('acctCode').value;
     if (!email || !/^\d{6,10}$/.test(code.trim())) { msg('اكتب الرمز المرسل إلى بريدك.'); return; }
     try { await auth.verifyCode(email, code); await signedIn(); }
     catch (err) { msg(authErrorText(err)); }
-  };
+  });
   const pwEmail = () => $<HTMLInputElement>('acctEmail').value.trim();
   const pwValue = () => $<HTMLInputElement>('acctPassword').value;
-  $('acctPwIn').onclick = async () => {
+  $('acctPwIn').onclick = guard(async () => {
     try { await auth.signInPassword(pwEmail(), pwValue()); await signedIn(); }
     catch (err) { msg(authErrorText(err)); }
-  };
-  $('acctPwUp').onclick = async () => {
+  });
+  $('acctPwUp').onclick = guard(async () => {
     try {
       const s2 = await auth.signUp(pwEmail(), pwValue(), `${location.origin}${location.pathname}?go=account`);
-      if (s2) await signedIn(); else msg('أنشأنا حسابك. أكّد بريدك من الرسالة التي وصلتك ثم سجّل الدخول.');
-    } catch (err) { msg(authErrorText(err)); }
-  };
-  $('acctPwReset').onclick = async () => {
-    try { await auth.resetPassword(pwEmail(), `${location.origin}/admin`); msg('أرسلنا رابط استرجاع كلمة المرور إلى بريدك.'); }
+      if (s2) await signedIn(); else { msg('أنشأنا حسابك. أكّد بريدك من الرسالة التي وصلتك ثم سجّل الدخول، أو ادخل بـGoogle بنفس البريد.'); $('acctResend').hidden = false; }
+    } catch (err) { msg(authErrorText(err)); if (/مسجّل من قبل/.test(authErrorText(err))) $('acctResend').hidden = false; }
+  });
+  $('acctPwReset').onclick = guard(async () => {
+    try { await auth.resetPassword(pwEmail(), `${location.origin}${location.pathname}?go=account`); msg('إن كان بريدك مسجّلاً ستصلك رسالة لتعيين كلمة مرور جديدة.'); }
     catch (err) { msg(authErrorText(err)); }
-  };
+  });
+  $('acctResend').onclick = guard(async () => {
+    try { await auth.resendConfirmation(pwEmail(), `${location.origin}${location.pathname}?go=account`); msg('أعدنا إرسال رسالة التأكيد إلى بريدك.'); }
+    catch (err) { msg(authErrorText(err)); }
+  });
+  $('acctSetPw').onclick = guard(async () => {
+    try { await auth.updatePassword(pwValue()); $('acctSetPw').hidden = true; msg('حُفظت كلمة المرور الجديدة.'); await signedIn(); }
+    catch (err) { msg(authErrorText(err)); }
+  });
+  for (const [input, btn] of [['acctEmail','acctPwIn'],['acctPassword','acctPwIn'],['acctCode','acctVerify']] as const) {
+    $(input).addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); $(btn).click(); } });
+  }
   $('acctGoogle').onclick = () => { location.href = auth.googleUrl(`${location.origin}${location.pathname}?go=account`); };
   $('acctSync').onclick = () => { void sync(); };
   $('acctOutBtn').onclick = async () => {
@@ -202,11 +220,17 @@ export function initAccount(d: AccountDeps): AccountApi {
   };
 
   // Back from Google or a magic link: the session is in the URL hash.
-  if (/access_token=/.test(location.hash)) {
+  if (/access_token=|error=/.test(location.hash)) {
+    const recovery = /type=recovery/.test(location.hash);
     void auth.takeRedirect(location.hash).then(async (ok) => {
       history.replaceState(null, '', location.pathname + location.search);
-      if (ok) { await signedIn(); d.toast('تم تسجيل الدخول', 2000); }
-    }).catch((e) => d.toast(authErrorText(e), 3600));
+      if (ok && recovery) {
+        d.openSheet('accountSheet'); await render();
+        $('acctOut').hidden = false; $('acctIn').hidden = true; $('acctSetPw').hidden = false;
+        msg('اكتب كلمة مرور جديدة في خانة كلمة المرور ثم اضغط «حفظ كلمة المرور الجديدة».');
+        $('acctPassword').focus();
+      } else if (ok) { await signedIn(); d.toast('تم تسجيل الدخول', 2000); }
+    }).catch((e) => d.toast(authErrorText(e), 5000));
   } else if (auth.session) {
     // Signed in from before: bring the latest from the account quietly.
     setTimeout(() => { void sync(true); }, 3000);

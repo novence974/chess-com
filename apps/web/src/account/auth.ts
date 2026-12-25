@@ -4,11 +4,11 @@
  *
  * Methods: email + password (sign up / sign in / reset), a six-digit code sent by email, and,
  * when the project enables it, Google. The session (access and refresh tokens) is kept in
- * sessionStorage (tab-scoped; a legacy localStorage copy is migrated in and deleted on first
- * read — see token-storage.ts) and refreshed shortly before it expires; server-session.ts
+ * localStorage so signing in survives closing the tab (a sessionStorage-only
+ * login read as "broken": every new tab demanded sign-in again), refreshed
+ * shortly before it expires; server-session.ts
  * additionally mirrors it into HttpOnly cookies so Pages Functions can gate /admin and
- * /connect server-side. Session storage narrows token exposure but an XSS in this tab could
- * still read it; the full fix is an HttpOnly proxy, later.
+ * /connect server-side. An XSS on this origin could read it; the full fix is an HttpOnly proxy, later.
  * Only the public anon/publishable key is ever used here — never service_role.
  */
 import { SESSION_KEYS, clearValue, legacyStore, migrateValue, sessionStore, writeValue, type KeyValue } from '../token-storage.ts';
@@ -40,10 +40,10 @@ export class SupabaseAuth {
   constructor(url: string, anonKey: string, o: { storage?: KeyValue | null; legacyStorage?: KeyValue | null; fetch?: typeof fetch; now?: () => number } = {}) {
     this.url = url.replace(/\/+$/, '');
     this.anonKey = anonKey;
-    this.kv = o.storage === undefined ? sessionStore() : o.storage;
+    this.kv = o.storage === undefined ? (legacyStore() ?? sessionStore()) : o.storage;
     // Migrate (and delete) a pre-change localStorage session only for the real browser
     // stores, or when a caller hands both stores in explicitly (tests).
-    this.legacy = o.legacyStorage === undefined ? (o.storage === undefined ? legacyStore() : null) : o.legacyStorage;
+    this.legacy = o.legacyStorage === undefined ? null : o.legacyStorage;
     this.http = o.fetch ?? ((...a) => fetch(...a));
     this.now = o.now ?? (() => Date.now());
     try { const raw = migrateValue(KEY, this.kv, this.legacy); this.session = raw ? JSON.parse(raw) as AuthSession : null; } catch { this.session = null; }
@@ -62,6 +62,12 @@ export class SupabaseAuth {
       email: email.trim(), password,
       ...(returnTo ? { options: { emailRedirectTo: returnTo } } : {}),
     });
+    // Supabase answers an already-registered email with a user whose identities
+    // list is empty (anti-enumeration); surface it instead of a false "confirm".
+    const identities = (r as { identities?: unknown[] }).identities;
+    if (!r.access_token && Array.isArray(identities) && identities.length === 0) {
+      throw new AuthError('user_already_exists', 'User already registered');
+    }
     return r.access_token && r.refresh_token ? this.store(r) : null;
   }
 
@@ -93,6 +99,15 @@ export class SupabaseAuth {
     await this.call('/auth/v1/user', { password }, token, 'PUT');
   }
 
+  /** Re-send the signup confirmation email. */
+  async resendConfirmation(email: string, returnTo?: string): Promise<void> {
+    assertEmail(email);
+    await this.call('/auth/v1/resend', {
+      type: 'signup', email: email.trim(),
+      ...(returnTo ? { options: { emailRedirectTo: returnTo } } : {}),
+    });
+  }
+
   /** Email a one-time code (also creates the account on first use). */
   async sendCode(email: string): Promise<void> {
     await this.call('/auth/v1/otp', { email: email.trim(), create_user: true });
@@ -115,6 +130,8 @@ export class SupabaseAuth {
    */
   async takeRedirect(hash: string): Promise<boolean> {
     const p = new URLSearchParams(hash.replace(/^#/, ''));
+    const err = p.get('error_code') ?? p.get('error');
+    if (err) throw new AuthError(err, p.get('error_description') ?? err);
     const access = p.get('access_token'), refresh = p.get('refresh_token');
     if (!access || !refresh) return false;
     const user = await this.call<{ id: string; email?: string }>('/auth/v1/user', undefined, access);
@@ -201,7 +218,10 @@ export function authErrorText(e: unknown): string {
   if (code === 'user_already_exists' || code === 'email_exists') return 'هذا البريد مسجّل من قبل؛ سجّل الدخول أو استرجع كلمة المرور.';
   if (code === 'weak_password') return 'كلمة المرور قصيرة؛ ٨ أحرف على الأقل.';
   if (code === 'email_not_confirmed') return 'أكّد بريدك من الرسالة التي وصلتك، ثم سجّل الدخول.';
-  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || code === 'http-429') return 'طلبات كثيرة. انتظر دقيقة ثم حاول.';
+  if (code === 'over_email_send_rate_limit') return 'خدمة البريد وصلت حد الإرسال المجاني مؤقتاً، فلم تصل الرسالة. ادخل بحساب Google الآن، أو حاول بالبريد بعد ساعة.';
+  if (code === 'over_request_rate_limit' || code === 'http-429') return 'طلبات كثيرة. انتظر دقيقة ثم حاول، أو ادخل بحساب Google.';
+  if (code === 'otp_disabled' || code === 'email_provider_disabled') return 'الدخول بالبريد متوقف مؤقتاً. ادخل بحساب Google.';
+  if (code === 'access_denied') return 'أُلغي تسجيل الدخول. حاول مرة أخرى.';
   if (code === 'email_address_invalid' || code === 'validation_failed') return 'البريد الإلكتروني غير صالح.';
   return 'تعذّر تسجيل الدخول. حاول مرة أخرى.';
 }

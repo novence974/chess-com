@@ -46,7 +46,7 @@ export function loginPage(o: LoginPageOpts): string {
   .sub{color:var(--sage);margin:4px 0 22px}
   .sub::before,.sub::after{content:' — ';color:var(--copper)}
   a{color:var(--copper2)}
-  .card{background:rgba(29,43,38,.94);border:1px solid var(--line);border-radius:3px;padding:26px 28px;margin:16px 0;text-align:start;box-shadow:0 18px 48px rgba(0,0,0,.4)}
+  .card{background:rgba(30,24,19,.96);border:1px solid var(--line);border-radius:3px;padding:26px 28px;margin:16px 0;text-align:start;box-shadow:0 18px 48px rgba(0,0,0,.4)}
   .card h2{text-align:center;font-size:27px;margin:0 0 14px}
   .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
   .tabs button{margin:0;border-radius:0;background:transparent;color:var(--sage);padding:11px;font-size:15.5px;border:0}
@@ -84,6 +84,10 @@ export function loginPage(o: LoginPageOpts): string {
       <button id="tabIn" type="button" class="active">تسجيل الدخول</button>
       <button id="tabUp" type="button">إنشاء حساب جديد</button>
     </div>
+    <div id="googleRow" hidden>
+      <button id="google" type="button" class="wide">الدخول بحساب Google (الأسرع)</button>
+      <p class="or">أو بالبريد</p>
+    </div>
     <label for="email">البريد الإلكتروني</label>
     <input id="email" type="email" autocomplete="email" dir="ltr">
     <label for="password">كلمة المرور</label>
@@ -93,15 +97,12 @@ export function loginPage(o: LoginPageOpts): string {
     <div class="row">
       <button id="sendCode" type="button" class="ghost">أرسل رمزاً إلى بريدي</button>
       <button id="reset" type="button" class="ghost">نسيت كلمة المرور</button>
+      <button id="resend" type="button" class="ghost" hidden>أعد إرسال رسالة التأكيد</button>
     </div>
     <div id="codeRow" hidden>
       <label for="code">الرمز المرسل إلى بريدك</label>
       <input id="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr">
       <button id="verifyCode" type="button">تأكيد الرمز</button>
-    </div>
-    <div id="googleRow" hidden>
-      <p class="or">أو</p>
-      <button id="google" type="button" class="ghost wide">الدخول بحساب Google</button>
     </div>
     <div id="signOutRow" hidden>
       <button id="signOut" type="button" class="ghost">تسجيل الخروج من هذا الحساب</button>
@@ -155,7 +156,9 @@ function fail(e) {
   if (/invalid_credentials|invalid_grant/.test(m)) msg('البريد أو كلمة المرور غير صحيحة.');
   else if (/user_already_exists|already registered/.test(m)) msg('هذا البريد مسجّل من قبل؛ سجّل الدخول أو استرجع كلمة المرور.');
   else if (/weak_password|password/.test(m)) msg('كلمة المرور قصيرة؛ ٨ أحرف على الأقل.');
-  else if (/rate|429/.test(m)) msg('طلبات كثيرة. انتظر دقيقة ثم حاول.');
+  else if (/over_email_send_rate_limit|email rate/.test(m)) msg('خدمة البريد وصلت حد الإرسال المجاني مؤقتاً، فلم تصل الرسالة. ادخل بحساب Google الآن، أو حاول بالبريد بعد ساعة.');
+  else if (/rate|429/.test(m)) msg('طلبات كثيرة. انتظر دقيقة ثم حاول، أو ادخل بحساب Google.');
+  else if (/email_not_confirmed/.test(m)) { msg('أكّد بريدك من الرسالة التي وصلتك، أو أعد إرسالها، أو ادخل بـGoogle بنفس البريد.'); $('resend').hidden = false; }
   else if (/otp|token.*expired|403/.test(m)) msg('الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.');
   else msg('تعذّر إتمام الطلب. حاول مرة أخرى.');
 }
@@ -208,7 +211,12 @@ $('signUp').onclick = function () {
     options: { emailRedirectTo: location.origin + CFG.next } })
     .then(function (d) {
       if (d && d.access_token) return finish(d);
-      msg('أُنشئ الحساب. أكّد بريدك من الرسالة التي وصلتك، ثم سجّل الدخول.');
+      if (d && Array.isArray(d.identities) && d.identities.length === 0) {
+        msg('هذا البريد مسجّل من قبل؛ سجّل الدخول أو استرجع كلمة المرور أو ادخل بـGoogle.');
+        $('resend').hidden = false; return;
+      }
+      msg('أُنشئ الحساب. أكّد بريدك من الرسالة التي وصلتك، ثم سجّل الدخول، أو ادخل بـGoogle بنفس البريد.');
+      $('resend').hidden = false;
     }).catch(fail);
 };
 $('sendCode').onclick = function () {
@@ -232,6 +240,21 @@ $('google').onclick = function () {
   location.href = CFG.url + '/auth/v1/authorize?provider=google&redirect_to=' +
     encodeURIComponent(location.origin + CFG.next);
 };
+$('resend').onclick = function () {
+  if (!validEmail()) { msg('اكتب بريدك الإلكتروني.'); return; }
+  msg('نعيد إرسال رسالة التأكيد…');
+  supa('/auth/v1/resend', { type: 'signup', email: email(),
+    options: { emailRedirectTo: location.origin + CFG.next } })
+    .then(function () { msg('أعدنا إرسال رسالة التأكيد إلى ' + email()); }).catch(fail);
+};
+['email','password'].forEach(function (id) {
+  $(id).addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); ($('signUp').hidden ? $('signIn') : $('signUp')).click(); }
+  });
+});
+$('code').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); $('verifyCode').click(); }
+});
 $('signOut').onclick = function () {
   fetch('/api/session', { method: 'DELETE', headers: { 'x-ac-request': '1' } })
     .then(function () { location.replace(CFG.next); });
