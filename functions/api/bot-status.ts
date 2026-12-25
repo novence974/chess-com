@@ -17,7 +17,7 @@ export async function onRequestGet(): Promise<Response> {
     const res = await fetch(WORKER_STATUS, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) return json({ status: 'unknown' }, 502);
     const body = await res.json() as { status?: string };
-    const status = body.status === 'running' ? 'running'
+    const status = body.status === 'running' || body.status === 'tab_active' ? 'running'
       : body.status === 'waiting-secret' || body.status === 'waiting_secret' ? 'waiting-secret'
       : 'unknown';
     const out = json({ status }, status === 'unknown' ? 502 : 200);

@@ -4,6 +4,7 @@ import {
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
   OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING, challengeText,
+  TAB_LEASE_HEARTBEAT_MS,
   type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
@@ -22,6 +23,8 @@ let me = '';
 let running = false;
 let abort: AbortController | null = null;
 let wakeLock: { release(): Promise<void> } | null = null;
+let leaseTimer: ReturnType<typeof setInterval> | null = null;
+let leaseHeld = false;
 const games = new Set<string>();
 const realtimeGames = new Set<string>();
 let myRatings: Record<string, number> = {};
@@ -439,8 +442,43 @@ async function matchmake(): Promise<void> {
   } finally { matchmaking = false; }
 }
 
+/* ---------- tab / 24-7 exchange lock ----------
+ * Lichess allows ONE event stream per token. While this tab runs it holds
+ * a short lease (renewed by heartbeat); the 24/7 Worker yields the stream
+ * and pauses. Stopping the tab releases the lease and the Worker resumes
+ * by itself; if the tab dies, the lease expires within 45s. */
+async function leaseCall(method: 'POST' | 'DELETE'): Promise<boolean> {
+  try {
+    const r = await fetch(`/api/admin/bot-lease?id=${encodeURIComponent(BOT_ID)}`, {
+      method, headers: { 'x-ac-request': '1' }, keepalive: true,
+    });
+    return r.ok;
+  } catch { return false; }
+}
+async function acquireLease(): Promise<void> {
+  leaseHeld = await leaseCall('POST');
+  if (leaseHeld) {
+    log('🔒 قفل التبادل: بوت 24/7 توقف مؤقتاً — بث الأحداث لهذا التبويب وحده');
+    await sleep(3_000); // let the Worker close its stream before we open ours
+    leaseTimer = setInterval(() => { void leaseCall('POST'); }, TAB_LEASE_HEARTBEAT_MS);
+  } else {
+    log('⚠️ تعذّر أخذ قفل التبادل (بوت بلا Worker 24/7 أو القفل غير متاح) — يكمل التبويب وحده');
+  }
+}
+function releaseLease(): void {
+  if (leaseTimer) clearInterval(leaseTimer);
+  leaseTimer = null;
+  if (leaseHeld) {
+    leaseHeld = false;
+    void leaseCall('DELETE');
+    log('🔓 قفل التبادل: أُطلق — بوت 24/7 يرجع وحده الآن');
+  }
+}
+addEventListener('beforeunload', () => { if (leaseHeld) void leaseCall('DELETE'); });
+
 async function start(): Promise<void> {
   if (running || !token) { status('احفظ التوكن أولاً'); return; }
+  await acquireLease();
   await checkAccount();
   running = true;
   abort = new AbortController();
@@ -514,6 +552,7 @@ async function start(): Promise<void> {
 }
 
 function stop(): void {
+  releaseLease();
   running = false;
   abort?.abort();
   void wakeLock?.release().catch(() => undefined);

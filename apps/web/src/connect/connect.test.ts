@@ -6,6 +6,7 @@ import {
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   CHALLENGE_GAP_MS, challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
   OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING, challengeText,
+  TAB_LEASE_TTL_MS, TAB_LEASE_HEARTBEAT_MS, tabLeaseFresh,
 } from './bot.ts';
 
 test('vault seals and opens only with the owner password', async () => {
@@ -133,4 +134,10 @@ test('owner clock and search rhythm', () => {
   assert.equal(SEARCH_EVERY_MS, 10_000);
   assert.ok(CHALLENGE_GAP_MS > 60_000, 'outgoing gap still respects Lichess');
   assert.match(BOT_GREETING, /Hello! I am Northna/);
+});
+
+test('tab/24-7 exchange lock lease', () => {
+  assert.ok(TAB_LEASE_HEARTBEAT_MS < TAB_LEASE_TTL_MS, 'heartbeat renews before expiry');
+  assert.equal(tabLeaseFresh(1_045_000, 1_000_000), true);
+  assert.equal(tabLeaseFresh(1_000_000, 1_000_000), false, 'expired lease frees the 24/7 bot');
 });

@@ -39,6 +39,12 @@ export const ACCEPT_WAIT_MS = 20_000;
  * This is only scanning; outgoing challenges still respect
  * CHALLENGE_GAP_MS so Lichess 429 limits are never crossed. */
 export const SEARCH_EVERY_MS = 10_000;
+/** Tab/24-7 exchange lock: the tab renews this lease while it runs; the
+ * 24/7 Worker yields the single Lichess event stream while it is fresh
+ * and resumes by itself when it expires or is released. */
+export const TAB_LEASE_TTL_MS = 45_000;
+export const TAB_LEASE_HEARTBEAT_MS = 15_000;
+export const tabLeaseFresh = (until: number, now: number): boolean => until > now;
 
 /** English self-introduction sent in the game chat. */
 export const BOT_GREETING = 'Hello! I am Northna. Good luck, have fun!';
