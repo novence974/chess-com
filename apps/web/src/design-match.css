@@ -82,6 +82,17 @@ html[class] .sheet .button { display: inline-block; padding: 10px 18px; border: 
 html[class] .sheet .button.primary { background: var(--brass); color: #16120F; border-color: var(--brass-2); font-weight: 700; }
 /* account security: ruled rows like the approved settings page */
 html[class] #accountSheet { gap: 18px; padding: 26px 28px; }
+/* account window: always dead-center of the screen, every size, any scroll */
+html[class] #accountSheet {
+  position: fixed; top: 50%; left: 50%; right: auto; bottom: auto;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px); overflow: auto;
+  border-bottom: 1px solid var(--line); border-radius: 4px;
+  animation: account-center-in .22s ease-out;
+}
+@keyframes account-center-in { from { opacity: 0; } }
 html[class] #accountSheet .field { border-top: 1px solid rgba(192,164,131,.16); padding-top: 16px; gap: 10px; }
 html[class] #accountSheet .field .label { font-size: 16.5px; font-weight: 600; color: #D8C2A3; }
 html[class] #accountSheet .field input[type=email],
