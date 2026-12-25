@@ -739,10 +739,22 @@ async function seedRatingChart(): Promise<void> {
 async function refreshLive(): Promise<void> {
   if (realtimeGames.size > 0) return; // local game already paints the board
   try {
-    const g = await fetch(`${LICHESS}/api/user/${me || BOT_NAME}/current-game`).then((r) => r.ok ? r.json() : null) as any;
-    if (!g?.id) { $('liveInfo').textContent = 'لا مباراة مباشرة الآن'; return; }
-    $('liveInfo').textContent = `${g.players?.white?.user?.name ?? ''} ضد ${g.players?.black?.user?.name ?? ''} · ${g.speed ?? ''}`;
-    livePerspective = (g.players?.white?.user?.name ?? '').toLowerCase() === BOT_NAME ? 'white' : 'black';
+    // Server-side proxy: browser polling of Lichess hit 429 and the
+    // board froze while the 24/7 bot was playing. This always shows
+    // the 24/7 bot's live game, even with the tab bot stopped.
+    const d = await fetch(`/api/admin/bot-live?id=${encodeURIComponent(BOT_ID)}`)
+      .then((r) => r.ok ? r.json() : null).catch(() => null) as any;
+    const g = d?.game;
+    if (!g?.id) {
+      $('liveInfo').textContent = d?.error
+        ? 'تعذّر جلب مباراة بوت 24/7 الآن — يعاد المحاولة تلقائياً'
+        : 'لا مباراة مباشرة الآن لبوت 24/7';
+      return;
+    }
+    const watch = $<HTMLAnchorElement>('watchGame');
+    if (watch) { watch.hidden = false; watch.href = `${LICHESS}/${g.id}`; }
+    $('liveInfo').textContent = `♟️ مباراة بوت 24/7 جارية الآن: ${g.players?.white?.user?.name ?? ''} ضد ${g.players?.black?.user?.name ?? ''} · ${g.speed ?? ''} · lichess.org/${g.id}`;
+    livePerspective = (g.players?.white?.user?.name ?? '').toLowerCase() === BOT_NAME.toLowerCase() ? 'white' : 'black';
     if (g.fen) {
       paintBoard(boardFromFen(g.fen)); $('liveMoves').textContent = g.moves ?? '';
       const mv = String(g.moves ?? '');
@@ -877,7 +889,7 @@ async function main(): Promise<void> {
   if (token) await checkAccount().catch((e) => log(String(e)));
   status(token ? 'جاهز' : 'احفظ التوكن مرة واحدة');
   void refreshStats(); void seedRatingChart(); void refreshLive(); drawChart();
-  setInterval(() => void refreshStats(), 5_000);
+  setInterval(() => void refreshStats(), 15_000);
   setInterval(() => void refreshLive(), 2_000);
   setInterval(() => { chartPulse = !chartPulse; drawChart(); paintNow(); }, 1_000);
   if (settings.autoStart && token) void start().catch((e) => status(String(e)));
