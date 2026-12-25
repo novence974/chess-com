@@ -396,34 +396,17 @@
     <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>
   </section>
 
-  <!-- Account (Supabase sign-in; history kept in the account) -->
+  <!-- Account (site-owned D1 sign-in) -->
   <section id="accountSheet" class="sheet" role="dialog" aria-labelledby="accountTitle" hidden>
-    <h2 id="accountTitle" data-i18n="ledger.accountSecurity">إعدادات الحساب والأمان</h2><p class="note ledger-security-sub" data-i18n="ledger.securitySub">البريد وكلمة المرور وGoogle وجلسة هذا الجهاز</p>
+    <h2 id="accountTitle" data-i18n="account.title">حسابك</h2><p class="note" data-i18n="account.sub">البريد وكلمة المرور فقط، بلا رسائل تأكيد.</p>
     <div id="acctOut">
-      <p class="note">سجّل الدخول ليُحفظ تصنيفك ومبارياتك وتحليلاتها وذاكرة أخطائك في حسابك، وتجدها على أي جهاز. اللعب بلا حساب يبقى متاحاً دائماً.</p>
       <label class="field"><span class="label">البريد الإلكتروني</span><input id="acctEmail" type="email" dir="ltr" autocomplete="email" inputmode="email" /></label>
-      <label class="field"><span class="label">كلمة المرور (للتسجيل والدخول بها)</span><input id="acctPassword" type="password" dir="ltr" autocomplete="current-password" /></label>
-      <div class="actions"><button id="acctGoogle" type="button" class="primary" hidden>الدخول بحساب Google (الأسرع)</button></div>
-      <div class="actions"><button id="acctPwIn" type="button">دخول بكلمة المرور</button><button id="acctPwUp" type="button">إنشاء حساب</button><button id="acctPwReset" type="button" class="ghost">نسيت كلمة المرور</button></div>
-      <div class="actions"><button id="acctSend" type="button">أرسل رمز الدخول</button><button id="acctResend" type="button" class="ghost" hidden>أعد إرسال رسالة التأكيد</button><button id="acctSetPw" type="button" class="primary" hidden>حفظ كلمة المرور الجديدة</button></div>
-      <div id="acctCodeRow" hidden>
-        <label class="field"><span class="label">الرمز المرسل إلى بريدك</span><input id="acctCode" type="text" dir="ltr" inputmode="numeric" maxlength="10" autocomplete="one-time-code" /></label>
-        <div class="actions"><button id="acctVerify" type="button" class="primary">دخول</button></div>
-      </div>
+      <label class="field"><span class="label" data-i18n="account.password">كلمة المرور (١٠ أحرف على الأقل)</span><input id="acctPassword" type="password" dir="ltr" autocomplete="current-password" /></label>
+      <div class="actions"><button id="acctPwIn" type="button" class="primary">تسجيل الدخول</button><button id="acctPwUp" type="button">إنشاء حساب</button></div>
     </div>
     <div id="acctIn" hidden>
       <p id="acctWho" class="online-hello"></p>
-      <label class="field"><span class="label">من أنت في سجل هذا الجهاز؟ تُنقل مبارياتك أنت فقط</span><select id="acctPlayer"></select></label>
-      <div class="actions"><button id="acctSync" type="button" class="primary">مزامنة الآن</button><button id="acctOutBtn" type="button" class="ghost">تسجيل الخروج</button></div>
-      <div id="acctExt" class="acct-ext">
-        <h3>حساباتك في Lichess وChess.com</h3>
-        <p class="note">المباريات التي تستوردها تُحفظ في حسابك بعد أن تثبت أن الحساب الخارجي لك، وحتى ذلك الحين تبقى على هذا الجهاز. هذه المباريات لا تدخل في تصنيفك عندنا.</p>
-        <ul id="acctExtList" class="acct-ext-list"></ul>
-        <div class="actions"><button id="acctProveLichess" type="button">أثبت حساب Lichess</button></div>
-        <label class="field"><span class="label">اسمك في Chess.com</span><input id="acctCcUser" type="text" dir="ltr" autocomplete="off" maxlength="30" /></label>
-        <div class="actions"><button id="acctCcCode" type="button">أعطني رمز الإثبات</button><button id="acctCcVerify" type="button" hidden>تحقّق</button></div>
-        <p id="acctCcHint" class="note" hidden></p>
-      </div>
+      <div class="actions"><button id="acctOutBtn" type="button" class="ghost">تسجيل الخروج</button></div>
     </div>
     <p id="acctMsg" class="note" role="status"></p>
     <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>

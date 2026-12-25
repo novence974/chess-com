@@ -4,7 +4,7 @@
 
 ## الحسابات والمدير
 
-- مشروع Supabase ‏`arab-chess` مفعّل: قاعدة بيانات بجداول الملفات والسجلات والمباريات والأخطاء، وحماية صفوف صارمة (RLS) تمنع أي مستخدم من تغيير دوره.
+- تسجيل الدخول خاص بالموقع في Cloudflare D1 المجاني، بلا Supabase Auth وبلا رسائل بريد؛ كلمات المرور مجزأة والجلسات HttpOnly.
 - التسجيل والدخول بالبريد وكلمة المرور ورمز البريد وGoogle، وGoogle منشور للإنتاج لكل المستخدمين.
 - صفحة المدير `/admin` وصفحة ربط البوت `/connect` محميتان من الخادم: الزائر يرى صفحة الدخول (401)، والمستخدم العادي يُرفض (403)، والمدير فقط يدخل.
 - صفحة خصوصية عربية أولًا وإنجليزية كاملة على `/privacy`.
@@ -41,7 +41,7 @@
 
 ## ما تبقى
 
-1. تسجيل صاحب المشروع مرة واحدة في الموقع ثم منح ملفه دور المدير من Supabase واختبار المدير والمستخدم العادي حيًا.
+1. إنشاء صاحب المشروع حساب المدير ببريده ورمز التفعيل لمرة واحدة، ثم اختبار المدير والمستخدم العادي حيًا.
 2. إعادة بناء APK محدث، وبناء IPA موقّع بشهادته.
 3. إثبات قبول تحدي وارد حقيقي للبوت وهو خامل (المحاكاة نجحت).
 4. قرار المحرك: جولة تدريب ثالثة نحو 100 مليون موقف أو اعتماد المرشح بعد اختبار أوسع، ولا استبدال دون إثبات وموافقة.
@@ -55,7 +55,7 @@ A record of what was built and published live as of 2026-12-25, and what remains
 
 ## Accounts and admin
 
-- Supabase project `arab-chess` is live: profiles, records, games and mistakes tables with strict row-level security; no user can change their own role.
+- Sign-in is site-owned in free Cloudflare D1, with no Supabase Auth and no email messages; passwords are hashed and sessions are HttpOnly.
 - Sign-up and sign-in by email/password, email code and Google; Google OAuth is in production for everyone.
 - `/admin` and the bot connect page `/connect` are server-guarded: visitors get the login page (401), ordinary users are refused (403), only the admin enters.
 - Arabic-first, fully English privacy page at `/privacy`.
@@ -92,7 +92,7 @@ A record of what was built and published live as of 2026-12-25, and what remains
 
 ## Remaining
 
-1. The owner registers once, his profile is granted admin in Supabase, and admin vs ordinary user is tested live.
+1. The owner creates the admin account with his email and one-time setup code, then admin vs ordinary user is tested live.
 2. Rebuild an updated APK and build a signed IPA with his certificate.
 3. Prove acceptance of a real incoming challenge while the bot is idle (simulation passed).
 4. Engine decision: a third training round toward 100M positions or adopt the candidate after wider testing; no replacement without proof and approval.

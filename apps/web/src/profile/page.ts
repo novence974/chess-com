@@ -13,8 +13,7 @@ import { buildProfile, dueCards, memoryStats, progressNotes, THEME_AR, trainingP
 import { syncCards } from '../coach/memory-store';
 import { allProfiles, allReports, allRecords, getReport, getRecord, groupPlayers, playerKey, saveProfile, saveRecord, saveReport, sideOf, deleteRecord, type GameRecord, type MistakeKind, type MoveReview, type PlayerEntry, type Quality } from './archive';
 import { activePersonKey, isLocked, migrateProfiles, newProfile, reviewablePending, validPin, verifyPin, withPin, withoutPin, type LocalProfile } from './profiles';
-import { SupabaseAuth, authErrorText } from '../account/auth';
-import { syncWithSupabase } from '../account/supabase-sync';
+import { SiteAuth, authErrorText } from '../account/auth';
 import { reviewGame, fmtEval, isMistake, KIND_AR, PHASE_AR, QUALITY_AR } from './review';
 import { correctionImage, mistakeImage, moveLabel } from './images';
 import { canvasToPngUrl } from './diagram';
@@ -213,49 +212,29 @@ function lockScreen(p: LocalProfile): void {
   pin.focus();
 }
 
-/** Optional server account: shown only when the build knows the Supabase project. */
-function accountPanel(personKey: string): HTMLElement {
+/** Site-owned account (D1): email + password, HttpOnly session cookie. */
+function accountPanel(_personKey: string): HTMLElement {
   const box = h('section', { class: 'card people' }, h('h2', {}, t('player.account')));
-  const supaUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-  if (!supaUrl || !anon) { box.append(h('p', { class: 'note' }, t('player.accountOff'))); return box; }
-  const auth = new SupabaseAuth(supaUrl, anon);
+  const auth = new SiteAuth();
   const msg = h('p', { class: 'note' });
-  const render = () => {
+  const render = async () => {
+    await auth.refresh();
     box.replaceChildren(h('h2', {}, t('player.account')), h('p', { class: 'note' }, t('player.accountNote')));
     if (!auth.session) {
-      const email = h('input', { type: 'email', placeholder: t('player.email') });
-      const send = h('button', { type: 'button' }, t('player.sendCode'));
-      const code = h('input', { type: 'text', inputmode: 'numeric', placeholder: t('player.code') });
+      const email = h('input', { type: 'email', placeholder: t('player.email'), autocomplete: 'email' });
+      const password = h('input', { type: 'password', placeholder: L('كلمة المرور', 'Password'), autocomplete: 'current-password' });
       const signIn = h('button', { type: 'button', class: 'primary' }, t('player.signIn'));
-      send.onclick = async () => {
-        try { await auth.sendCode(email.value); msg.textContent = L('أرسلنا رمز الدخول إلى بريدك.', 'Sign-in code sent to your email.'); }
-        catch (e) { msg.textContent = authErrorText(e); }
-      };
-      signIn.onclick = async () => {
-        try { await auth.verifyCode(email.value, code.value); render(); }
-        catch (e) { msg.textContent = authErrorText(e); }
-      };
-      box.append(h('div', { class: 'import-row' }, email, send), h('div', { class: 'import-row' }, code, signIn), msg);
+      const signUp = h('button', { type: 'button' }, L('إنشاء حساب', 'Create account'));
+      signIn.onclick = async () => { try { await auth.signInPassword(email.value, password.value); void render(); } catch (e) { msg.textContent = authErrorText(e); } };
+      signUp.onclick = async () => { try { await auth.signUp(email.value, password.value); void render(); } catch (e) { msg.textContent = authErrorText(e); } };
+      box.append(h('div', { class: 'import-row' }, email, password), h('div', { class: 'import-row' }, signIn, signUp), msg);
     } else {
-      const sync = h('button', { type: 'button', class: 'primary' }, t('player.sync'));
       const out = h('button', { type: 'button' }, t('player.signOut'));
-      sync.onclick = async () => {
-        msg.textContent = L('نزامن…', 'Syncing…');
-        try {
-          const r = await syncWithSupabase({
-            url: supaUrl, anonKey: anon, token: () => auth.accessToken(),
-            allRecords, allReports, saveRecord, saveReport,
-          }, personKey);
-          msg.textContent = L(`تمت المزامنة: رُفعت ${r.uploaded} ونُزّلت ${r.downloaded}.`, `Synced: ${r.uploaded} up, ${r.downloaded} down.`);
-          if (r.downloaded) rerender();
-        } catch { msg.textContent = L('تعذّرت المزامنة الآن.', 'Sync failed for now.'); }
-      };
-      out.onclick = async () => { await auth.signOut(); render(); };
-      box.append(h('p', {}, auth.session.user.email ?? ''), h('div', { class: 'import-row' }, sync, out), msg);
+      out.onclick = async () => { await auth.signOut(); void render(); };
+      box.append(h('p', {}, auth.session.user.email), h('div', { class: 'import-row' }, out), msg);
     }
   };
-  render();
+  void render();
   return box;
 }
 

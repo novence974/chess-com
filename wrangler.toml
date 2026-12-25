@@ -1,20 +1,10 @@
 # Cloudflare Pages (primary free host, no card required).
-# Dashboard build settings: build command `npm run build`,
-# output directory `apps/web/dist`, root directory `/`, Node 22.
-# See docs/DEPLOY.md for the step-by-step setup (Arabic first).
 name = "arab-chess"
 compatibility_date = "2026-12-22"
 pages_build_output_dir = "apps/web/dist"
 
-# Supabase accounts (public values only: the publishable key is designed to
-# ship in the browser bundle and is protected by row-level security; the
-# service_role/secret key must NEVER appear here or anywhere in the repo).
-# wrangler.toml is the source of truth for Pages deployment config, so these
-# live here rather than only in the dashboard.
-[vars]
-SUPABASE_URL = "https://ptwopgpbygrdwdwpngdz.supabase.co"
-SUPABASE_ANON_KEY = "sb_publishable_x_fsKWPGZXrXcLLvFOZYMA_DnzIvHZv"
-AUTH_GOOGLE = "1"
-VITE_SUPABASE_URL = "https://ptwopgpbygrdwdwpngdz.supabase.co"
-VITE_SUPABASE_ANON_KEY = "sb_publishable_x_fsKWPGZXrXcLLvFOZYMA_DnzIvHZv"
-VITE_AUTH_GOOGLE = "1"
+# Site-owned accounts in Cloudflare D1 (free tier). No Supabase Auth.
+[[d1_databases]]
+binding = "DB"
+database_name = "arab-chess-accounts"
+database_id = "d6874066-f956-4815-a56e-42f65ddf73ac"

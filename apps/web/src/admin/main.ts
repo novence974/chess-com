@@ -49,7 +49,7 @@ async function load(): Promise<void> {
     return;
   }
   if (res.status === 503) {
-    status.textContent = 'الحسابات غير مفعّلة بعد؛ فعّل Supabase أولاً (apps/server/db/README-accounts.md).';
+    status.textContent = 'قاعدة حسابات الموقع غير مربوطة بعد.';
     return;
   }
   if (res.status === 401 || res.status === 403) {
@@ -65,7 +65,7 @@ async function load(): Promise<void> {
     profiles: Row[]; playerRecords: Row[]; games: Row[]; mistakes: Row[]; partial: boolean;
   };
   status.textContent = `مسجّل الدخول كمدير: ${d.me.email ?? ''} — ${d.profiles.length} حساباً ظاهراً`
-    + (d.partial ? ' (بعض الجداول لم تُقرأ؛ تأكد أن accounts.sql شُغّل كاملاً)' : '');
+    + (d.partial ? ' (بعض البيانات لم تُقرأ)' : '');
   table($('profiles'), d.profiles, [
     ['email', 'البريد'], ['display_name', 'الاسم'], ['role', 'الدور'], ['created_at', 'أُنشئ'],
   ]);

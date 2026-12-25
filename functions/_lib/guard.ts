@@ -1,229 +1,51 @@
-/**
- * Server-side admin gate for Cloudflare Pages (شطرنج العرب).
- *
- * The site is static, so /admin and /connect HTML would be public files.
- * This library is what the Pages Functions middleware uses to withhold that
- * HTML itself: a request only reaches the static file after the Function has
- * verified a Supabase session (HttpOnly cookies) AND profiles.role='admin'.
- *
- * Honest limits (also in apps/server/db/README-accounts.md):
- * - Hashed JS chunks under /assets/ stay fetchable by direct URL. They hold
- *   no secrets and no token (the bot token never leaves the owner's device,
- *   AES-GCM encrypted); the repo is open source anyway. What is gated is the
- *   page and every data API.
- * - Before Supabase env vars are set, accounts are "not activated": /admin
- *   shows that message and /connect keeps its previous owner-password lock
- *   only, so the live site does not break or lock the owner out.
- * - Rate limiting here is per-isolate in memory: a speed bump against
- *   guessing, not a global quota. Supabase Auth has its own limits too.
- */
-
-export interface Env {
-  /** Supabase project URL, e.g. https://abcd.supabase.co (public value). */
-  SUPABASE_URL?: string;
-  /** Supabase anon/publishable key (public). NEVER the service_role key. */
-  SUPABASE_ANON_KEY?: string;
-  /** '1' when the Google provider is enabled in Supabase Auth. */
-  AUTH_GOOGLE?: string;
+/** Site-owned accounts on Cloudflare D1. No Supabase Auth dependency. */
+export interface D1Prepared { bind(...v: unknown[]): D1Prepared; first<T=any>(): Promise<T|null>; all<T=any>(): Promise<{results:T[]}>; run(): Promise<any>; }
+export interface D1DB { prepare(sql:string): D1Prepared; batch?(s:D1Prepared[]):Promise<any[]>; }
+export interface Env { DB?: D1DB; }
+export const SESSION_COOKIE='ac_session';
+const SESSION_MS=30*24*3600_000;
+export const configured=(env:Env)=>!!env.DB;
+export function parseCookies(h:string|null){const o:Record<string,string>={};for(const p of (h??'').split(';')){const i=p.indexOf('=');if(i>0)o[p.slice(0,i).trim()]=decodeURIComponent(p.slice(i+1).trim());}return o;}
+const cookie=(v:string,max:number)=>`${SESSION_COOKIE}=${encodeURIComponent(v)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${max}`;
+export const sessionCookie=(t:string)=>cookie(t,SESSION_MS/1000);
+export const clearedCookies=()=>[cookie('',0),'ac_access=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0','ac_refresh=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'];
+const enc=new TextEncoder();
+const b64=(b:ArrayBuffer|Uint8Array)=>{const u=b instanceof Uint8Array?b:new Uint8Array(b);let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const unb64=(s:string)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+export async function sha256(s:string){return b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
+const ITER=310_000;
+export async function hashPassword(pw:string,salt=crypto.getRandomValues(new Uint8Array(16)),iter=ITER){
+ const key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},key,256);
+ return `pbkdf2-sha256$${iter}$${b64(salt)}$${b64(bits)}`;
 }
-
-export const ACCESS_COOKIE = 'ac_access';
-export const REFRESH_COOKIE = 'ac_refresh';
-const REFRESH_MAX_AGE = 30 * 24 * 3600; // seconds; Supabase rotates refresh tokens
-
-export function supabaseConfig(env: Env): { url: string; anonKey: string } | null {
-  const url = (env.SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
-  const anonKey = (env.SUPABASE_ANON_KEY ?? '').trim();
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || anonKey.length < 20) return null;
-  // Refuse a service_role/secret key even if pasted by mistake: it must never
-  // sit in Pages env where every Function (and a config leak) could reach it.
-  if (/service_role|sb_secret_/i.test(anonKey)) return null;
-  try {
-    const payload = JSON.parse(atob(anonKey.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/') ?? ''));
-    if (payload?.role && payload.role !== 'anon') return null;
-  } catch { /* publishable keys are not JWTs; the checks above still apply */ }
-  return { url, anonKey };
+function timingSafe(a:Uint8Array,b:Uint8Array){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=(a[i]??0)^(b[i]??0);return d===0;}
+export async function verifyPassword(pw:string,stored:string){
+ const p=stored.split('$'); if(p.length!==4||p[0]!=='pbkdf2-sha256')return false;
+ const iter=Number(p[1]); if(!Number.isInteger(iter)||iter<100_000||iter>1_000_000)return false;
+ const calc=await hashPassword(pw,unb64(p[2]!),iter); return timingSafe(enc.encode(calc),enc.encode(stored));
 }
-
-export function parseCookies(header: string | null): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const part of (header ?? '').split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
-  }
-  return out;
+export interface SessionUser{id:string;email:string;role:'user'|'admin'}
+export async function createSession(env:Env,userId:string,now=Date.now()){
+ const token=b64(crypto.getRandomValues(new Uint8Array(32)));
+ await env.DB!.prepare('INSERT INTO sessions(token_hash,user_id,created_at,expires_at,last_seen_at) VALUES(?,?,?,?,?)').bind(await sha256(token),userId,now,now+SESSION_MS,now).run();
+ return token;
 }
-
-function cookie(name: string, value: string, maxAge: number): string {
-  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+export async function verifySession(env:Env,cookieHeader:string|null,now=Date.now()):Promise<{user:SessionUser;role:'user'|'admin';setCookies:string[]}|null>{
+ if(!env.DB)return null; const token=parseCookies(cookieHeader)[SESSION_COOKIE]; if(!token||token.length>200)return null;
+ const row=await env.DB.prepare(`SELECT u.id,u.email,u.role,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(await sha256(token)).first<any>();
+ if(!row)return null;
+ if(row.expires_at<=now){await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(token)).run();return null;}
+ await env.DB.prepare('UPDATE sessions SET last_seen_at=? WHERE token_hash=?').bind(now,await sha256(token)).run();
+ const user={id:String(row.id),email:String(row.email),role:row.role==='admin'?'admin':'user'} as SessionUser;
+ return {user,role:user.role,setCookies:[]};
 }
-
-export function sessionCookies(access: string, refresh: string, expiresInSec: number): string[] {
-  return [
-    cookie(ACCESS_COOKIE, access, Math.max(60, Math.min(expiresInSec, 24 * 3600))),
-    cookie(REFRESH_COOKIE, refresh, REFRESH_MAX_AGE),
-  ];
-}
-
-export function clearedCookies(): string[] {
-  return [cookie(ACCESS_COOKIE, '', 0), cookie(REFRESH_COOKIE, '', 0)];
-}
-
-/** Decode a JWT payload without verifying (expiry hint only; Supabase verifies). */
-export function jwtExpiry(token: string): number {
-  try {
-    const p = JSON.parse(atob(token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/') ?? ''));
-    return typeof p?.exp === 'number' ? p.exp * 1000 : 0;
-  } catch { return 0; }
-}
-
-export interface SessionUser { id: string; email?: string }
-export interface VerifiedSession {
-  user: SessionUser;
-  role: 'user' | 'admin';
-  accessToken: string;
-  /** Set-Cookie values when the session was refreshed and must be re-issued. */
-  setCookies: string[];
-}
-
-type FetchFn = typeof fetch;
-
-async function supabaseJson(
-  cfg: { url: string; anonKey: string }, http: FetchFn,
-  path: string, init: RequestInit, bearer?: string,
-): Promise<{ ok: boolean; status: number; data: any }> {
-  try {
-    const res = await http(`${cfg.url}${path}`, {
-      ...init,
-      headers: {
-        apikey: cfg.anonKey,
-        'content-type': 'application/json',
-        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
-    const data = await res.json().catch(() => null);
-    return { ok: res.ok, status: res.status, data };
-  } catch {
-    return { ok: false, status: 0, data: null };
-  }
-}
-
-/**
- * Verify the cookie session against Supabase and read the caller's role.
- * The role read goes through PostgREST with the user's own JWT, so RLS is
- * what allows it (own profile row); no service_role anywhere.
- */
-export async function verifySession(
-  env: Env, cookieHeader: string | null, http: FetchFn = fetch, now = Date.now(),
-): Promise<VerifiedSession | null> {
-  const cfg = supabaseConfig(env);
-  if (!cfg) return null;
-  const cookies = parseCookies(cookieHeader);
-  let access = cookies[ACCESS_COOKIE] ?? '';
-  const refresh = cookies[REFRESH_COOKIE] ?? '';
-  let setCookies: string[] = [];
-
-  if ((!access || jwtExpiry(access) - now < 60_000) && refresh) {
-    const r = await supabaseJson(cfg, http, '/auth/v1/token?grant_type=refresh_token', {
-      method: 'POST', body: JSON.stringify({ refresh_token: refresh }),
-    });
-    if (!r.ok || !r.data?.access_token || !r.data?.refresh_token) return null;
-    access = r.data.access_token;
-    setCookies = sessionCookies(access, r.data.refresh_token, Number(r.data.expires_in ?? 3600));
-  }
-  if (!access) return null;
-
-  const me = await supabaseJson(cfg, http, '/auth/v1/user', { method: 'GET' }, access);
-  if (!me.ok || !me.data?.id) return null;
-  const user: SessionUser = { id: String(me.data.id), ...(me.data.email ? { email: String(me.data.email) } : {}) };
-
-  const prof = await supabaseJson(
-    cfg, http,
-    `/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`,
-    { method: 'GET' }, access,
-  );
-  const role = prof.ok && Array.isArray(prof.data) && prof.data[0]?.role === 'admin' ? 'admin' : 'user';
-  return { user, role, accessToken: access, setCookies };
-}
-
-/** Validate tokens a client just received from Supabase before cookie-ing them. */
-export async function validateTokens(
-  env: Env, access: unknown, refresh: unknown, http: FetchFn = fetch,
-): Promise<{ user: SessionUser; setCookies: string[] } | null> {
-  const cfg = supabaseConfig(env);
-  if (!cfg) return null;
-  if (typeof access !== 'string' || typeof refresh !== 'string') return null;
-  if (access.length < 20 || access.length > 4096 || refresh.length < 10 || refresh.length > 4096) return null;
-  const me = await supabaseJson(cfg, http, '/auth/v1/user', { method: 'GET' }, access);
-  if (!me.ok || !me.data?.id) return null;
-  const expiresIn = Math.max(60, Math.round((jwtExpiry(access) - Date.now()) / 1000) || 3600);
-  return {
-    user: { id: String(me.data.id), ...(me.data.email ? { email: String(me.data.email) } : {}) },
-    setCookies: sessionCookies(access, refresh, expiresIn),
-  };
-}
-
-/** Query PostgREST as the signed-in user (RLS decides what comes back). */
-export async function restAsUser(
-  env: Env, accessToken: string, path: string, http: FetchFn = fetch,
-): Promise<{ ok: boolean; status: number; data: any }> {
-  const cfg = supabaseConfig(env);
-  if (!cfg) return { ok: false, status: 503, data: null };
-  return supabaseJson(cfg, http, path, { method: 'GET' }, accessToken);
-}
-
-// ------------------------------------------------------------- rate limiting
-const buckets = new Map<string, { count: number; resetAt: number }>();
-
-/** Fixed-window limiter. Returns false when the caller must wait. */
-export function rateLimit(key: string, limit: number, windowMs: number, now = Date.now()): boolean {
-  const b = buckets.get(key);
-  if (!b || b.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    if (buckets.size > 5000) for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
-    return true;
-  }
-  b.count++;
-  return b.count <= limit;
-}
-
-export function clientKey(request: Request, scope: string): string {
-  const ip = request.headers.get('cf-connecting-ip') ?? 'local';
-  return `${scope}:${ip}`;
-}
-
-/**
- * CSRF guard for state-changing Function calls: same-origin Origin (when the
- * browser sends one) plus a custom header a cross-site form cannot set.
- * Session cookies are SameSite=Lax on top of this.
- */
-export function csrfOk(request: Request): boolean {
-  if (request.headers.get('x-ac-request') !== '1') return false;
-  const origin = request.headers.get('origin');
-  if (!origin) return true;
-  try { return new URL(origin).host === new URL(request.url).host; } catch { return false; }
-}
-
-export function json(body: unknown, status = 200, setCookies: string[] = []): Response {
-  const headers = new Headers({
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store',
-    'x-content-type-options': 'nosniff',
-    'strict-transport-security': 'max-age=31536000; includeSubDomains',
-    'referrer-policy': 'strict-origin-when-cross-origin',
-    'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-    'x-frame-options': 'DENY',
-  });
-  for (const c of setCookies) headers.append('set-cookie', c);
-  return new Response(JSON.stringify(body), { status, headers });
-}
-
-/** Which paths the middleware gates, normalised (/admin, /admin.html, /admin/). */
-export function gatedKind(pathname: string): 'admin' | 'connect' | 'admin-api' | null {
-  const p = pathname.replace(/\/+$/, '') || '/';
-  if (p === '/admin' || p === '/admin.html') return 'admin';
-  if (p === '/connect' || p === '/connect.html') return 'connect';
-  if (p.startsWith('/api/admin/')) return 'admin-api';
-  return null;
-}
+export async function destroySession(env:Env,cookieHeader:string|null){const t=parseCookies(cookieHeader)[SESSION_COOKIE];if(env.DB&&t)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(t)).run();}
+const buckets=new Map<string,{count:number;resetAt:number}>();
+export function rateLimit(key:string,limit:number,windowMs:number,now=Date.now()){const b=buckets.get(key);if(!b||b.resetAt<=now){buckets.set(key,{count:1,resetAt:now+windowMs});return true;}b.count++;return b.count<=limit;}
+export const clientKey=(r:Request,scope:string)=>`${scope}:${r.headers.get('cf-connecting-ip')??'local'}`;
+export function csrfOk(r:Request){if(r.headers.get('x-ac-request')!=='1')return false;const o=r.headers.get('origin');if(!o)return true;try{return new URL(o).host===new URL(r.url).host;}catch{return false;}}
+export function json(body:unknown,status=200,setCookies:string[]=[]){const h=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','strict-transport-security':'max-age=31536000; includeSubDomains','referrer-policy':'strict-origin-when-cross-origin','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','x-frame-options':'DENY'});for(const c of setCookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h});}
+export function gatedKind(pathname:string):'admin'|'connect'|'admin-api'|null{const p=pathname.replace(/\/+$/,'')||'/';if(p==='/admin'||p==='/admin.html')return'admin';if(p==='/connect'||p==='/connect.html')return'connect';if(p.startsWith('/api/admin/'))return'admin-api';return null;}
+export const normalizeEmail=(e:unknown)=>typeof e==='string'?e.trim().toLowerCase():'';
+export const validEmail=(e:string)=>/^\S+@\S+\.\S+$/.test(e)&&e.length<=254;
