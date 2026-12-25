@@ -121,6 +121,35 @@ export function rankBots(
     .sort((a, b) => b.rating - a.rating);
 }
 
+/* ---------- Lichess rate-limit pacing (official API guidance) ----------
+ * https://lichess.org/api — "Only make one request at a time. If you
+ * receive an HTTP response with a 429 status, you have exceeded one of
+ * the rate limits. In most cases, waiting one minute before retrying
+ * will be sufficient, but some limits may require longer. Reduce your
+ * request frequency before retrying."
+ * So: outgoing challenges (bots and AI alike) are serialised, spaced
+ * more than a minute apart, and a 429 starts an exponential cooldown
+ * during which NO challenge is sent; matchmaking resumes by itself
+ * when the cooldown ends instead of stopping. */
+export const CHALLENGE_GAP_MS = 65_000;
+
+/** Cooldown after the n-th consecutive 429: 2, 4, 8, 16, then 30 min cap. */
+export function rateLimitCooldownMs(streak: number): number {
+  const n = Math.max(1, Math.floor(streak) || 1);
+  return Math.min(30 * 60_000, 2 * 60_000 * 2 ** (n - 1));
+}
+
+/** Milliseconds to wait before the next outgoing challenge may be sent. */
+export function challengeWaitMs(
+  now: number, lastChallengeAt: number, rateLimitedUntil: number,
+): number {
+  return Math.max(0, lastChallengeAt + CHALLENGE_GAP_MS - now, rateLimitedUntil - now);
+}
+
+export function isRateLimitError(err: unknown): boolean {
+  return String(err).includes('429');
+}
+
 const DECLINE_AR: Record<string, string> = {
   generic: 'رفض عام دون سبب محدد',
   later: 'يريد اللعب لاحقاً',

@@ -2,6 +2,7 @@
 import {
   canAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
+  challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
   type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
@@ -23,7 +24,10 @@ let myRatings: Record<string, number> = {};
 let matchmaking = false;
 const triedBots = new Map<string, number>(); // username -> last tried epoch ms
 let onlineCache = { at: 0, text: '' }; // one /api/bot/online fetch reused for every speed
-let rateLimitedUntil = 0; // Lichess 429: stop challenging until this epoch ms
+let rateLimitedUntil = 0; // Lichess 429: no outgoing challenge until this epoch ms
+let rateLimitStreak = 0; // consecutive 429s, drives the exponential cooldown
+let lastChallengeAt = 0; // last outgoing challenge POST (bot or AI)
+let challengeInFlight = false; // one challenge at a time, never parallel
 let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void } | null = null;
 let aiAuto = true; // Lichess AI level 8: automatic, repeats after every game
 /* live chart state */
@@ -38,6 +42,26 @@ let chartPulse = false;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const autoMatchOn = (): boolean => settings.autoMatch !== false;
+
+/** A 429 starts a growing cooldown with NO challenges at all (AI included);
+ * matchmaking resumes on its own when it ends. Per lichess.org/api: wait at
+ * least a minute after a 429 and reduce request frequency before retrying. */
+function noteRateLimited(): void {
+  rateLimitStreak += 1;
+  const wait = rateLimitCooldownMs(rateLimitStreak);
+  rateLimitedUntil = Date.now() + wait;
+  log(`حدّ Lichess للمعدل (429): تهدئة ${Math.round(wait / 60_000)} دقائق بلا أي تحديات، ثم يكمل البوت تلقائياً`);
+}
+
+/** Wait until the challenge gap and any 429 cooldown have both passed. */
+async function waitForChallengeSlot(): Promise<boolean> {
+  for (;;) {
+    if (!running) return false;
+    const wait = challengeWaitMs(Date.now(), lastChallengeAt, rateLimitedUntil);
+    if (wait <= 0) return true;
+    await sleep(Math.min(wait, 5_000));
+  }
+}
 
 function log(msg: string): void {
   const el = $('log');
@@ -214,6 +238,10 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
 
 /** Send one challenge and wait for accept (gameStart) / decline / timeout. */
 async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat): Promise<boolean> {
+  if (challengeInFlight) return false; // one request at a time (Lichess API)
+  challengeInFlight = true; // claim before waiting so nothing runs parallel
+  if (!(await waitForChallengeSlot())) { challengeInFlight = false; return false; }
+  try {
   const body: Record<string, string | number | boolean> = {
     rated: String(rated), color: 'random', variant: 'standard',
   };
@@ -221,10 +249,12 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
   else { body['clock.limit'] = fmt.limit ?? 180; body['clock.increment'] = fmt.inc ?? 0; }
   let res: Record<string, unknown>;
   try {
+    lastChallengeAt = Date.now();
     res = await apiJson(`/api/challenge/${encodeURIComponent(username)}`, form(body));
+    rateLimitStreak = 0;
   } catch (err) {
     log(`تعذّر تحدي ${username} (${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}): ${String(err)}`);
-    if (String(err).includes('429')) rateLimitedUntil = Date.now() + 15 * 60_000;
+    if (isRateLimitError(err)) noteRateLimited();
     return false;
   }
   const ch = (res.challenge ?? res) as { id?: string };
@@ -240,6 +270,7 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
     log(`لم يرد ${username} خلال المهلة، سُحب التحدي وانتقلنا لغيره`);
   }
   return outcome === 'accepted';
+  } finally { challengeInFlight = false; }
 }
 
 async function onlineBots(fmt: MatchFormat) {
@@ -258,16 +289,22 @@ async function onlineBots(fmt: MatchFormat) {
 
 /** Challenge Lichess AI at fixed level 8 and wait for the game to finish. */
 async function challengeAiAndWait(): Promise<boolean> {
-  if (!running || realtimeGames.size > 0) return false;
+  if (!running || realtimeGames.size > 0 || challengeInFlight) return false;
+  challengeInFlight = true;
+  if (!(await waitForChallengeSlot())) { challengeInFlight = false; return false; }
   try {
+    lastChallengeAt = Date.now();
     await apiJson('/api/challenge/ai', form({
       level: 8, 'clock.limit': settings.limit, 'clock.increment': settings.inc, color: 'random',
     }));
+    rateLimitStreak = 0;
   } catch (err) {
+    challengeInFlight = false;
     log(`تعذّر تحدي ذكاء Lichess مستوى 8: ${String(err)}`);
-    if (String(err).includes('429')) rateLimitedUntil = Date.now() + 15 * 60_000;
+    if (isRateLimitError(err)) noteRateLimited();
     return false;
   }
+  challengeInFlight = false;
   log('تحدى ذكاء Lichess مستوى 8 تلقائياً — يعيد بعد انتهاء كل مباراة');
   for (let i = 0; i < 20 && running && realtimeGames.size === 0; i++) await sleep(1_000);
   while (running && realtimeGames.size > 0) await sleep(2_000);
@@ -286,7 +323,9 @@ async function matchmake(): Promise<void> {
     while (running && autoMatchOn()) {
       if (realtimeGames.size > 0) { await sleep(5_000); continue; }
       if (Date.now() < rateLimitedUntil) {
-        if (!aiAuto || !(await challengeAiAndWait())) await sleep(30_000);
+        // Cooldown: send nothing (AI included) or Lichess extends the 429.
+        // Sleep it out in slices, then resume searching automatically.
+        await sleep(Math.min(rateLimitedUntil - Date.now(), 30_000));
         continue;
       }
       const formats = matchFormats(settings.limit, settings.inc);
@@ -296,7 +335,8 @@ async function matchmake(): Promise<void> {
         let bots;
         try { bots = await onlineBots(fmt); } catch (err) {
           log(`تعذّر جلب البوتات المتصلة: ${String(err)}`);
-          await sleep(30_000); break;
+          if (isRateLimitError(err)) noteRateLimited();
+          await sleep(60_000); break;
         }
         const cutoff = Date.now() - 2 * 60 * 60_000;
         const exclude = new Set([...triedBots].filter(([, t]) => t > cutoff).map(([u]) => u));
@@ -310,13 +350,15 @@ async function matchmake(): Promise<void> {
           if (await sendChallenge(bot.username, true, fmt)) { started = true; break; }
           if (!running || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           if (await sendChallenge(bot.username, false, fmt)) { started = true; break; }
-          await sleep(10_000);
+          // No fixed sleep: waitForChallengeSlot enforces the >1 minute
+          // gap between outgoing challenges before the next bot is tried.
         }
         if (started) break;
       }
       if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
         log('لم يقبل أي بوت هذه الجولة؛ تحدي ذكاء Lichess مستوى 8 ثم إعادة البحث');
-        if (!aiAuto || !(await challengeAiAndWait())) await sleep(30_000);
+        if (Date.now() >= rateLimitedUntil
+          && (!aiAuto || !(await challengeAiAndWait()))) await sleep(65_000);
       }
     }
   } finally { matchmaking = false; }
@@ -333,14 +375,24 @@ async function start(): Promise<void> {
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
   log('بدأ البوت: يرسل تحديات بنفسه للبوتات المتصلة (مصنّفة وغير مصنّفة، كل السرعات) ويقبل الواردة القياسية');
   void matchmake();
+  let streamFailStreak = 0;
   while (running) {
     try {
       await stream('/api/stream/event', abort.signal, (e) => {
+        streamFailStreak = 0;
         void (async () => {
           if (e.type === 'challenge') {
             const c = e.challenge as ChallengeLike & { challenger?: { name?: string } };
             if (canAccept(c, realtimeGames.size > 0)) {
-              await apiJson(`/api/challenge/${c.id}/accept`, form({}));
+              try {
+                await apiJson(`/api/challenge/${c.id}/accept`, form({}));
+              } catch (err) {
+                if (!isRateLimitError(err)) throw err;
+                noteRateLimited();
+                await sleep(Math.min(rateLimitedUntil - Date.now(), 65_000));
+                if (!running) return;
+                await apiJson(`/api/challenge/${c.id}/accept`, form({}));
+              }
               log(`قبل تحدي ${c.challenger?.name ?? ''}`);
             } else {
               await apiJson(`/api/challenge/${c.id}/decline`, form({ reason: 'generic' })).catch(() => undefined);
@@ -362,10 +414,17 @@ async function start(): Promise<void> {
           }
         })().catch((err) => log(`خطأ: ${String(err)}`));
       });
+      // Stream ended cleanly: reopen after a pause, never in a tight loop.
+      if (running) await sleep(10_000);
     } catch (err) {
       if (!running) break;
-      log(`انقطع البث، إعادة بعد ٥ ثوانٍ: ${String(err)}`);
-      await new Promise((r) => setTimeout(r, 5000));
+      streamFailStreak += 1;
+      // lichess.org/api: after a 429 wait a full minute or longer.
+      const wait = isRateLimitError(err)
+        ? Math.min(5 * 60_000, 60_000 * 2 ** (streamFailStreak - 1))
+        : Math.min(60_000, 10_000 * streamFailStreak);
+      log(`انقطع البث، إعادة بعد ${Math.round(wait / 1000)} ثانية: ${String(err)}`);
+      await sleep(wait);
     }
   }
 }

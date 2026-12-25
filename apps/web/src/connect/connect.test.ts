@@ -4,6 +4,7 @@ import { sealVault, openVault } from './vault.ts';
 import {
   shouldAccept, canAccept, sideToMove, movetimeMs, speedFor, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
+  CHALLENGE_GAP_MS, challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
 } from './bot.ts';
 
 test('vault seals and opens only with the owner password', async () => {
@@ -92,4 +93,24 @@ test('live chart helpers: material balance and engine score parsing', () => {
   assert.equal(parseEngineScore('info depth 20 score mate 3 pv d1h5'), 10_000);
   assert.equal(parseEngineScore('info depth 20 score mate -2 pv d8h4'), -10_000);
   assert.equal(parseEngineScore('bestmove e2e4'), null);
+});
+
+test('challenge pacing follows Lichess rate-limit guidance', () => {
+  // More than a minute between outgoing challenges, AI included.
+  assert.ok(CHALLENGE_GAP_MS > 60_000);
+  const t0 = 1_000_000;
+  assert.equal(challengeWaitMs(t0, 0, 0), 0);
+  assert.equal(challengeWaitMs(t0 + 30_000, t0, 0), CHALLENGE_GAP_MS - 30_000);
+  assert.equal(challengeWaitMs(t0 + CHALLENGE_GAP_MS, t0, 0), 0);
+  // A 429 cooldown blocks everything until it ends, however old the gap is.
+  assert.equal(challengeWaitMs(t0, 0, t0 + 120_000), 120_000);
+  // Exponential cooldown: 2, 4, 8, 16 minutes, capped at 30.
+  assert.equal(rateLimitCooldownMs(1), 2 * 60_000);
+  assert.equal(rateLimitCooldownMs(2), 4 * 60_000);
+  assert.equal(rateLimitCooldownMs(3), 8 * 60_000);
+  assert.equal(rateLimitCooldownMs(4), 16 * 60_000);
+  assert.equal(rateLimitCooldownMs(5), 30 * 60_000);
+  assert.equal(rateLimitCooldownMs(99), 30 * 60_000);
+  assert.equal(isRateLimitError(new Error('/api/challenge/ai → 429 {}')), true);
+  assert.equal(isRateLimitError(new Error('/api/challenge/ai → 400 {}')), false);
 });
