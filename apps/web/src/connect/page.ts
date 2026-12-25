@@ -3,7 +3,7 @@ import {
   canAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
-  OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING,
+  OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING, challengeText,
   type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
@@ -52,7 +52,8 @@ function noteRateLimited(): void {
   rateLimitStreak += 1;
   const wait = rateLimitCooldownMs(rateLimitStreak);
   rateLimitedUntil = Date.now() + wait;
-  log(`حدّ Lichess للمعدل (429): تهدئة ${Math.round(wait / 60_000)} دقائق بلا أي تحديات، ثم يكمل البوت تلقائياً`);
+  log(`⛔ حدّ Lichess للمعدل (429) للمرة ${rateLimitStreak}: تهدئة ${Math.round(wait / 60_000)} دقائق بلا أي تحديات، ثم يكمل البوت تلقائياً`);
+  now(`تهدئة 429: باقي ${Math.round(wait / 1000)} ثانية بلا تحديات`);
 }
 
 /** Wait until the challenge gap and any 429 cooldown have both passed. */
@@ -61,16 +62,31 @@ async function waitForChallengeSlot(): Promise<boolean> {
     if (!running) return false;
     const wait = challengeWaitMs(Date.now(), lastChallengeAt, rateLimitedUntil);
     if (wait <= 0) return true;
-    await sleep(Math.min(wait, 5_000));
+    now(`ينتظر خانة التحدي التالية: باقي ${Math.ceil(wait / 1000)} ثانية (فاصل Lichess الآمن)`);
+    await sleep(Math.min(wait, 1_000));
   }
 }
 
+let logCount = 0;
+let nowText = 'البوت متوقف — اضغط تشغيل البوت';
+/** What the bot is doing right now; refreshed every second in the bar. */
+function now(msg: string): void { nowText = msg; paintNow(); }
+function paintNow(): void {
+  const el = document.getElementById('nowLine');
+  if (el) el.textContent = `${new Date().toLocaleTimeString()} — ${nowText}`;
+}
+/** Detailed live log: every event, millisecond timestamp, newest first. */
 function log(msg: string): void {
   const el = $('log');
   const line = document.createElement('div');
-  line.textContent = `${new Date().toLocaleTimeString()} — ${msg}`;
+  const t = new Date();
+  const ms = String(t.getMilliseconds()).padStart(3, '0');
+  line.textContent = `${t.toLocaleTimeString()}.${ms} — ${msg}`;
   el.prepend(line);
-  while (el.children.length > 200) el.lastChild?.remove();
+  logCount += 1;
+  const counter = document.getElementById('logCount');
+  if (counter) counter.textContent = `(${logCount} حدث)`;
+  while (el.children.length > 1000) el.lastChild?.remove();
 }
 function status(msg: string): void { $('status').textContent = msg; }
 
@@ -106,7 +122,7 @@ async function checkAccount(): Promise<void> {
   const watch = $<HTMLAnchorElement>('watchProfile');
   watch.hidden = !me;
   if (me) watch.href = `${LICHESS}/@/${encodeURIComponent(me)}`;
-  log(`تم التحقق من الحساب ${me} (${title || 'بدون لقب'})`);
+  log(`👤 تم التحقق من الحساب ${me} (${title || 'بدون لقب'}) · تصنيفاته: ${Object.entries(myRatings).map(([k, v]) => `${k} ${v}`).join('، ')}`);
 }
 
 /* ---------- engine worker (UCI over postMessage) ---------- */
@@ -179,7 +195,8 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
   const watch = $<HTMLAnchorElement>('watchGame');
   watch.hidden = false;
   watch.href = `${LICHESS}/${gameId}`;
-  log(`بدأت مباراة ${gameId}`);
+  log(`♟️ بدأت مباراة ${gameId} — الرابط lichess.org/${gameId}`);
+  now(`يلعب مباراة ${gameId} الآن`);
   $('liveInfo').textContent = `مباراة مباشرة ${gameId}`;
   let myColor: 'white' | 'black' | '' = '';
   let initialFen = 'startpos';
@@ -189,19 +206,24 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
       void (async () => {
         if (e.type === 'gameFull') {
           if (e.speed !== 'correspondence') realtimeGames.add(gameId);
-          const white = e.white as { id?: string } | undefined;
+          const white = e.white as { id?: string; name?: string; rating?: number } | undefined;
+          const black = e.black as { id?: string; name?: string; rating?: number } | undefined;
           myColor = white?.id?.toLowerCase() === me.toLowerCase() ? 'white' : 'black';
+          const opp = myColor === 'white' ? black : white;
+          log(`♟️ الخصم: ${opp?.name ?? opp?.id ?? '؟'}${opp?.rating ? ` (${opp.rating})` : ''} · لوننا ${myColor === 'white' ? 'الأبيض' : 'الأسود'} · السرعة ${String(e.speed ?? '')} · ${e.rated ? 'مصنّفة' : 'غير مصنّفة'}`);
           livePerspective = myColor;
           evalPts.length = 0; lastChartMoves = '';
           pushEvalPoint(0, 'بداية المباراة');
           initialFen = String(e.initialFen ?? 'startpos');
-          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch(() => undefined);
+          log(`💬 أرسل تحية الدردشة: "${BOT_GREETING}"`);
+          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch((err) => log(`تعذّر إرسال التحية: ${String(err)}`));
           await handleState(e.state as Record<string, unknown>);
         } else if (e.type === 'gameState') {
           await handleState(e);
         } else if (e.type === 'chatLine' && String(e.username ?? '').toLowerCase() !== me.toLowerCase()) {
-          log(`دردشة الخصم: ${String(e.username ?? '')}: ${String(e.text ?? '')}`);
-          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch(() => undefined);
+          log(`💬 دردشة الخصم ${String(e.username ?? '')}: "${String(e.text ?? '')}"`);
+          log(`💬 ردّ البوت بالتحية: "${BOT_GREETING}"`);
+          void apiJson(`/api/bot/game/${gameId}/chat`, form({ room: 'player', text: BOT_GREETING })).catch((err) => log(`تعذّر الرد بالدردشة: ${String(err)}`));
         }
       })().catch((err) => log(`خطأ بالمباراة: ${String(err)}`));
     });
@@ -217,25 +239,36 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
     const moves = String(state.moves ?? '');
     const gameStatus = String(state.status ?? 'started');
     if (gameStatus !== 'started' && gameStatus !== 'created') {
-      log(`انتهت المباراة ${gameId}: ${gameStatus}${state.winner ? ` — الفائز ${String(state.winner)}` : ''}`);
+      const endMoves = String(state.moves ?? '').trim().split(/\s+/).filter(Boolean).length;
+      log(`🏁 انتهت المباراة ${gameId}: ${gameStatus}${state.winner ? ` — الفائز ${state.winner === myColor ? 'نحن 🏆' : 'الخصم'}` : ' — تعادل'} بعد ${endMoves} نقلة`);
+      now('انتهت المباراة — يبحث عن مباراة جديدة');
       return;
     }
     if (moves === lastMoves) return;
+    const prevCount = lastMoves.trim() && lastMoves !== '\0' ? lastMoves.trim().split(/\s+/).length : 0;
     lastMoves = moves;
+    const moveList = moves.trim().split(/\s+/).filter(Boolean);
+    for (let i = prevCount; i < moveList.length; i++) {
+      const mine = (i % 2 === 0) === (myColor === 'white');
+      if (!mine) log(`♟️ نقلة الخصم ${Math.floor(i / 2) + 1}: ${moveList[i]} · وقتنا ${Math.round(Number(myColor === 'white' ? state.wtime : state.btime) / 1000)}ث · وقته ${Math.round(Number(myColor === 'white' ? state.btime : state.wtime) / 1000)}ث`);
+    }
     renderBoard(initialFen, moves);
     const fen = initialFen === 'startpos'
       ? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' : initialFen;
     if (sideToMove(fen, moves) !== myColor) return;
     const remaining = Number(myColor === 'white' ? state.wtime : state.btime);
     const inc = Number(myColor === 'white' ? state.winc : state.binc) || 0;
-    const best = await engine.bestMove(initialFen, moves, movetimeMs(remaining, inc));
+    const thinkMs = movetimeMs(remaining, inc);
+    now(`المحرك يفكر الآن (${thinkMs}ms) في ${gameId} — وقتنا ${Math.round(remaining / 1000)} ثانية`);
+    const best = await engine.bestMove(initialFen, moves, thinkMs);
     if (engine.lastScoreCp !== null) {
       pushEvalPoint(Math.max(-15, Math.min(15, engine.lastScoreCp / 100)),
         `تقييم المحرك ${best}`);
     }
     if (!best || best === '(none)' || !running) return;
     await apiJson(`/api/bot/game/${gameId}/move/${best}`, form({}));
-    log(`لعب المحرك ${best} في ${gameId}`);
+    log(`♟️ لعب المحرك ${best} في ${gameId}${engine.lastScoreCp !== null ? ` · تقييمه ${(engine.lastScoreCp / 100).toFixed(2)}` : ''} · وقتنا ${Math.round(remaining / 1000)}ث`);
+    now(`لعب ${best} — ينتظر نقلة الخصم في ${gameId}`);
   }
 }
 
@@ -259,21 +292,26 @@ async function sendChallenge(username: string, rated: boolean, fmt: MatchFormat)
     res = await apiJson(`/api/challenge/${encodeURIComponent(username)}`, form(body));
     rateLimitStreak = 0;
   } catch (err) {
-    log(`تعذّر تحدي ${username} (${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}): ${String(err)}`);
+    log(`❌ تعذّر إرسال تحدي ${username} (${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}): ${String(err)}`);
     if (isRateLimitError(err)) noteRateLimited();
     return false;
   }
   const ch = (res.challenge ?? res) as { id?: string };
   const id = String(ch.id ?? '');
-  log(`أرسل تحدياً إلى ${username} — ${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'}`);
+  log(`📤 أرسل تحدياً إلى ${username} — ${fmt.label} ${rated ? 'مصنّفة' : 'غير مصنّفة'} · رقم التحدي ${id || '؟'} · ينتظر القبول ٥ ثوانٍ`);
+  now(`أرسل تحدياً إلى ${username} وينتظر قبوله (٥ ثوانٍ)`);
   if (!id) return false;
   const outcome = await new Promise<'accepted' | 'declined' | 'timeout'>((resolve) => {
     pending = { id, resolve };
     setTimeout(() => { if (pending?.id === id) { pending = null; resolve('timeout'); } }, ACCEPT_WAIT_MS);
   });
+  if (outcome === 'accepted') log(`✅ قبل ${username} التحدي — تبدأ المباراة`);
+  if (outcome === 'declined') log(`❌ انتهى تحدي ${username} بالرفض أو الإلغاء (التفاصيل في حدث Lichess أعلاه)`);
   if (outcome === 'timeout' && running) {
-    await apiJson(`/api/challenge/${id}/cancel`, form({})).catch(() => undefined);
-    log(`لم يرد ${username} خلال ٥ ثوانٍ، سُحب التحدي ونبحث من جديد`);
+    log(`⏳ لم يرد ${username} خلال ٥ ثوانٍ — يسحب التحدي ${id} الآن`);
+    await apiJson(`/api/challenge/${id}/cancel`, form({}))
+      .then(() => log(`↩️ سُحب تحدي ${username} بنجاح ونبحث من جديد`))
+      .catch((err) => log(`تعذّر سحب تحدي ${username}: ${String(err)}`));
   }
   return outcome === 'accepted';
   } finally { challengeInFlight = false; }
@@ -311,7 +349,8 @@ async function challengeAiAndWait(): Promise<boolean> {
     return false;
   }
   challengeInFlight = false;
-  log('تحدى ذكاء Lichess مستوى 8 تلقائياً — يعيد بعد انتهاء كل مباراة');
+  log('🤖 تحدّى ذكاء Lichess مستوى 8 تلقائياً — يعيد بعد انتهاء كل مباراة');
+  now('يلعب ضد ذكاء Lichess مستوى 8');
   for (let i = 0; i < 20 && running && realtimeGames.size === 0; i++) await sleep(1_000);
   while (running && realtimeGames.size > 0) await sleep(2_000);
   return true;
@@ -322,12 +361,18 @@ async function challengeAiAndWait(): Promise<boolean> {
 async function acceptPendingChallenges(): Promise<void> {
   if (!running || realtimeGames.size > 0) return;
   try {
-    const data = await apiJson('/api/challenge') as { in?: Array<ChallengeLike & { challenger?: { name?: string; id?: string } }> };
-    for (const c of data.in ?? []) {
+    const data = await apiJson('/api/challenge') as { in?: Array<ChallengeLike & { challenger?: { name?: string; id?: string; rating?: number } }> };
+    const incoming = data.in ?? [];
+    if (incoming.length) log(`📥 قائمة التحديات الواردة الآن: ${incoming.length} — ${incoming.map((c) => challengeText(c)).join(' | ')}`);
+    for (const c of incoming) {
       if ((c.challenger?.id ?? c.challenger?.name ?? '').toLowerCase() === me.toLowerCase()) continue;
-      if (!canAccept(c, realtimeGames.size > 0)) continue;
-      log(`قبل تحدياً وارداً من ${c.challenger?.name ?? ''} (من قائمة التحديات)`);
+      if (!canAccept(c, realtimeGames.size > 0)) {
+        log(`🚫 لن يقبل وارداً من ${challengeText(c)} — ${realtimeGames.size > 0 ? 'مباراة جارية الآن' : 'خارج السياسة (نوع/سرعة لا يلعبها المحرك)'}`);
+        continue;
+      }
+      log(`✅ يقبل تحدياً وارداً من ${challengeText(c)} (من قائمة التحديات)`);
       await apiJson(`/api/challenge/${c.id}/accept`, form({}));
+      log(`✅ قُبل تحدي ${c.challenger?.name ?? ''} — تبدأ المباراة`);
       return; // one game at a time
     }
   } catch (err) { if (isRateLimitError(err)) noteRateLimited(); }
@@ -343,8 +388,9 @@ async function matchmake(): Promise<void> {
   matchmaking = true;
   try {
     while (running && autoMatchOn()) {
+      now('يبحث الآن: يفحص التحديات الواردة والبوتات المتصلة');
       await acceptPendingChallenges();
-      if (realtimeGames.size > 0) { await sleep(SEARCH_EVERY_MS); continue; }
+      if (realtimeGames.size > 0) { now('مباراة جارية — لا يقبل ولا يرسل أي تحدي ثانٍ'); await sleep(SEARCH_EVERY_MS); continue; }
       if (Date.now() < rateLimitedUntil) {
         // Cooldown: send nothing (AI included) or Lichess extends the 429.
         // Sleep it out in slices, then resume searching automatically.
@@ -366,7 +412,9 @@ async function matchmake(): Promise<void> {
         const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
         const eligible = rankBots(bots, me, myRatings[speed] ?? 1500, exclude);
         const ranked = eligible.slice(0, 8);
-        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، نتحدى الكل مرتبين الأقوى أولاً`);
+        const skippedFake = bots.filter((b) => b.games === 0).length;
+        log(`🔎 بحث (${fmt.label}): ${bots.length} بوتاً متصلاً · مؤهل ${eligible.length} · استُبعد ${skippedFake} بتصنيف وهمي بلا مباريات (بوتات أفضلية ترفض القياسي) · جرّبنا مؤخراً ${exclude.size}`);
+        log(`🎯 أول المرشحين: ${ranked.map((b) => `${b.username} (${b.rating}${b.prov ? ' مؤقت' : ''}، ${b.games} مباراة)`).join('، ') || 'لا أحد'}`);
         for (const bot of ranked) {
           if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           triedBots.set(bot.username.toLowerCase(), Date.now());
@@ -379,7 +427,7 @@ async function matchmake(): Promise<void> {
         if (started) break;
       }
       if (!started && running && autoMatchOn() && realtimeGames.size === 0) {
-        log('لم يقبل أي بوت هذه الجولة؛ تحدي ذكاء Lichess مستوى 8 ثم إعادة البحث');
+        log(aiAuto ? 'لم يقبل أي بوت هذه الجولة؛ تحدي ذكاء Lichess مستوى 8 ثم إعادة البحث' : 'لم يقبل أي بوت هذه الجولة وذكاء Lichess موقوف — يعيد البحث بعد ١٠ ثوانٍ');
         if (Date.now() >= rateLimitedUntil && aiAuto) await challengeAiAndWait();
         else await sleep(SEARCH_EVERY_MS); // scan again in 10s; sends keep the 65s gap
       }
@@ -396,7 +444,8 @@ async function start(): Promise<void> {
   $('stopBtn').hidden = false;
   status('البوت شغال ✅');
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
-  log('بدأ البوت: يرسل تحديات بنفسه للبوتات المتصلة (مصنّفة وغير مصنّفة، كل السرعات) ويقبل الواردة القياسية');
+  log('▶️ بدأ البوت: بحث كل ١٠ ثوانٍ · انتظار قبول ٥ ثوانٍ · الوقت 1+0 ثابت · يقبل الواردة القياسية · لا تحدي ثانٍ أثناء مباراة');
+  now('بدأ البوت — يفتح بث أحداث Lichess ويبدأ البحث');
   void matchmake();
   let streamFailStreak = 0;
   while (running) {
@@ -406,8 +455,11 @@ async function start(): Promise<void> {
         void (async () => {
           if (e.type === 'challenge') {
             const c = e.challenge as ChallengeLike & { challenger?: { name?: string; id?: string } };
-            if ((c.challenger?.id ?? c.challenger?.name ?? '').toLowerCase() === me.toLowerCase()) return; // our own outgoing
-            log(`وصل تحدي وارد من ${c.challenger?.name ?? ''}`);
+            if ((c.challenger?.id ?? c.challenger?.name ?? '').toLowerCase() === me.toLowerCase()) {
+              log(`📤 حدث Lichess: تحدينا الصادر ${c.id} مسجل عندهم الآن`);
+              return;
+            }
+            log(`📥 وصل تحدي وارد: ${challengeText(c)} · رقم ${c.id}`);
             if (canAccept(c, realtimeGames.size > 0)) {
               try {
                 await apiJson(`/api/challenge/${c.id}/accept`, form({}));
@@ -418,10 +470,10 @@ async function start(): Promise<void> {
                 if (!running) return;
                 await apiJson(`/api/challenge/${c.id}/accept`, form({}));
               }
-              log(`قبل تحدي ${c.challenger?.name ?? ''}`);
+              log(`✅ قبل تحدي ${challengeText(c)} — تبدأ المباراة`);
             } else {
               await apiJson(`/api/challenge/${c.id}/decline`, form({ reason: 'generic' })).catch(() => undefined);
-              log(`رفض تحدياً خارج السياسة (${c.challenger?.name ?? ''})`);
+              log(`🚫 رفض تحدياً وارداً من ${challengeText(c)} — ${realtimeGames.size > 0 ? 'مباراة جارية الآن' : 'خارج السياسة (نوع/سرعة لا يلعبها المحرك)'}`);
             }
           } else if (e.type === 'challengeDeclined') {
             log(declineText(e));
@@ -431,7 +483,11 @@ async function start(): Promise<void> {
             log(cancelText(e));
             const id = String((e.challenge as { id?: string } | undefined)?.id ?? '');
             if (pending && pending.id === id) { const r = pending.resolve; pending = null; r('declined'); }
+          } else if (e.type === 'gameFinish') {
+            const g = e.game as { id?: string; winner?: string; status?: { name?: string } };
+            log(`🏁 حدث Lichess: انتهت مباراة ${g.id ?? ''} ${g.status?.name ?? ''}${g.winner ? ` — الفائز ${g.winner}` : ''}`);
           } else if (e.type === 'gameStart') {
+            log('♟️ حدث Lichess: بدأت مباراة جديدة الآن');
             if (pending) { const r = pending.resolve; pending = null; r('accepted'); }
             const g = e.game as { id?: string; gameId?: string };
             const id = g.id ?? g.gameId ?? '';
@@ -439,8 +495,7 @@ async function start(): Promise<void> {
           }
         })().catch((err) => log(`خطأ: ${String(err)}`));
       });
-      // Stream ended cleanly: reopen after a pause, never in a tight loop.
-      if (running) await sleep(10_000);
+      if (running) { log('انتهى بث الأحداث — يعيد فتحه بعد ١٠ ثوانٍ'); await sleep(10_000); }
     } catch (err) {
       if (!running) break;
       streamFailStreak += 1;
@@ -462,7 +517,8 @@ function stop(): void {
   $('startBtn').hidden = false;
   $('stopBtn').hidden = true;
   status('البوت متوقف.');
-  log('أُوقف البوت');
+  log('⏹️ أُوقف البوت بأمرك — لا بحث ولا تحديات ولا قبول بعد الآن');
+  now('البوت متوقف — اضغط تشغيل البوت');
 }
 
 /* ---------- dashboard: stats, chart, live board ---------- */
@@ -720,7 +776,7 @@ async function main(): Promise<void> {
   void refreshStats(); void seedRatingChart(); void refreshLive(); drawChart();
   setInterval(() => void refreshStats(), 5_000);
   setInterval(() => void refreshLive(), 2_000);
-  setInterval(() => { chartPulse = !chartPulse; drawChart(); }, 1_000);
+  setInterval(() => { chartPulse = !chartPulse; drawChart(); paintNow(); }, 1_000);
   if (settings.autoStart && token) void start().catch((e) => status(String(e)));
 }
 void main();

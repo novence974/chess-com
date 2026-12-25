@@ -5,7 +5,7 @@ import {
   shouldAccept, canAccept, sideToMove, movetimeMs, speedFor, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, materialBalance, parseEngineScore,
   CHALLENGE_GAP_MS, challengeWaitMs, rateLimitCooldownMs, isRateLimitError,
-  OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING,
+  OWNER_LIMIT_SEC, OWNER_INC_SEC, ACCEPT_WAIT_MS, SEARCH_EVERY_MS, BOT_GREETING, challengeText,
 } from './bot.ts';
 
 test('vault seals and opens only with the owner password', async () => {
@@ -53,12 +53,19 @@ test('online bots parse and rank all bots, strongest first', () => {
     JSON.stringify({ username: 'MaxBot', perfs: { blitz: { rating: 3800, games: 9 } } }),
     JSON.stringify({ username: 'OverBot', perfs: { blitz: { rating: 3801, games: 9 } } }),
     JSON.stringify({ username: 'TriedBot', perfs: { blitz: { rating: 3700, games: 9 } } }),
+    JSON.stringify({ username: 'LeelaKnightOdds', perfs: { blitz: { rating: 3630, games: 0, prov: true } } }),
+    JSON.stringify({ username: 'ProvBot', perfs: { blitz: { rating: 2400, games: 3, prov: true } } }),
     'not json',
   ].join('\n');
   const bots = parseOnlineBots(nd, 'blitz');
-  assert.equal(bots.length, 6);
+  assert.equal(bots.length, 8);
   const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']));
-  assert.deepEqual(ranked.map((b) => b.username), ['OverBot', 'MaxBot', 'MinBot', 'LowBot']);
+  // Established strongest first; odds bots with 0 games (fake rating) never
+  // challenged; provisional bots that played come last.
+  assert.deepEqual(ranked.map((b) => b.username), ['OverBot', 'MaxBot', 'MinBot', 'LowBot', 'ProvBot']);
+  assert.match(challengeText({ id: 'x', rated: true, variant: { key: 'standard' }, speed: 'bullet',
+    timeControl: { type: 'clock', limit: 60 }, challenger: { name: 'SomeBot', rating: 2500 } }),
+    /SomeBot \(2500\).*مصنّفة/);
 });
 
 test('decline and cancel reasons are explained in Arabic', () => {

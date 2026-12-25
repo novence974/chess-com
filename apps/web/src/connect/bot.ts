@@ -96,7 +96,7 @@ export function speedFor(limitSec: number, incSec: number): Speed {
   return 'classical';
 }
 
-export interface OnlineBot { username: string; rating: number; games: number }
+export interface OnlineBot { username: string; rating: number; games: number; prov?: boolean }
 
 /** Parse the NDJSON body of GET /api/bot/online into bots with a rating. */
 export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
@@ -107,12 +107,12 @@ export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
     try {
       const u = JSON.parse(t) as {
         username?: string; id?: string;
-        perfs?: Record<string, { rating?: number; games?: number } | undefined>;
+        perfs?: Record<string, { rating?: number; games?: number; prov?: boolean } | undefined>;
       };
       const username = u.username ?? u.id ?? '';
       const perf = u.perfs?.[speed];
       if (username && perf && typeof perf.rating === 'number') {
-        bots.push({ username, rating: perf.rating, games: perf.games ?? 0 });
+        bots.push({ username, rating: perf.rating, games: perf.games ?? 0, prov: perf.prov === true });
       }
     } catch { /* skip malformed line */ }
   }
@@ -123,17 +123,36 @@ export const OPPONENT_RATING_MIN = 2600;
 export const OPPONENT_RATING_MAX = 3800;
 
 /**
- * Order online bots for challenging: every online bot, strongest first
- * (2600-3800 naturally lead), excluding ourselves and recent tries.
+ * Order online bots for challenging, strongest first — but only bots with
+ * an established rating in this speed. Provisional ratings are fake:
+ * odds-only bots (e.g. LeelaKnightOdds, bullet 3630 with 0 games) top a
+ * naive strongest-first list yet decline every standard challenge, which
+ * is why our challenges kept being refused while other bots played game
+ * after game. Established bots first (strongest first), then provisional
+ * bots that have at least played, nearest rating first.
  */
 export function rankBots(
-  bots: OnlineBot[], me: string, _myRating: number, exclude: ReadonlySet<string>,
+  bots: OnlineBot[], me: string, myRating: number, exclude: ReadonlySet<string>,
 ): OnlineBot[] {
   const mine = me.toLowerCase();
-  return bots
-    .filter((b) => b.username.toLowerCase() !== mine
-      && !exclude.has(b.username.toLowerCase()))
-    .sort((a, b) => b.rating - a.rating);
+  const pool = bots.filter((b) => b.username.toLowerCase() !== mine
+    && !exclude.has(b.username.toLowerCase()) && b.games > 0);
+  const established = pool.filter((b) => !b.prov).sort((a, b) => b.rating - a.rating);
+  const provisional = pool.filter((b) => b.prov)
+    .sort((a, b) => Math.abs(a.rating - myRating) - Math.abs(b.rating - myRating));
+  return [...established, ...provisional];
+}
+
+/** Arabic one-line description of an incoming/outgoing challenge. */
+export function challengeText(c: ChallengeLike & {
+  challenger?: { name?: string; id?: string; rating?: number };
+  destUser?: { name?: string; id?: string };
+}): string {
+  const who = c.challenger?.name ?? c.challenger?.id ?? c.destUser?.name ?? c.destUser?.id ?? '؟';
+  const rating = c.challenger?.rating ? ` (${c.challenger.rating})` : '';
+  const clock = c.timeControl?.type === 'clock' && typeof c.timeControl.limit === 'number'
+    ? `${c.timeControl.limit / 60}+0` : c.timeControl?.type ?? '';
+  return `${who}${rating} · ${c.variant?.key ?? 'standard'} · ${c.speed ?? ''} ${clock} · ${c.rated ? 'مصنّفة' : 'غير مصنّفة'}`;
 }
 
 /* ---------- Lichess rate-limit pacing (official API guidance) ----------

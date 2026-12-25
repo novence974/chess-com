@@ -506,6 +506,7 @@ html[class] .sn-user-h small { display: block; line-height: 1.5; overflow-wrap: 
 .bd-chart-tabs button[aria-pressed="true"]{background:#C0A483;color:#16120F;font-weight:700}
 .bd-challenge{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .bd-challenge input{flex:1;min-width:180px;min-height:46px;padding:8px 14px}
-.bd-log{display:grid;gap:4px;max-height:420px;overflow:auto;font-variant-numeric:tabular-nums}
+.bd-log{display:grid;gap:4px;max-height:560px;overflow:auto;font-variant-numeric:tabular-nums}
+.bd-now{margin:0 0 10px;padding:10px 12px;background:rgba(103,162,93,.14);border:1px solid rgba(103,162,93,.5);color:#E9DCC6;font-weight:700;font-variant-numeric:tabular-nums}
 .bd-log div{padding:6px 10px;background:rgba(240,230,210,.035);border-inline-start:3px solid #5F4730;color:#E9DCC6}
 @media(max-width:820px){.bd-grid{grid-template-columns:1fr}}
