@@ -58,14 +58,19 @@ test('online bots parse and rank all bots, strongest first', () => {
     JSON.stringify({ username: 'TriedBot', perfs: { blitz: { rating: 3700, games: 9 } } }),
     JSON.stringify({ username: 'LeelaKnightOdds', perfs: { blitz: { rating: 3630, games: 0, prov: true } } }),
     JSON.stringify({ username: 'ProvBot', perfs: { blitz: { rating: 2400, games: 3, prov: true } } }),
+    JSON.stringify({ username: 'BelowBot', perfs: { blitz: { rating: 2481, games: 50 } } }),
+    JSON.stringify({ username: 'EqualBot', perfs: { blitz: { rating: 2482, games: 50 } } }),
     'not json',
   ].join('\n');
   const bots = parseOnlineBots(nd, 'blitz');
-  assert.equal(bots.length, 8);
+  assert.equal(bots.length, 10);
   const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']), new Set(), () => 0.999);
-  // Random opponent near our rating first (band 2132-2932), then far
-  // established, provisional last; odds bots with 0 games never challenged.
-  assert.deepEqual(ranked.map((b) => b.username), ['LowBot', 'MinBot', 'MaxBot', 'OverBot', 'ProvBot']);
+  // Random opponent at our level or higher only, never below us:
+  // established within +450 first, then stronger, provisional last;
+  // BelowBot (2481) and ProvBot (2400) are under us and excluded,
+  // EqualBot (2482) is exactly our level and included.
+  assert.deepEqual(ranked.map((b) => b.username), ['LowBot', 'MinBot', 'EqualBot', 'MaxBot', 'OverBot']);
+  assert.ok(ranked.every((b) => b.rating >= 2482), 'no opponent below our rating');
   assert.ok(!ranked.some((b) => b.username === 'LeelaKnightOdds'));
   assert.match(challengeText({ id: 'x', rated: true, variant: { key: 'standard' }, speed: 'bullet',
     timeControl: { type: 'clock', limit: 60 }, challenger: { name: 'SomeBot', rating: 2500 } }),
@@ -148,8 +153,12 @@ test('known acceptors get priority; decliners rest a day', () => {
   const bots = [
     { username: 'NearBot', rating: 2500, games: 50 },
     { username: 'FarFriend', rating: 3200, games: 50 },
+    { username: 'WeakFriend', rating: 2400, games: 50 },
   ];
-  const ranked = rankBots(bots, 'chessarab-bot', 2473, new Set(), new Set(['farfriend']), () => 0.999);
+  const ranked = rankBots(bots, 'chessarab-bot', 2473, new Set(),
+    new Set(['farfriend', 'weakfriend']), () => 0.999);
   assert.equal(ranked[0]!.username, 'FarFriend');
+  assert.ok(!ranked.some((b) => b.username === 'WeakFriend'),
+    'known acceptor below our rating is still never challenged');
   assert.equal(DECLINE_EXCLUDE_MS, 24 * 60 * 60_000);
 });

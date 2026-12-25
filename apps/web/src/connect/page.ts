@@ -447,7 +447,7 @@ async function matchmake(): Promise<void> {
         const ranked = eligible.slice(0, 4);
         const skippedFake = bots.filter((b) => b.games === 0).length;
         log(`🔎 بحث (${fmt.label}): ${bots.length} بوتاً متصلاً · مؤهل ${eligible.length} · استُبعد ${skippedFake} بتصنيف وهمي بلا مباريات (بوتات أفضلية ترفض القياسي) · جرّبنا مؤخراً ${exclude.size}`);
-        log(`🎯 خصوم عشوائيون قريبون من تصنيفنا: ${ranked.map((b) => `${b.username} (${b.rating}${b.prov ? ' مؤقت' : ''}، ${b.games} مباراة)`).join('، ') || 'لا أحد'}`);
+        log(`🎯 خصوم عشوائيون بمستوانا أو أعلى (تصنيفنا ${myRatings[speed] ?? 1500}): ${ranked.map((b) => `${b.username} (${b.rating}${b.prov ? ' مؤقت' : ''}، ${b.games} مباراة)`).join('، ') || 'لا أحد'}`);
         for (const bot of ranked) {
           if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           // One fresh opponent per 65s slot, rated only: never burn the

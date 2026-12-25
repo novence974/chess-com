@@ -132,14 +132,17 @@ export function parseOnlineBots(ndjson: string, speed: Speed): OnlineBot[] {
 }
 
 /**
- * Order online bots for challenging: a RANDOM opponent inside a rating
- * band near ours (owner-approved 2026-12-25), reshuffled every search
- * so we never burn the one-challenge-per-65s slot on the same strongest
- * bot that keeps declining. Only bots that have actually played are
- * eligible: provisional ratings are fake (odds-only bots, e.g.
- * LeelaKnightOdds bullet 3630 with 0 games, decline every standard
- * challenge). Established near-band bots first (shuffled), then the
- * rest of the established pool (shuffled), provisional last.
+ * Order online bots for challenging: a RANDOM opponent rated at our
+ * level or higher in the same speed, never below us (owner order
+ * 2026-12-25), reshuffled every search so we never burn the
+ * one-challenge-per-65s slot on the same strongest bot that keeps
+ * declining. Only bots that have actually played are eligible:
+ * provisional ratings are fake (odds-only bots, e.g. LeelaKnightOdds
+ * bullet 3630 with 0 games, decline every standard challenge).
+ * Established bots within +450 first (shuffled), then stronger
+ * established bots (shuffled), provisional at/above us last. Known
+ * acceptors keep priority only when they are also at/above us.
+ * Incoming challenges are unaffected: auto-accept stays as ordered.
  */
 export const DECLINE_EXCLUDE_MS = 24 * 60 * 60_000; // decliners rest a full day
 export const TIMEOUT_EXCLUDE_MS = 6 * 60 * 60_000;
@@ -150,7 +153,8 @@ export function rankBots(
 ): OnlineBot[] {
   const mine = me.toLowerCase();
   const pool = bots.filter((b) => b.username.toLowerCase() !== mine
-    && !exclude.has(b.username.toLowerCase()) && b.games > 0);
+    && !exclude.has(b.username.toLowerCase()) && b.games > 0
+    && b.rating >= myRating); // at our level or higher, never below
   const shuffle = (xs: OnlineBot[]) => {
     const a = [...xs];
     for (let i = a.length - 1; i > 0; i--) {
@@ -162,7 +166,7 @@ export function rankBots(
   const established = pool.filter((b) => !b.prov);
   const known = established.filter((b) => knownAcceptors.has(b.username.toLowerCase()));
   const rest = established.filter((b) => !known.includes(b));
-  const near = rest.filter((b) => b.rating >= myRating - 350 && b.rating <= myRating + 450);
+  const near = rest.filter((b) => b.rating <= myRating + 450);
   const far = rest.filter((b) => !near.includes(b));
   const provisional = pool.filter((b) => b.prov && !knownAcceptors.has(b.username.toLowerCase()));
   // Bots that accepted us before first: proven acceptance beats a guess.
