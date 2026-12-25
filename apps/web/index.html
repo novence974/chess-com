@@ -32,7 +32,7 @@
 
   <!-- Site navigation: the same sections on every screen (sidebar on wide screens, tab bar on phones). -->
   <nav id="sidenav" class="sidenav" aria-label="أقسام شطرنج العرب">
-    <a class="sn-brand" href="./" data-nav="home"><span class="mark">♞</span><span class="sn-brand-tx"><b>شطرنج العرب</b><small data-i18n="nav.ledgerSub">صفحة المدير</small></span></a>
+    <a class="sn-brand" href="./" data-nav="home"><span class="mark">♞</span><span class="sn-brand-tx"><b>شطرنج العرب</b><small data-i18n="nav.ledgerSub">شطرنج للجميع</small></span></a>
     <div class="sn-items">
       <div class="sn-group"><a class="sn-item on" href="./" data-nav="home"><i aria-hidden="true">⌂</i><span data-i18n="nav.home">الرئيسية</span></a></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="play"><i aria-hidden="true">♟</i><span data-i18n="nav.play">العب</span></button>
@@ -188,11 +188,6 @@
     </nav>
   </footer>
 
-  <section id="hud" class="hud" dir="ltr" aria-label="Performance" hidden>
-    <div class="row big"><b id="fps">–</b><span>FPS</span><i id="ms"></i></div>
-    <div class="grid" id="hudgrid"></div>
-  </section>
-
   <div id="scrim" class="scrim" hidden></div>
 
   <!-- New game -->
@@ -252,7 +247,6 @@
     <label class="check"><input id="haptics" type="checkbox" /> الاهتزاز</label>
     <label class="check"><input id="hints" type="checkbox" /> إظهار النقلات الممكنة</label>
     <label class="check"><input id="autoFlip" type="checkbox" /> قلب الرقعة تلقائياً عند اللعب مع صديق</label>
-    <label class="check"><input id="hudToggle" type="checkbox" /> مقياس الأداء (FPS والمثلثات)</label>
     <fieldset class="chat-prefs"><legend>محادثة المباراة</legend>
       <label class="check"><input id="chatEnabled" type="checkbox" /> تشغيل المحادثة</label>
       <label class="check"><input id="chatBadgeToggle" type="checkbox" /> علامة حمراء على زر المحادثة عند وصول رسالة</label>

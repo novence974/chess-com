@@ -205,7 +205,7 @@ html[class] .ledger-home { display: none !important; }
 @media (min-width: 900px) and (min-aspect-ratio: 6/5) {
   html[class] body.on-home .home { position: static; overflow: visible; background: none; padding: 0; }
   html[class] body.on-home .play-panel {
-    display: grid !important; left: 24px; width: min(400px, 34vw);
+    display: grid !important; left: var(--panel-left, 24px); width: min(400px, 34vw);
     top: calc(54px + (100dvh - 54px) / 2); transform: translateY(-50%);
     max-height: calc(100dvh - 78px); overflow-y: auto;
     background: #1E1813; border: 1px solid #5F4730; border-radius: 3px;

@@ -56,7 +56,6 @@ const prefs = {
   haptics: store.get('haptics', true),
   hints: store.get('hints2', false),
   autoFlip: store.get('autoFlip', true),
-  hud: store.get('showHud', false),
   venue: store.get<VenueId>('venue', 'study'),
   board: store.get('board', 'walnut'),
   finish: store.get('finish', 'boxwood'),
@@ -820,22 +819,25 @@ function layout() {
   if (screen === 'game' && !wide) bH += 34; // the move strip sits above the bar
   if (plates2d) { tH = 52; bH = 52; }
   let sideW = wide && (screen === 'learn' || screen === 'game') ? Math.min(420, innerWidth * 0.3) : 0;
+  let panelW = 0;
   if (screen === 'home') {
-    // The board rests beside the play panel on wide screens, and above it on phones.
+    // Board and play panel form one centred group on wide screens: panel,
+    // 24px gap, board — no dead space between them or at the edges.
     const card = document.querySelector('.home-card')!.getBoundingClientRect();
-    if (wide) { sideW = innerWidth >= 1200 ? Math.max(360, Math.min(540, (innerWidth - navW) * 0.40)) : card.right + 8; tH = 54; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
+    if (wide) { panelW = Math.round(card.width); sideW = panelW + 24; tH = 54; bH = 0; } else { tH = 12; bH = innerHeight - card.top + 6; }
   }
   const evalW = screen === 'learn' && !$('evalBar').hidden ? 22 : 0;
   const pad = wide ? 18 : 6;
   const availW = innerWidth - sideW - navW - pad * 2 - evalW;
   const availH = innerHeight - tH - bH - pad * 2;
-  const cap = screen === 'home' ? (wide ? (innerWidth >= 1200 ? Math.min(520, innerWidth * 0.38, innerHeight - 140) : 720) : innerHeight * 0.44) : Infinity;
+  const cap = screen === 'home' ? (wide ? Math.min(560, innerHeight - 140) : innerHeight * 0.44) : Infinity;
   const fitH = screen === 'home' && !wide ? Infinity : availH;
   const size = Math.max(160, Math.floor(Math.min(availW, fitH, cap) / 8) * 8);
   const wrap = $('board2d');
   wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
-  const left = Math.round(screen === 'home' && wide && innerWidth >= 1200 ? innerWidth - navW - size - 24 : wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
-  const topPx = screen === 'home' ? (wide && innerWidth >= 1200 ? 86 : wide ? 76 : 12) : Math.round(tH + pad + (availH - size) / 2);
+  const groupLeft = screen === 'home' && wide ? Math.max(24, Math.round((innerWidth - navW - panelW - 24 - size) / 2)) : 0;
+  const left = Math.round(screen === 'home' && wide ? groupLeft + panelW + 24 : wide ? sideW + pad + evalW + (availW - size) / 2 : (innerWidth - size) / 2 + evalW / 2);
+  const topPx = screen === 'home' ? (wide ? Math.round(54 + Math.max(16, (innerHeight - 54 - size) / 2)) : 12) : Math.round(tH + pad + (availH - size) / 2);
   wrap.style.left = `${left}px`;
   wrap.style.top = `${topPx}px`;
   const ev = $('evalBar');
@@ -843,6 +845,7 @@ function layout() {
   const root = document.documentElement.style;
   root.setProperty('--side-w', `${sideW}px`);
   root.setProperty('--bx', `${left}px`); root.setProperty('--by', `${topPx}px`); root.setProperty('--bs', `${size}px`);
+  if (screen === 'home' && wide) root.setProperty('--panel-left', `${groupLeft}px`);
 }
 let layoutRaf = 0;
 function layoutSoon() { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnimationFrame(() => { layout(); layoutRaf = requestAnimationFrame(layout); }); }
@@ -1492,7 +1495,7 @@ function bindSettings() {
     if (prefs.quality !== 'auto') host.v3?.setQuality(prefs.quality);
     lastAutoChange = performance.now();
   };
-  const bindCheck = (id: string, key: 'sound' | 'ambience' | 'haptics' | 'hints' | 'autoFlip' | 'hud' | 'coords' | 'premove' | 'anim2d', storeKey: string, apply: (v: boolean) => void) => {
+  const bindCheck = (id: string, key: 'sound' | 'ambience' | 'haptics' | 'hints' | 'autoFlip' | 'coords' | 'premove' | 'anim2d', storeKey: string, apply: (v: boolean) => void) => {
     const el = $<HTMLInputElement>(id);
     el.checked = prefs[key]; apply(prefs[key]);
     el.onchange = () => { prefs[key] = el.checked; store.set(storeKey, el.checked); apply(el.checked); };
@@ -1502,7 +1505,6 @@ function bindSettings() {
   bindCheck('haptics', 'haptics', 'haptics', () => undefined);
   bindCheck('hints', 'hints', 'hints2', (v) => { if (screen !== 'learn') host.showHints = v; });
   bindCheck('autoFlip', 'autoFlip', 'autoFlip', () => undefined);
-  bindCheck('hudToggle', 'hud', 'showHud', (v) => { $('hud').hidden = !v; });
   bindCheck('coords', 'coords', 'coords', (v) => host.b2.setCoordinates(v));
   bindCheck('premoveToggle', 'premove', 'premove', (v) => { if (!v) clearPremove(); });
   bindCheck('anim2d', 'anim2d', 'anim2d', (v) => { host.b2.animations = v; });
@@ -1734,51 +1736,10 @@ function gameTick() {
   } else zeitnotSecond = -1;
 }
 
-const fpsEl = $('fps'), msEl = $('ms'), grid = $('hudgrid');
-const fmt = (n: number, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
-let raf2d = { frames: 0, since: performance.now(), fps: 0, worst: 0, last: performance.now() };
-function count2d() {
-  if ($('hud').hidden || host.is3d) return;
-  const now = performance.now();
-  raf2d.frames++; raf2d.worst = Math.max(raf2d.worst, now - raf2d.last); raf2d.last = now;
-  if (now - raf2d.since > 1000) { raf2d.fps = raf2d.frames * 1000 / (now - raf2d.since); raf2d.frames = 0; raf2d.since = now; }
-  requestAnimationFrame(count2d);
-}
-
+// No performance/diagnostic overlay is shown to visitors. This loop only
+// keeps the automatic 3D quality adjustment working invisibly.
 function updateHud() {
-  const hudOn = !$('hud').hidden;
   const v3 = host.is3d ? host.v3 : null;
-  if (hudOn) {
-    const mem = (performance as unknown as { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
-    const eng = engineState === 'error' ? `error: ${engineError}` : engineState === 'loading' ? 'loading 7 MB…'
-      : engineState === 'thinking' ? `thinking d${lastInfo?.depth ?? 0}` : engine ? 'ready' : 'idle';
-    let rows: [string, string][];
-    if (v3) {
-      const s = v3.stats();
-      fpsEl.textContent = s.idle ? 'idle' : fmt(s.fps);
-      fpsEl.className = s.idle ? 'good' : s.fps >= 55 ? 'good' : s.fps >= 40 ? 'warn' : 'bad';
-      msEl.textContent = `${fmt(s.frameMs, 1)} ms (max ${fmt(s.worstMs, 0)})`;
-      rows = [
-        ['view', '3D'], ['backend', s.backend], ['quality', `${s.quality}${prefs.quality === 'auto' ? ' (auto)' : ''}${v3.lite ? ' · lite' : ''}`],
-        ['render', `${s.renderWidth}×${s.renderHeight}`], ['draws', fmt(s.drawCalls)], ['tris (frame)', fmt(s.triangles)], ['tris (pieces)', fmt(s.pieceTris)],
-        ['textures', fmt(s.textures)], ['JS heap', s.jsHeapMb != null ? `${fmt(s.jsHeapMb)} / ${fmt(s.jsHeapLimitMb ?? 0)} MB` : 'n/a'],
-      ];
-    } else {
-      if (raf2d.frames === 0 && performance.now() - raf2d.last > 600) { raf2d = { frames: 0, since: performance.now(), fps: 0, worst: 0, last: performance.now() }; requestAnimationFrame(count2d); }
-      fpsEl.textContent = fmt(raf2d.fps); fpsEl.className = raf2d.fps >= 55 ? 'good' : 'warn';
-      msEl.textContent = `max ${fmt(raf2d.worst, 0)} ms`;
-      raf2d.worst = 0;
-      rows = [['view', '2D (DOM)'], ['3D engine', host.state3d], ['JS heap', mem ? `${fmt(mem.usedJSHeapSize / 1e6)} MB` : 'n/a']];
-    }
-    rows.push(['engine', eng]);
-    const evalTxt = lastInfo ? (lastInfo.mate != null ? `M${lastInfo.mate}` : `${((lastInfo.scoreCp ?? 0) / 100).toFixed(2)}`) : '–';
-    rows.push(['last search', lastInfo ? `d${lastInfo.depth} ${evalTxt} ${fmt(lastThinkMs)}ms` : '–']);
-    grid.replaceChildren(...rows.flatMap(([k, v]) => {
-      const a = document.createElement('span'); a.textContent = k;
-      const b = document.createElement('span'); b.textContent = v; b.title = v;
-      return [a, b];
-    }));
-  }
   if (!v3) return;
   const s = v3.stats();
   const now = performance.now();
