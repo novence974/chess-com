@@ -1,22 +1,17 @@
-/**
- * /connect — owner-only control room. The Arab Engine (WASM, in this tab)
- * plays on Lichess through the official Bot API. No code, no commands:
- * unlock with the owner password, paste the bot token once (stored only
- * AES-GCM-encrypted on this device), press start. The tab must stay open
- * while the bot plays; closing it stops the bot.
- */
-import { sealVault, openVault, type VaultData } from './vault.js';
+/** /connect — owner-only bot dashboard. Token encrypted in D1, never shown. */
 import {
   canAccept, sideToMove, movetimeMs, parseOnlineBots, rankBots,
   declineText, cancelText, matchFormats, type ChallengeLike, type MatchFormat,
 } from './bot.js';
 
 const LICHESS = 'https://lichess.org';
-const STORE_KEY = 'arab-chess-connect-vault-v1';
+const STORE_KEY = 'arab-chess-bot-settings-v1';
+const BOT_NAME = 'chessarab-bot';
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-let password = '';
-let vault: VaultData | null = null;
+let token = '';
+const settings = { limit: 180, inc: 2, autoMatch: true, autoStart: false };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}')); } catch { /* defaults */ }
 let me = '';
 let running = false;
 let abort: AbortController | null = null;
@@ -32,21 +27,21 @@ let pending: { id: string; resolve: (outcome: 'accepted' | 'declined') => void }
 let aiAuto = true; // Lichess AI level 8: automatic, repeats after every game
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-const autoMatchOn = (): boolean => vault?.autoMatch !== false;
+const autoMatchOn = (): boolean => settings.autoMatch !== false;
 
 function log(msg: string): void {
   const el = $('log');
   const line = document.createElement('div');
   line.textContent = `${new Date().toLocaleTimeString()} — ${msg}`;
   el.prepend(line);
-  while (el.children.length > 80) el.lastChild?.remove();
+  while (el.children.length > 200) el.lastChild?.remove();
 }
 function status(msg: string): void { $('status').textContent = msg; }
 
 async function api(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${LICHESS}${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${vault?.token ?? ''}`, ...(init.headers ?? {}) },
+    headers: { Authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
   });
 }
 async function apiJson(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
@@ -61,10 +56,7 @@ const form = (data: Record<string, string | number | boolean>): RequestInit => (
   body: new URLSearchParams(Object.entries(data).map(([k, v]) => [k, String(v)])),
 });
 
-async function save(): Promise<void> {
-  if (!vault || !password) return;
-  localStorage.setItem(STORE_KEY, await sealVault(password, vault));
-}
+function save(): void { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); }
 
 async function checkAccount(): Promise<void> {
   const acc = await apiJson('/api/account');
@@ -73,9 +65,7 @@ async function checkAccount(): Promise<void> {
   myRatings = Object.fromEntries(
     Object.entries(perfs).map(([k, v]) => [k, v?.rating ?? 1500]));
   const title = String(acc.title ?? '');
-  $('account').textContent = me
-    ? `الحساب: ${me}${title === 'BOT' ? ' · BOT ✅' : ' · ليس BOT بعد'}`
-    : 'لم يُعرف الحساب';
+  if (me) status(`الحساب: ${me}${title === 'BOT' ? ' · BOT ✅' : ' · ليس BOT بعد'}`);
   $('upgradeBtn').hidden = title === 'BOT';
   const watch = $<HTMLAnchorElement>('watchProfile');
   watch.hidden = !me;
@@ -149,7 +139,8 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
   const watch = $<HTMLAnchorElement>('watchGame');
   watch.hidden = false;
   watch.href = `${LICHESS}/${gameId}`;
-  log(`بدأت مباراة — المشاهدة: lichess.org/${gameId}`);
+  log(`بدأت مباراة ${gameId}`);
+  $('liveInfo').textContent = `مباراة مباشرة ${gameId}`;
   let myColor: 'white' | 'black' | '' = '';
   let initialFen = 'startpos';
   let lastMoves = '\0';
@@ -184,6 +175,7 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
     }
     if (moves === lastMoves) return;
     lastMoves = moves;
+    renderBoard(initialFen, moves);
     const fen = initialFen === 'startpos'
       ? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' : initialFen;
     if (sideToMove(fen, moves) !== myColor) return;
@@ -192,7 +184,7 @@ async function playGame(gameId: string, signal: AbortSignal): Promise<void> {
     const best = await engine.bestMove(initialFen, moves, movetimeMs(remaining, inc));
     if (!best || best === '(none)' || !running) return;
     await apiJson(`/api/bot/game/${gameId}/move/${best}`, form({}));
-    log(`لعب المحرك ${best}`);
+    log(`لعب المحرك ${best} في ${gameId}`);
   }
 }
 
@@ -248,7 +240,7 @@ async function challengeAiAndWait(): Promise<boolean> {
   if (!running || realtimeGames.size > 0) return false;
   try {
     await apiJson('/api/challenge/ai', form({
-      level: 8, 'clock.limit': vault?.limit ?? 180, 'clock.increment': vault?.inc ?? 2, color: 'random',
+      level: 8, 'clock.limit': settings.limit, 'clock.increment': settings.inc, color: 'random',
     }));
   } catch (err) {
     log(`تعذّر تحدي ذكاء Lichess مستوى 8: ${String(err)}`);
@@ -276,7 +268,7 @@ async function matchmake(): Promise<void> {
         if (!aiAuto || !(await challengeAiAndWait())) await sleep(30_000);
         continue;
       }
-      const formats = matchFormats(vault?.limit ?? 180, vault?.inc ?? 2);
+      const formats = matchFormats(settings.limit, settings.inc);
       let started = false;
       for (const fmt of formats) {
         if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
@@ -289,8 +281,8 @@ async function matchmake(): Promise<void> {
         const exclude = new Set([...triedBots].filter(([, t]) => t > cutoff).map(([u]) => u));
         const speed = fmt.speed === 'correspondence' ? 'blitz' : fmt.speed;
         const eligible = rankBots(bots, me, myRatings[speed] ?? 1500, exclude);
-        const ranked = eligible.slice(0, 4);
-        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، ${eligible.length} مؤهلاً بتصنيف 2600-3800، نجرّب الأقرب إلى 3800 أولاً`);
+        const ranked = eligible.slice(0, 8);
+        log(`بحث تلقائي (${fmt.label}): ${bots.length} بوتاً متصلاً، نتحدى الكل مرتبين الأقوى أولاً`);
         for (const bot of ranked) {
           if (!running || !autoMatchOn() || realtimeGames.size > 0 || Date.now() < rateLimitedUntil) break;
           triedBots.set(bot.username.toLowerCase(), Date.now());
@@ -310,13 +302,13 @@ async function matchmake(): Promise<void> {
 }
 
 async function start(): Promise<void> {
-  if (running || !vault) return;
+  if (running || !token) { status('احفظ التوكن أولاً'); return; }
   await checkAccount();
   running = true;
   abort = new AbortController();
   $('startBtn').hidden = true;
   $('stopBtn').hidden = false;
-  status('البوت شغال — يرسل تحديات للبوتات المتصلة بنفسه ويقبل الواردة. خَلِّ هذا التبويب مفتوحاً.');
+  status('البوت شغال ✅');
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
   log('بدأ البوت: يرسل تحديات بنفسه للبوتات المتصلة (مصنّفة وغير مصنّفة، كل السرعات) ويقبل الواردة القياسية');
   void matchmake();
@@ -368,149 +360,175 @@ function stop(): void {
   log('أُوقف البوت');
 }
 
+/* ---------- dashboard: stats, chart, live board ---------- */
+const GLYPH: Record<string, string> = { k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟' };
+function boardFromFen(fen: string): string[] {
+  const rows = fen.split(' ')[0]!.split('/');
+  const out: string[] = [];
+  for (const row of rows) for (const ch of row) {
+    if (/\d/.test(ch)) for (let i = 0; i < Number(ch); i++) out.push('');
+    else out.push(ch);
+  }
+  return out.length === 64 ? out : Array(64).fill('');
+}
+function applyUci(board: string[], uci: string): void {
+  const sq = (t: string) => (8 - Number(t[1])) * 8 + (t.charCodeAt(0) - 97);
+  const from = sq(uci.slice(0, 2)); const to = sq(uci.slice(2, 4));
+  const piece = board[from] ?? '';
+  if (piece.toLowerCase() === 'p' && board[to] === '' && uci[0] !== uci[2]) board[to + (piece === 'P' ? 8 : -8)] = '';
+  board[to] = uci[4] ? (piece === piece.toUpperCase() ? uci[4].toUpperCase() : uci[4]) : piece;
+  board[from] = '';
+  if (piece.toLowerCase() === 'k' && Math.abs(to - from) === 2) {
+    const r = Math.floor(from / 8) * 8;
+    if (to > from) { board[r + 5] = board[r + 7] ?? ''; board[r + 7] = ''; }
+    else { board[r + 3] = board[r] ?? ''; board[r] = ''; }
+  }
+}
+function paintBoard(board: string[]): void {
+  const el = $('liveBoard');
+  el.replaceChildren(...board.map((piece, i) => {
+    const cell = document.createElement('i');
+    cell.className = `${(Math.floor(i / 8) + i) % 2 ? 'd' : 'l'} ${piece && piece === piece.toUpperCase() ? 'w' : 'b'}`;
+    cell.textContent = piece ? GLYPH[piece.toLowerCase()] ?? '' : '';
+    return cell;
+  }));
+}
+function renderBoard(initialFen: string, moves: string): void {
+  const fen = initialFen === 'startpos' ? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' : initialFen;
+  const board = boardFromFen(fen);
+  for (const m of moves.trim().split(/\s+/).filter(Boolean)) applyUci(board, m);
+  paintBoard(board);
+  $('liveMoves').textContent = moves;
+}
+async function refreshStats(): Promise<void> {
+  try {
+    const [u, w] = await Promise.all([
+      fetch(`${LICHESS}/api/user/${me || BOT_NAME}`).then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch('/api/bot-status').then((r) => r.ok ? r.json() : null).catch(() => null),
+    ]) as [any, any];
+    const c = u?.count ?? {}; const perfs = u?.perfs ?? {};
+    const cell = (label: string, v: unknown) => `<span><small>${label}</small><b>${v ?? '—'}</b></span>`;
+    $('stats').innerHTML = [
+      cell('الحالة', w?.status === 'running' || running ? 'يعمل الآن' : u?.online ? 'متصل' : '—'),
+      cell('المباريات', c.all), cell('فوز', c.win), cell('تعادل', c.draw), cell('خسارة', c.loss),
+      cell('يلعب الآن', u?.playing ? 'نعم' : 'لا'),
+      ...['bullet','blitz','rapid','classical'].map((k) => cell(k, perfs[k]?.rating)),
+    ].join('');
+  } catch { /* next tick */ }
+}
+async function refreshChart(): Promise<void> {
+  try {
+    const data = await fetch(`${LICHESS}/api/user/${me || BOT_NAME}/rating-history`).then((r) => r.json()) as any[];
+    const best = data.filter((d) => d.points?.length > 1).sort((a, b) => b.points.length - a.points.length)[0];
+    const canvas = $<HTMLCanvasElement>('chart'); const ctx = canvas.getContext('2d'); if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!best) { $('chartInfo').textContent = 'لا بيانات تصنيف بعد'; return; }
+    const pts = best.points as number[][];
+    const vals = pts.map((p) => p[3]!);
+    const min = Math.min(...vals) - 20; const max = Math.max(...vals) + 20;
+    ctx.strokeStyle = '#5F4730'; ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { const y = canvas.height * i / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+    ctx.strokeStyle = '#C0A483'; ctx.lineWidth = 2.5; ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = i / (pts.length - 1) * (canvas.width - 16) + 8;
+      const y = canvas.height - 12 - (p[3]! - min) / (max - min) * (canvas.height - 24);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+    $('chartInfo').textContent = `${best.name}: ${vals[vals.length - 1]} (الأدنى ${Math.min(...vals)} · الأعلى ${Math.max(...vals)})`;
+  } catch { /* next tick */ }
+}
+async function refreshLive(): Promise<void> {
+  if (realtimeGames.size > 0) return; // local game already paints the board
+  try {
+    const g = await fetch(`${LICHESS}/api/user/${me || BOT_NAME}/current-game`).then((r) => r.ok ? r.json() : null) as any;
+    if (!g?.id) { $('liveInfo').textContent = 'لا مباراة مباشرة الآن'; return; }
+    $('liveInfo').textContent = `${g.players?.white?.user?.name ?? ''} ضد ${g.players?.black?.user?.name ?? ''} · ${g.speed ?? ''}`;
+    if (g.fen) { paintBoard(boardFromFen(g.fen)); $('liveMoves').textContent = g.moves ?? ''; }
+  } catch { /* next tick */ }
+}
+
 /* ---------- wiring ---------- */
-function showPanel(): void {
-  $('lockPanel').hidden = true;
-  $('panel').hidden = false;
-  if (vault) {
-    $<HTMLInputElement>('autoToggle').checked = vault.autoMatch !== false;
-    $<HTMLSelectElement>('limitSel').value = String(vault.limit);
-    $<HTMLSelectElement>('incSel').value = String(vault.inc);
-    $('tokenState').textContent = vault.token ? 'التوكن محفوظ مشفراً على هذا الجهاز ✅' : 'لم يُحفظ توكن بعد';
-  }
-}
-
-async function unlock(): Promise<void> {
-  const pw = $<HTMLInputElement>('password').value;
-  const raw = localStorage.getItem(STORE_KEY);
+async function loadToken(): Promise<void> {
   try {
-    if (raw) {
-      vault = await openVault(pw, raw);
-    } else {
-      if (pw.length < 8) { status('كلمة السر ٨ أحرف على الأقل.'); return; }
-      if (pw !== $<HTMLInputElement>('password2').value) { status('كلمتا السر غير متطابقتين.'); return; }
-      vault = { token: '', acceptRated: false, limit: 180, inc: 2 };
-    }
-    password = pw;
-    await save();
-    showPanel();
-    status('مفتوح. الصق توكن البوت مرة واحدة ثم اضغط تشغيل.');
-    if (vault.token) await checkAccount().catch((e) => log(String(e)));
-  } catch {
-    status('كلمة السر غير صحيحة.');
-  }
+    const r = await fetch('/api/admin/bot-token', { headers: { accept: 'application/json' } });
+    const d = await r.json() as { stored?: boolean; token?: string };
+    token = d.token ?? '';
+  } catch { token = ''; }
+  $('tokenPanel').hidden = !!token;
+  $('wipeBtn').hidden = !token;
+  $('tokenState').textContent = token ? 'التوكن محفوظ مشفراً في قاعدة البيانات ✅' : 'لم يُحفظ توكن بعد';
 }
-
-/**
- * Defence in depth behind the Pages Functions gate: when accounts are
- * activated, only a verified admin session may even see the lock panel
- * (the middleware already withholds this HTML; this covers static hosting
- * and stale caches). Before activation the page keeps working with the
- * owner-password lock alone, and says so.
- */
-async function adminGate(): Promise<boolean> {
-  let d: { configured?: boolean; signedIn?: boolean; role?: string | null };
-  try {
-    const r = await fetch('/api/session', { headers: { accept: 'application/json' } });
-    if (!r.ok) throw new Error(String(r.status));
-    d = await r.json() as typeof d;
-  } catch {
-    status('الحسابات غير مفعّلة بعد؛ الحماية الحالية قفل كلمة سر المالك على هذا الجهاز فقط.');
-    return true;
-  }
-  if (!d.configured) {
-    status('الحسابات غير مفعّلة بعد؛ الحماية الحالية قفل كلمة سر المالك على هذا الجهاز فقط.');
-    return true;
-  }
-  if (d.signedIn && d.role === 'admin') return true;
-  document.querySelector('main')?.replaceChildren();
-  const main = document.querySelector('main');
-  if (main) {
-    const h = document.createElement('h1');
-    h.textContent = 'هذه الصفحة لمدير الموقع فقط';
-    const p = document.createElement('p');
-    const a = document.createElement('a');
-    a.href = '/novence';
-    a.textContent = 'تسجيل دخول المدير';
-    p.append(a);
-    main.append(h, p);
-  }
-  return false;
+function paintToggles(): void {
+  const a = $('autoStartBtn');
+  a.textContent = `التشغيل التلقائي: ${settings.autoStart ? 'يعمل ✅' : 'متوقف'}`;
+  a.setAttribute('aria-pressed', String(settings.autoStart));
+  const ai = $('aiBtn');
+  ai.textContent = `ذكاء Lichess مستوى 8: ${aiAuto ? 'تلقائي ✅' : 'متوقف'}`;
+  ai.setAttribute('aria-pressed', String(aiAuto));
 }
-
-function main(): void {
-  void adminGate().then((ok) => { if (ok) wire(); });
-}
-
-function wire(): void {
-  const hasVault = Boolean(localStorage.getItem(STORE_KEY));
-  $('lockTitle').textContent = hasVault ? 'قفل صاحب الموقع' : 'أنشئ قفل صاحب الموقع';
-  $('password2Wrap').hidden = hasVault;
-  $('unlockBtn').addEventListener('click', () => void unlock());
-  $('password').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') void unlock(); });
-
-  $('saveTokenBtn').addEventListener('click', () => void (async () => {
-    if (!vault) return;
-    const token = $<HTMLInputElement>('token').value.trim();
-    if (!token) { status('الصق التوكن أولاً.'); return; }
-    vault.token = token;
-    $<HTMLInputElement>('token').value = '';
-    await save();
-    showPanel();
-    await checkAccount();
-    status('حُفظ التوكن مشفراً. اضغط تشغيل البوت.');
-  })().catch((e) => status(String(e))));
-
-  $('upgradeBtn').addEventListener('click', () => void (async () => {
-    if (!confirm('ترقية الحساب إلى BOT نهائية ولا رجعة، وبعدها الحساب للبوت فقط. متأكد؟')) return;
-    await apiJson('/api/bot/account/upgrade', form({}));
-    await checkAccount();
-    log('رُقّي الحساب إلى BOT');
-  })().catch((e) => status(String(e))));
-
+async function main(): Promise<void> {
+  $<HTMLSelectElement>('limitSel').value = String(settings.limit);
+  $<HTMLSelectElement>('incSel').value = String(settings.inc);
+  paintBoard(boardFromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
+  paintToggles();
   $('startBtn').addEventListener('click', () => void start().catch((e) => { status(String(e)); stop(); }));
   $('stopBtn').addEventListener('click', stop);
-  $('lockBtn').addEventListener('click', () => { stop(); location.reload(); });
-  $('wipeBtn').addEventListener('click', () => {
-    if (!confirm('حذف التوكن والإعدادات المشفرة من هذا الجهاز نهائياً؟')) return;
-    stop();
-    localStorage.removeItem(STORE_KEY);
-    location.reload();
+  $('autoStartBtn').addEventListener('click', () => {
+    settings.autoStart = !settings.autoStart; save(); paintToggles();
+    log(settings.autoStart ? 'التشغيل التلقائي مفعّل' : 'التشغيل التلقائي متوقف');
+    if (settings.autoStart && token && !running) void start().catch((e) => status(String(e)));
   });
-
-  const settings = (): void => {
-    if (!vault) return;
-    vault.autoMatch = $<HTMLInputElement>('autoToggle').checked;
-    if (running && vault.autoMatch) void matchmake();
-    vault.limit = Number($<HTMLSelectElement>('limitSel').value);
-    vault.inc = Number($<HTMLSelectElement>('incSel').value);
-    void save();
-  };
-  for (const id of ['autoToggle', 'limitSel', 'incSel']) $(id).addEventListener('change', settings);
-
-  const aiBtn = $('challengeAiBtn');
-  const paintAiBtn = (): void => {
-    aiBtn.textContent = aiAuto
-      ? 'ذكاء Lichess مستوى 8: تلقائي ومتكرر ✅ (اضغط للإيقاف)'
-      : 'ذكاء Lichess مستوى 8: متوقف (اضغط للتشغيل التلقائي)';
-  };
-  paintAiBtn();
-  aiBtn.addEventListener('click', () => {
-    aiAuto = !aiAuto;
-    paintAiBtn();
-    log(aiAuto
-      ? 'تحدي الذكاء مستوى 8 صار تلقائياً ومتكرراً بعد كل مباراة. تحذير: لا تشغّل هذا التبويب مع بوت 24/7 بنفس الوقت.'
-      : 'أُوقف تحدي الذكاء التلقائي');
+  $('aiBtn').addEventListener('click', () => {
+    aiAuto = !aiAuto; paintToggles();
+    log(aiAuto ? 'ذكاء Lichess مستوى 8 تلقائي ومتكرر' : 'أُوقف ذكاء Lichess التلقائي');
     if (aiAuto && running) void matchmake();
   });
-
+  for (const id of ['limitSel', 'incSel']) $(id).addEventListener('change', () => {
+    settings.limit = Number($<HTMLSelectElement>('limitSel').value);
+    settings.inc = Number($<HTMLSelectElement>('incSel').value);
+    save();
+  });
+  $('saveTokenBtn').addEventListener('click', () => void (async () => {
+    const value = $<HTMLInputElement>('token').value.trim();
+    if (!value) { status('الصق التوكن أولاً'); return; }
+    const r = await fetch('/api/admin/bot-token', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-ac-request': '1' },
+      body: JSON.stringify({ token: value }),
+    });
+    $<HTMLInputElement>('token').value = '';
+    if (!r.ok) { status('تعذّر حفظ التوكن'); return; }
+    await loadToken();
+    await checkAccount().catch((e) => log(String(e)));
+    status('حُفظ التوكن. اضغط تشغيل البوت.');
+  })());
+  $('wipeBtn').addEventListener('click', () => void (async () => {
+    if (!confirm('حذف التوكن من قاعدة البيانات؟')) return;
+    stop();
+    await fetch('/api/admin/bot-token', { method: 'DELETE', headers: { 'x-ac-request': '1' } });
+    localStorage.removeItem('arab-chess-connect-vault-v1');
+    await loadToken();
+  })());
+  $('upgradeBtn').addEventListener('click', () => void (async () => {
+    if (!confirm('ترقية الحساب إلى BOT نهائية. متأكد؟')) return;
+    await apiJson('/api/bot/account/upgrade', form({}));
+    await checkAccount();
+  })().catch((e) => status(String(e))));
   $('challengeBotBtn').addEventListener('click', () => void (async () => {
-    if (!running) { status('شغّل البوت أولاً ثم تحدَّ بوتاً.'); return; }
+    if (!running) { status('شغّل البوت أولاً'); return; }
     const name = $<HTMLInputElement>('botName').value.trim();
-    if (!name) { status('اكتب اسم البوت.'); return; }
-    const fmt: MatchFormat = { label: 'يدوي', speed: 'blitz', limit: vault?.limit ?? 180, inc: vault?.inc ?? 2 };
+    if (!name) return;
+    const fmt: MatchFormat = { label: 'يدوي', speed: 'blitz', limit: settings.limit, inc: settings.inc };
     if (!(await sendChallenge(name, true, fmt))) await sendChallenge(name, false, fmt);
   })().catch((e) => status(String(e))));
-}
 
-main();
+  await loadToken();
+  if (token) await checkAccount().catch((e) => log(String(e)));
+  status(token ? 'جاهز' : 'احفظ التوكن مرة واحدة');
+  void refreshStats(); void refreshChart(); void refreshLive();
+  setInterval(() => void refreshStats(), 5_000);
+  setInterval(() => void refreshLive(), 2_000);
+  setInterval(() => void refreshChart(), 60_000);
+  if (settings.autoStart && token) void start().catch((e) => status(String(e)));
+}
+void main();

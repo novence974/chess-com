@@ -47,7 +47,7 @@
         <div class="sn-fly" role="menu"><b data-i18n="nav.learn">تعلّم</b>
           <button type="button" data-go="openings" data-i18n="nav.openings">الافتتاحيات</button><button type="button" data-go="analysis" data-i18n="nav.analysis">التحليل</button><button type="button" data-go="coach" data-i18n="nav.coach">مدربك الشخصي</button></div></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="watch"><i aria-hidden="true">◉</i><span data-i18n="nav.watch">شاهد</span></button>
-        <div class="sn-fly" role="menu"><b data-i18n="nav.watch">شاهد</b><button type="button" data-go="bot" data-i18n="ledger.bot">البوت</button><button type="button" data-go="tournaments" data-i18n="ledger.tournaments">البطولات</button></div></div>
+        <div class="sn-fly" role="menu"><b data-i18n="nav.watch">شاهد</b><button type="button" data-go="tournaments" data-i18n="ledger.tournaments">البطولات</button></div></div>
       <div class="sn-group"><button type="button" class="sn-item" data-nav="social"><i aria-hidden="true">♚</i><span data-i18n="nav.players">اللاعبون</span></button>
         <div class="sn-fly" role="menu"><b data-i18n="nav.players">اللاعبون</b>
           <button type="button" data-go="players" data-i18n="nav.mistakesPage">أخطاؤك وتصحيحها (صفحة اللاعب)</button><button type="button" data-go="players" data-i18n="nav.playersRecord">سجل اللاعبين وصفحاتهم</button><button type="button" data-go="games" data-i18n="nav.gamesReview">مراجعة المباريات</button><button type="button" data-go="import" data-i18n="nav.import">استورد مبارياتك من Lichess وChess.com</button><button type="button" data-go="online" data-i18n="nav.challenge">تحدَّ لاعباً عبر Lichess</button></div></div>
@@ -58,8 +58,6 @@
     
     <div class="sn-sys" aria-label="حالة النظام">
       <p class="sn-sys-h" data-i18n="nav.sysState">حالة النظام</p>
-      <p class="sn-sys-row"><span id="snBotState">نتحقق من البوت…</span><i class="sn-dot" id="snBotDot" aria-hidden="true"></i></p>
-      <p class="sn-sys-sub" dir="ltr">chessarab-bot</p>
       <p class="sn-sys-row dim"><span data-i18n="nav.tz">المنطقة الزمنية</span><span dir="ltr">GMT+3</span></p>
     </div>
     <div class="sn-user">
@@ -118,22 +116,13 @@
       <div class="ledger-hero">
         <p class="ledger-kicker" data-i18n="ledger.kicker">منصة الشطرنج العربية</p>
         <h2>شطرنج العرب</h2>
-        <p class="ledger-hero-sub" data-i18n="ledger.heroSub">العب ضد المحرك، حل الألغاز، وتابع مباريات البوت مباشرة</p>
+        <p class="ledger-hero-sub" data-i18n="ledger.heroSub">العب ضد المحرك، حل الألغاز، وتدرّب كل يوم</p>
         <div class="ledger-hero-actions">
           <button type="button" class="primary" data-go="quick" data-i18n="home.start">ابدأ اللعب</button>
           <button type="button" data-go="daily" data-i18n="ledger.daily">لغز اليوم</button>
         </div>
         <p class="ledger-hero-note"><span data-i18n="ledger.engineNote">محرك العرب على جهازك</span> · <span data-i18n="ledger.freeNote">مجاني — بدون تحميل</span></p>
       </div>
-      <aside class="ledger-live" aria-label="Bot">
-        <p class="ledger-live-h"><span class="live-dot" aria-hidden="true"></span><b data-i18n="ledger.liveBot">مباراة البوت المباشرة</b><span dir="ltr">chessarab-bot</span></p>
-        <p id="ledgerBotStatus" class="note">نجلب حالة البوت…</p>
-        <div class="ledger-live-stats">
-          <span><small data-i18n="ledger.botGames">مباريات البوت</small><b id="ledgerBotGames">—</b></span>
-          <span><small data-i18n="ledger.botRating">أعلى تصنيف ظاهر</small><b id="ledgerBotRating">—</b></span>
-        </div>
-        <a class="button ledger-watch" href="https://lichess.org/@/chessarab-bot/tv" target="_blank" rel="noopener" data-i18n="ledger.watchBot">شاهد البوت على Lichess</a>
-      </aside>
       <div class="ledger-stats" role="list">
         <span role="listitem"><small data-i18n="ledger.localGames">مباريات هذا الجهاز</small><b id="ledgerStatGames">—</b></span>
         <span role="listitem"><small data-i18n="ledger.winRate">نسبة الفوز</small><b id="ledgerStatWin">—</b></span>
@@ -404,14 +393,6 @@
     </div>
     <p id="acctMsg" class="note" role="status"></p>
     <div class="actions"><button type="button" data-close data-i18n="close">إغلاق</button></div>
-  </section>
-
-  <section id="botSheet" class="sheet wide ledger-page" role="dialog" aria-labelledby="botTitle" hidden>
-    <h2 id="botTitle"><span data-i18n="ledger.bot">البوت</span> · <span dir="ltr">chessarab-bot</span></h2>
-    <p class="note" data-i18n="ledger.botSub">بوت شطرنج العرب على Lichess</p>
-    <div class="ledger-stats"><span><small data-i18n="ledger.botGames">مباريات البوت</small><b id="botSheetGames">—</b></span><span><small data-i18n="ledger.botRating">أعلى تصنيف ظاهر</small><b id="botSheetRating">—</b></span></div>
-    <p id="botSheetStatus" class="note">نجلب حالة البوت…</p>
-    <div class="actions"><a class="button primary" href="https://lichess.org/@/chessarab-bot" target="_blank" rel="noopener" data-i18n="ledger.challengeBot">تحدَّ البوت</a><a class="button" href="https://lichess.org/@/chessarab-bot/tv" target="_blank" rel="noopener" data-i18n="ledger.watchBot">شاهد البوت على Lichess</a><button type="button" data-close data-i18n="close">إغلاق</button></div>
   </section>
   <section id="tournamentsSheet" class="sheet wide ledger-page" role="dialog" aria-labelledby="tournamentsTitle" hidden>
     <h2 id="tournamentsTitle" data-i18n="ledger.tournaments">البطولات</h2>

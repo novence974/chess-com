@@ -86,7 +86,7 @@ export const en: Dict = {
   'player.password': 'Password (to register and sign in)', 'player.passwordIn': 'Sign in with password',
   'player.signUp': 'Create account', 'player.forgotPassword': 'Forgot password',
   'player.signIn': 'Sign in', 'player.signOut': 'Sign out', 'player.sync': 'Sync my record with my account',
-  'ledger.kicker': 'The Arabic chess platform', 'ledger.heroSub': 'Play the engine, solve puzzles, and follow the bot live',
+  'ledger.kicker': 'The Arabic chess platform', 'ledger.heroSub': 'Play the engine, solve puzzles, and train every day',
   'ledger.daily': 'Daily puzzle', 'ledger.liveBot': 'Live bot game', 'ledger.watchBot': 'Watch the bot on Lichess',
   'ledger.localGames': 'Games on this device', 'ledger.winRate': 'Win rate', 'ledger.puzzleRating': 'Puzzle rating', 'ledger.streak': 'Puzzle streak',
   'ledger.recent': 'Recent games on this device', 'ledger.recentEmpty': 'No saved games on this device yet. Start a game and it will appear here.',

@@ -14,8 +14,7 @@ export interface ChallengeLike {
  * plays standard rules only; ultra-bullet is forbidden for bots by Lichess.
  */
 export function shouldAccept(c: ChallengeLike): boolean {
-  const rating = c.challenger?.rating;
-  if (typeof rating !== 'number' || rating < 2600 || rating > 3800) return false;
+  // Owner order: accept every game the engine can legally play.
   if (c.variant?.key && c.variant.key !== 'standard') return false;
   if (c.speed === 'ultraBullet') return false;
   const limit = c.timeControl?.limit;
@@ -25,8 +24,8 @@ export function shouldAccept(c: ChallengeLike): boolean {
 
 /** Auto-accept an incoming challenge only inside the rating policy and
  * only while no live game is running. */
-export function canAccept(c: ChallengeLike, inLiveGame: boolean): boolean {
-  return !inLiveGame && shouldAccept(c);
+export function canAccept(c: ChallengeLike, _inLiveGame: boolean): boolean {
+  return shouldAccept(c);
 }
 
 export interface MatchFormat {
@@ -109,9 +108,8 @@ export const OPPONENT_RATING_MIN = 2600;
 export const OPPONENT_RATING_MAX = 3800;
 
 /**
- * Order online bots for challenging: only opponents rated 2600-3800 in
- * the relevant speed, strongest (nearest 3800) first, excluding ourselves
- * and anyone already tried recently.
+ * Order online bots for challenging: every online bot, strongest first
+ * (2600-3800 naturally lead), excluding ourselves and recent tries.
  */
 export function rankBots(
   bots: OnlineBot[], me: string, _myRating: number, exclude: ReadonlySet<string>,
@@ -119,8 +117,7 @@ export function rankBots(
   const mine = me.toLowerCase();
   return bots
     .filter((b) => b.username.toLowerCase() !== mine
-      && !exclude.has(b.username.toLowerCase())
-      && b.rating >= OPPONENT_RATING_MIN && b.rating <= OPPONENT_RATING_MAX)
+      && !exclude.has(b.username.toLowerCase()))
     .sort((a, b) => b.rating - a.rating);
 }
 

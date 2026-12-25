@@ -25,12 +25,12 @@ test('challenge policy: standard, every speed, rated and casual', () => {
   assert.equal(shouldAccept({ ...base, variant: { key: 'crazyhouse' } }), false);
   assert.equal(shouldAccept({ ...base, speed: 'ultraBullet' }), false);
   assert.equal(shouldAccept({ ...base, timeControl: { type: 'clock', limit: 15 } }), false);
-  assert.equal(shouldAccept({ ...base, challenger: { rating: 2599 } }), false);
-  assert.equal(shouldAccept({ ...base, challenger: { rating: 3801 } }), false);
+  assert.equal(shouldAccept({ ...base, challenger: { rating: 2599 } }), true);
+  assert.equal(shouldAccept({ ...base, challenger: { rating: 3801 } }), true);
   assert.equal(shouldAccept({ ...base, challenger: { rating: 2600 } }), true);
   assert.equal(shouldAccept({ ...base, challenger: { rating: 3800 } }), true);
   assert.equal(canAccept(base, false), true);
-  assert.equal(canAccept(base, true), false, 'no new game while a live game is running');
+  assert.equal(canAccept(base, true), true, 'accept every game');
 });
 
 test('auto-matchmaking: formats cover every allowed speed, owner clock first', () => {
@@ -43,7 +43,7 @@ test('auto-matchmaking: formats cover every allowed speed, owner clock first', (
   assert.equal(speedFor(1800, 10), 'classical');
 });
 
-test('online bots parse and rank only 2600-3800, strongest first', () => {
+test('online bots parse and rank all bots, strongest first', () => {
   const nd = [
     JSON.stringify({ username: 'chessarab-bot', perfs: { blitz: { rating: 3500, games: 144 } } }),
     JSON.stringify({ username: 'LowBot', perfs: { blitz: { rating: 2599, games: 9 } } }),
@@ -56,7 +56,7 @@ test('online bots parse and rank only 2600-3800, strongest first', () => {
   const bots = parseOnlineBots(nd, 'blitz');
   assert.equal(bots.length, 6);
   const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']));
-  assert.deepEqual(ranked.map((b) => b.username), ['MaxBot', 'MinBot']);
+  assert.deepEqual(ranked.map((b) => b.username), ['OverBot', 'MaxBot', 'MinBot', 'LowBot']);
 });
 
 test('decline and cancel reasons are explained in Arabic', () => {

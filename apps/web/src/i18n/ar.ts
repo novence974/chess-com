@@ -83,7 +83,7 @@ export const ar = {
   'player.password': 'كلمة المرور (للتسجيل والدخول بها)', 'player.passwordIn': 'دخول بكلمة المرور',
   'player.signUp': 'إنشاء حساب', 'player.forgotPassword': 'نسيت كلمة المرور',
   'player.signIn': 'سجّل الدخول', 'player.signOut': 'تسجيل الخروج', 'player.sync': 'زامن سجلي مع حسابي',
-  'ledger.kicker': 'منصة الشطرنج العربية', 'ledger.heroSub': 'العب ضد المحرك، حل الألغاز، وتابع مباريات البوت مباشرة',
+  'ledger.kicker': 'منصة الشطرنج العربية', 'ledger.heroSub': 'العب ضد المحرك، حل الألغاز، وتدرّب كل يوم',
   'ledger.daily': 'لغز اليوم', 'ledger.liveBot': 'مباراة البوت المباشرة', 'ledger.watchBot': 'شاهد البوت على Lichess',
   'ledger.localGames': 'مباريات هذا الجهاز', 'ledger.winRate': 'نسبة الفوز', 'ledger.puzzleRating': 'تصنيف الألغاز', 'ledger.streak': 'سلسلة الألغاز',
   'ledger.recent': 'آخر المباريات على هذا الجهاز', 'ledger.recentEmpty': 'لا مباريات محفوظة بعد على هذا الجهاز. ابدأ مباراة وستظهر هنا.',
