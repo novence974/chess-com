@@ -154,7 +154,7 @@ export function rankBots(
   const mine = me.toLowerCase();
   const pool = bots.filter((b) => b.username.toLowerCase() !== mine
     && !exclude.has(b.username.toLowerCase()) && b.games > 0
-    && b.rating >= myRating); // at our level or higher, never below
+    && b.rating >= myRating && b.rating <= myRating + 200); // our level to +200 only, never below or above (owner order 2026-12-26)
   const shuffle = (xs: OnlineBot[]) => {
     const a = [...xs];
     for (let i = a.length - 1; i > 0; i--) {
@@ -166,11 +166,9 @@ export function rankBots(
   const established = pool.filter((b) => !b.prov);
   const known = established.filter((b) => knownAcceptors.has(b.username.toLowerCase()));
   const rest = established.filter((b) => !known.includes(b));
-  const near = rest.filter((b) => b.rating <= myRating + 450);
-  const far = rest.filter((b) => !near.includes(b));
   const provisional = pool.filter((b) => b.prov && !knownAcceptors.has(b.username.toLowerCase()));
   // Bots that accepted us before first: proven acceptance beats a guess.
-  return [...shuffle(known), ...shuffle(near), ...shuffle(far), ...shuffle(provisional)];
+  return [...shuffle(known), ...shuffle(rest), ...shuffle(provisional)];
 }
 
 /** Arabic one-line description of an incoming/outgoing challenge. */

@@ -65,12 +65,11 @@ test('online bots parse and rank all bots, strongest first', () => {
   const bots = parseOnlineBots(nd, 'blitz');
   assert.equal(bots.length, 10);
   const ranked = rankBots(bots, 'chessarab-bot', 2482, new Set(['triedbot']), new Set(), () => 0.999);
-  // Random opponent at our level or higher only, never below us:
-  // established within +450 first, then stronger, provisional last;
-  // BelowBot (2481) and ProvBot (2400) are under us and excluded,
-  // EqualBot (2482) is exactly our level and included.
-  assert.deepEqual(ranked.map((b) => b.username), ['LowBot', 'MinBot', 'EqualBot', 'MaxBot', 'OverBot']);
-  assert.ok(ranked.every((b) => b.rating >= 2482), 'no opponent below our rating');
+  // Random opponent from our level to +200 only (owner 2026-12-26):
+  // BelowBot (2481) under us and MaxBot/OverBot above +200 excluded,
+  // EqualBot (2482) exactly our level included.
+  assert.deepEqual(ranked.map((b) => b.username), ['LowBot', 'MinBot', 'EqualBot']);
+  assert.ok(ranked.every((b) => b.rating >= 2482 && b.rating <= 2682), 'opponents within our level..+200');
   assert.ok(!ranked.some((b) => b.username === 'LeelaKnightOdds'));
   assert.match(challengeText({ id: 'x', rated: true, variant: { key: 'standard' }, speed: 'bullet',
     timeControl: { type: 'clock', limit: 60 }, challenger: { name: 'SomeBot', rating: 2500 } }),
@@ -153,11 +152,14 @@ test('known acceptors get priority; decliners rest a day', () => {
   const bots = [
     { username: 'NearBot', rating: 2500, games: 50 },
     { username: 'FarFriend', rating: 3200, games: 50 },
+    { username: 'NearFriend', rating: 2600, games: 50 },
     { username: 'WeakFriend', rating: 2400, games: 50 },
   ];
   const ranked = rankBots(bots, 'chessarab-bot', 2473, new Set(),
-    new Set(['farfriend', 'weakfriend']), () => 0.999);
-  assert.equal(ranked[0]!.username, 'FarFriend');
+    new Set(['farfriend', 'weakfriend', 'nearfriend']), () => 0.999);
+  assert.equal(ranked[0]!.username, 'NearFriend');
+  assert.ok(!ranked.some((b) => b.username === 'FarFriend'),
+    'known acceptor above +200 is never challenged');
   assert.ok(!ranked.some((b) => b.username === 'WeakFriend'),
     'known acceptor below our rating is still never challenged');
   assert.equal(DECLINE_EXCLUDE_MS, 24 * 60 * 60_000);
